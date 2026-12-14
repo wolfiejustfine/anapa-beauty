@@ -136,6 +136,8 @@ export class Driver {
     return this.z < -133 ? 'Кирова' : this.z > 46 ? 'Протапова' : 'Лечебная'
   }
   step(p, dt, player, looking = false, gaps = laneGaps) {
+    // On a direct driving link the first rAF can predate the end of scene creation.
+    if (!(dt > 0) || !Number.isFinite(dt)) return
     const key = (k) => Number(player.keys.has(k))
     const gas = clamp(key('KeyW') - key('KeyS') - player.az, -1, 1)
     const brake = key('Space') || player.carBrake

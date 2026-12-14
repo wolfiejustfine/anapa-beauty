@@ -32,6 +32,8 @@ export function checkDrive() {
     }
   }
   verify(car.board(p), 'board')
+  car.step(p, 0, player)
+  verify(car.speed === 0 && car.meters === 0 && car.at === 0, 'zero-duration first frame')
   frames(20, ['KeyW', 'KeyD'])
   verify(car.speed > 4 && car.offset > 0.2, 'accelerate and steer')
   frames(19, ['Space'])

@@ -2,11 +2,11 @@
 
 Создано Аланом Кодзаевым · Anapa AI Lab
 
-**[Открыть Anapa Beauty](https://wolfiejustfine.github.io/anapa-beauty/)** · [Скачать релиз 0.9.7](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v0.9.7/Anapa-Beauty.html)
+**[Открыть Anapa Beauty](https://wolfiejustfine.github.io/anapa-beauty/)** · [Скачать релиз 0.9.7.1](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v0.9.7.1/Anapa-Beauty.html)
 
 [![Anapa Beauty · Маяк и кабриолет на Высоком берегу](preview/anapa-beauty.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3)
 
-Прототип 0.9.7 для браузера с WebGL 2. Пройдите от бирюзового велосипеда вдоль перил до маяка, сверните к гостинице и найдите жёлтый кабриолет. Миниатюра, прогулка, поездки и свободная камера используют одну сцену.
+Прототип 0.9.7.1 для браузера с WebGL 2. Пройдите от бирюзового велосипеда вдоль перил до маяка, сверните к гостинице и найдите жёлтый кабриолет. Миниатюра, прогулка, поездки и свободная камера используют одну сцену.
 
 ## За рулём · 0.9.7
 
