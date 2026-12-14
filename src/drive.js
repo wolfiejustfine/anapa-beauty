@@ -1,0 +1,242 @@
+import { T, V, s, c, pi } from './kit.js'
+import { clamp, site } from './site.js'
+import { roadLength, laneGaps, lanePose, bendSpeed } from './transit.js'
+import { walkable } from './walk.js'
+import { blocked, boomLimit } from './flight.js'
+
+// The parked car joins the existing southbound lane after the right turn.
+let merge = 0
+while (merge < roadLength && lanePose(merge, 1).z < -23) merge += 0.1
+const join = lanePose(merge, 1)
+const exitStreet = new T.CatmullRomCurve3([
+  V(43, 0, -29.98),
+  V(67, 0, -29.97),
+  V(73.3, 0, -29.88),
+  V(76.16, 0, -28.82),
+  V(77.8, 0, -26.73),
+  V(join.x, 0, join.z),
+])
+const driveway = exitStreet.getLength()
+function streetPose(distance, offset) {
+  const t = clamp(distance / driveway, 0, 1)
+  const p = exitStreet.getPointAt(t),
+    d = exitStreet.getTangentAt(t)
+  return { x: p.x - offset * d.z, z: p.z + offset * d.x, yaw: Math.atan2(d.x, d.z) }
+}
+export const parking = {
+  x: 46.25,
+  z: -33.72,
+  y: site.eye,
+  yaw: Math.atan2(3.25, -4.26),
+  pitch: -0.148,
+  fov: 57,
+}
+const moveToward = (a, b, d) => a + clamp(b - a, -d, d)
+export class Driver {
+  constructor() {
+    this.home()
+  }
+  home() {
+    Object.assign(this, {
+      active: false,
+      side: 1,
+      at: 0,
+      entry: true,
+      committed: false,
+      offset: 0,
+      steer: 0,
+      speed: 0,
+      meters: 0,
+      spin: 0,
+      look: 0,
+      tilt: 0,
+      braking: false,
+      reason: '',
+      ...streetPose(0, 0),
+    })
+  }
+  halt() {
+    this.speed = 0
+    this.braking = true
+    this.steer = 0
+  }
+  obstacle(side) {
+    if (side !== this.side) return null
+    if (!this.entry) return this.at
+    return this.committed ? merge - 7 : null
+  }
+  canBoard(p) {
+    return !this.active && Math.hypot(p.x - this.x, p.z - this.z) < (this.entry ? 5.9 : 8.6)
+  }
+  board(p) {
+    if (!this.canBoard(p)) return false
+    this.halt()
+    this.active = true
+    this.reason = ''
+    this.look = this.tilt = 0
+    this.place(p)
+    return true
+  }
+  pavement() {
+    if (this.entry && this.at < 0.5) return { ...parking }
+    let best,
+      dist = 8.5
+    for (const dz of [0, -1, 1, -2, 2, -3, 3]) {
+      const [x, z] = walkable(this.x, this.z + dz)
+      if (x > 77.65 && x < 85.3 && Math.abs(z - 40) < 3) continue
+      if (this.entry && Math.hypot(x - this.x, z - this.z) > 5.85) continue
+      const d = Math.hypot(x - this.x, z - this.z)
+      if (d < 1.6 || d >= dist || blocked({ x, y: site.eye, z })) continue
+      best = { x, z, y: site.eye, yaw: Math.atan2(x - this.x, z - this.z), pitch: -0.18, fov: 66 }
+      dist = d
+    }
+    return best
+  }
+  leave(p) {
+    const spot = this.pavement()
+    this.halt()
+    if (!spot) {
+      this.home()
+      Object.assign(p, parking)
+    } else {
+      this.active = false
+      Object.assign(p, spot)
+    }
+  }
+  turn(p, gaps = laneGaps) {
+    if (!this.active || this.entry || Math.abs(this.speed) > 0.12) return false
+    const { front, rear } = gaps(this.at, -this.side)
+    if (front < 7 || rear < 10) {
+      this.reason = 'Пропустите встречную машину'
+      return false
+    }
+    this.side *= -1
+    this.offset = this.look = this.tilt = 0
+    this.reason = ''
+    this.halt()
+    this.place(p)
+    return true
+  }
+  place(p) {
+    Object.assign(
+      this,
+      this.entry ? streetPose(this.at, this.offset) : lanePose(this.at, this.side, this.offset),
+    )
+    Object.assign(p, {
+      x: this.x,
+      y: 1.26,
+      z: this.z,
+      yaw: this.yaw - pi + this.look,
+      pitch: -0.135 + this.tilt,
+      fov: 73,
+    })
+  }
+  get street() {
+    if (this.entry) return 'Крепостная'
+    return this.z < -133 ? 'Кирова' : this.z > 46 ? 'Протапова' : 'Лечебная'
+  }
+  step(p, dt, player, looking = false, gaps = laneGaps) {
+    const key = (k) => Number(player.keys.has(k))
+    const gas = clamp(key('KeyW') - key('KeyS') - player.az, -1, 1)
+    const brake = key('Space') || player.carBrake
+    const turn = clamp(key('KeyD') - key('KeyA') + player.ax, -1, 1)
+    if (!looking && gas) {
+      this.look *= Math.exp(-dt * 3)
+      this.tilt *= Math.exp(-dt * 3)
+    }
+    if (gas || brake) this.reason = ''
+    const steps = Math.max(1, Math.ceil(dt / 0.025))
+    for (let i = 0; i < steps; i++) {
+      const h = dt / steps
+      let front = Infinity,
+        rear = Infinity,
+        limit
+      if (this.entry) {
+        const left = driveway - this.at
+        limit = Math.min(8, 3.8 + 0.28 * Math.max(0, left - 10))
+        rear = this.at
+        if (left < 17 && !this.committed) {
+          const gap = gaps(merge, 1)
+          if (left <= 11 && gas > 0 && gap.rear > 18 && gap.front > 8) this.committed = true
+          else front = Math.max(0, left - 10)
+        }
+        if (this.committed && left > 12) this.committed = false
+      } else {
+        const gap = gaps(this.at, this.side)
+        limit = bendSpeed(this.at)
+        front = Math.min(gap.front - 5.8, (this.side > 0 ? roadLength - this.at : this.at) - 4)
+        rear = Math.min(gap.rear - 5.8, (this.side > 0 ? this.at : roadLength - this.at) - 4)
+      }
+      const target = brake
+        ? 0
+        : gas > 0
+          ? Math.min(limit * gas, Math.sqrt(Math.max(0, 9 * front)))
+          : gas < 0
+            ? -Math.min(-gas * 3, Math.sqrt(Math.max(0, 8 * rear)))
+            : 0
+      const speed = moveToward(
+        this.speed,
+        target,
+        h *
+          (brake
+            ? 9
+            : !gas
+              ? 2.45
+              : this.speed * gas < 0 || Math.abs(target) < Math.abs(this.speed)
+                ? 6
+                : 3.45),
+      )
+      const travel = clamp(speed * h, -Math.max(0, rear), Math.max(0, front))
+      this.braking = !!brake || Math.abs(speed) < Math.abs(this.speed) || Math.abs(travel) < 0.00001
+      this.speed = travel / h
+      if (gas > 0 && front < 0.03)
+        this.reason = this.entry
+          ? 'Уступите дорогу'
+          : this.at < 5 || this.at > roadLength - 5
+            ? 'Конец улицы · Развернитесь'
+            : 'Впереди машина'
+      if (gas < 0 && rear < 0.03) this.reason = 'Назад проезда нет'
+      const a = this.yaw
+      this.at += travel * (this.entry ? 1 : this.side)
+      if (this.entry && this.at >= driveway) {
+        this.entry = false
+        this.at = merge + this.at - driveway
+      }
+      this.meters += Math.abs(travel)
+      this.spin += travel / 0.315
+      const old = this.offset
+      this.offset = moveToward(this.offset, turn * 0.34, Math.abs(travel) * 0.21)
+      this.place(p)
+      const curve = Math.atan2(s(this.yaw - a), c(this.yaw - a))
+      this.steer +=
+        ((Math.abs(travel) > 0.0001 ? clamp((curve * 2.35 - (this.offset - old)) / travel, -0.55, 0.55) : 0) -
+          this.steer) *
+        (1 - Math.exp(-h * 9))
+    }
+  }
+  camera(third) {
+    const yaw = this.yaw + this.look
+    if (!third)
+      return {
+        x: this.x + 0.36 * c(this.yaw) - 0.13 * s(this.yaw),
+        z: this.z - 0.36 * s(this.yaw) - 0.13 * c(this.yaw),
+        y: 1.265,
+        yaw: yaw - pi,
+        pitch: -0.158 + this.tilt,
+        fov: 74,
+      }
+    const a = V(this.x, 1.18, this.z),
+      b = V(this.x - 6.1 * s(yaw), 0, this.z - 6.1 * c(yaw))
+    // Lower the boom under branches before shortening it. Keep the camera behind the boot.
+    for (const height of [3.31 - this.tilt * 4, 2.14, 1.85, 1.51]) {
+      b.y = height
+      if (boomLimit(a, b) < 0.999 || blocked(b)) continue
+      return { x: b.x, z: b.z, y: b.y, yaw: yaw - pi, pitch: -Math.atan2(b.y - 0.98, 8.6), fov: 58 }
+    }
+    for (const d of [5, 4, 3.2]) {
+      b.set(this.x - d * s(yaw), 1.85, this.z - d * c(yaw))
+      if (!blocked(b)) return { x: b.x, z: b.z, y: b.y, yaw: yaw - pi, pitch: -0.16, fov: 66 }
+    }
+    return this.camera(false)
+  }
+}
