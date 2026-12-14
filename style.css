@@ -43,8 +43,8 @@ header {
 }
 #brand {
   font-weight: 850;
-  font-size: 21px;
-  letter-spacing: 2.4px;
+  font-size: 24px;
+  letter-spacing: 3.6px;
   text-shadow: 0 2px 6px #002338b0;
   filter: drop-shadow(0 1px 5px #00335a66);
 }
@@ -589,6 +589,7 @@ footer {
 }
 #dash {
   position:absolute;
+  white-space:nowrap;
   bottom:calc(var(--gap) + 6px);
   right:var(--gap);
 }
@@ -626,8 +627,11 @@ footer {
   #carBrake {font-size:13px}
 }
 @media (max-height:500px) {
-  #dash {bottom:16px;max-width:188px}
+  #dash {bottom:16px}
   #carTip {top:calc(var(--gap) + 58px);max-width:45vw}
+}
+@media (max-height:500px) and (max-width:850px), (max-height:500px) and (pointer:coarse) {
+  #dash {max-width:188px}
 }
 @media (pointer: coarse), (max-width: 760px) {
   #ridePanel {

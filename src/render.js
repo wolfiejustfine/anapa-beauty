@@ -75,7 +75,7 @@ export function finish(renderer, scene, camera) {
    vec3 sampleLight=textureLod(beauty,v+inv*ray*(1.4+float(i)*.83),0.).rgb;
    warmth+=sampleLight*smoothstep(.57,.98,dot(sampleLight,vec3(.46,.45,.09)));
  }
- rgb+=sun*warmth*vec3(.022,.012,.006);
+ rgb+=sun*warmth*vec3(.022,.012,.006)+night*warmth*vec3(.033,.023,.013);
  rgb+=sun*(1.-smoothstep(.0,.13,rgb.g))*vec3(.003,.004,.008);
  rgb=pow(max(rgb,vec3(0.)),vec3(.988,1.008,1.018));
  rgb=mix(vec3(dot(rgb,vec3(.26,.64,.1))),rgb,1.075);

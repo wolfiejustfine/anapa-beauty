@@ -20,7 +20,7 @@ import { interfaceUI } from './ui.js'
 import { mapped } from './geography.js'
 import { buildClearance } from './flight.js'
 import { climate, air } from './climate.js'
-import { illumination } from './lights.js'
+import { illumination, beaconPeriod } from './lights.js'
 import { showers } from './rain.js'
 const canvas = document.querySelector('canvas')
 if (!canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' })) {
@@ -81,6 +81,7 @@ const quality = {
   get: () => q,
   set: (v) => {
     q = v
+    air.skyDetail.value = q
     for (let [o, g, lite] of reduced) o.geometry = q ? g : lite
     renderer.setPixelRatio(Math.min(devicePixelRatio, [1, 1.35, 2][q]))
     sun.shadow.mapSize.setScalar([1536, 3072, 4096][q])
@@ -116,6 +117,7 @@ for (const o of scene.children) {
 }
 quality.set(q)
 let last = performance.now()
+let beaconTime = 0
 // Keep the route and camera when the driver drops a busy WebGL context.
 const recovering = document.createElement('div')
 recovering.id = 'recovering'
@@ -145,6 +147,7 @@ if (params.has('debug'))
       rain: air.rain.value,
       night: air.night.value,
       lens: optics.lens.emissiveIntensity,
+      beaconTime,
     },
     audio: audio.status(),
     stereo: audio.channels(),
@@ -172,6 +175,23 @@ if (params.has('debug'))
     }
     return result
   }
+// Round in the light's image plane. Moving the shadow camera by a whole
+// texel keeps paving joints and thin railings stable as the observer moves.
+const horizontal = new T.Vector3(),
+  vertical = new T.Vector3()
+function alignShadow() {
+  const dir = sun.position
+  const target = sun.target.position
+  const box = sun.shadow.camera
+  horizontal.set(dir.z, 0, -dir.x).normalize()
+  vertical.crossVectors(dir, horizontal).normalize()
+  function snap(axis, size) {
+    const distance = target.dot(axis)
+    target.addScaledVector(axis, Math.round(distance / size) * size - distance)
+  }
+  snap(horizontal, (box.right - box.left) / sun.shadow.mapSize.x)
+  snap(vertical, (box.top - box.bottom) / sun.shadow.mapSize.y)
+}
 renderer.setAnimationLoop((t) => {
   if (recovering.isConnected || renderer.getContext().isContextLost()) return
   const elapsed = Math.max(0, (t - last) * 0.001)
@@ -202,14 +222,12 @@ renderer.setAnimationLoop((t) => {
       )
       sun.shadow.camera.updateProjectionMatrix()
     }
-    sun.target.position.set(
-      Math.round((focus.x * weight) / 6) * 6,
-      focus.z < -200 ? grade(focus.x) : 0,
-      Math.round((focus.z * weight) / 6) * 6,
-    )
+    sun.target.position.set(focus.x * weight, focus.z < -200 ? grade(focus.x) : 0, focus.z * weight)
+    alignShadow()
     sun.position.add(sun.target.position)
   }
-  light(time.value)
+  beaconTime = (beaconTime + elapsed) % beaconPeriod
+  light(beaconTime)
   cafeRoom(nav.room)
   shower(nav.room === 'hall')
   ui.refresh()

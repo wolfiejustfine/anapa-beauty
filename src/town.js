@@ -5,10 +5,11 @@ import { hotelId, sideHeight } from './krepost.js'
 import { seasideHotel } from './hotel.js'
 import { mapped, blocks, cafeCanopy } from './geography.js'
 import { plaster, facade } from './details.js'
-import { windows } from './lights.js'
+import { windows, lightFacade } from './lights.js'
 import { resort, grounds } from './resort.js'
 import { coral } from './geography.js'
 import { museum, pavement } from './museum.js'
+lightFacade(plaster)
 const terra = '#d35429',
   umber = '#763922',
   trim = '#fff4d8',

@@ -128,7 +128,12 @@ export function navigation(camera, scene, canvas, ui, audio, traffic) {
     ['front', gateFront],
     ['bay', bay],
   ])
-  const selected = view === 'bike' || view === 'ride' ? approach() : mapped && locations.get(view)
+  const selected =
+    view === 'sea'
+      ? { ...start(), x: rail(15) + 1.18, z: 15, yaw: 0.93, pitch: 0.045, fov: 63 }
+      : view === 'bike' || view === 'ride'
+        ? approach()
+        : mapped && locations.get(view)
   let p = selected ? { ...selected } : start(),
     mode = selected || view === 'promenade' ? 'walk' : 'mini',
     flight,

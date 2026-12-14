@@ -48,5 +48,30 @@ export function checkSky() {
   )
   const bad = build('time=23.9:59&weather=broken&clock=no')
   verify(bad.state.hour === 18 && bad.state.mode === 'manual' && bad.state.weather === 'clear', 'fallback')
+  const twilight = build('time=19:40')
+  verify(air.daylight.value > 0.9 && air.solar.value.y > 0, 'sunset disc')
+  verify(sun.position.clone().normalize().dot(air.solar.value) > 0.999, 'sun and shadow alignment')
+  twilight.setTime(23)
+  twilight.frame(0.35)
+  verify(twilight.state.hour > 19.67 && twilight.state.hour < 23, 'preset easing')
+  twilight.frame(2)
+  verify(twilight.state.hour === 23 && air.daylight.value === 0 && air.lunar.value.y > 0, 'moonrise')
+  verify(sun.position.clone().normalize().dot(air.lunar.value) > 0.999, 'moon and shadow alignment')
+  twilight.setTime(2)
+  twilight.frame(0.5)
+  verify(twilight.state.hour >= 23 || twilight.state.hour <= 2, 'cross midnight')
+  twilight.setTime(5.5, false)
+  twilight.frame(3)
+  verify(twilight.state.hour === 5.5 && air.solar.value.x > 0, 'slider interrupts preset')
+  twilight.setTime(23.999, false)
+  twilight.frame(0)
+  const lastSun = air.solar.value.clone(),
+    lastMoon = air.lunar.value.clone()
+  twilight.setTime(0, false)
+  twilight.frame(0)
+  verify(
+    lastSun.distanceTo(air.solar.value) < 0.001 && lastMoon.distanceTo(air.lunar.value) < 0.001,
+    'midnight continuity',
+  )
   return { samples, pass: !failures.length, failures: failures.slice(0, 5) }
 }

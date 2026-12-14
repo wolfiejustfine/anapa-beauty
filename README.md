@@ -1,14 +1,32 @@
-# Anapa Beauty
+# АНАПА
 
 Создано Аланом Кодзаевым · Anapa AI Lab
 
-**[Открыть Anapa Beauty](https://wolfiejustfine.github.io/anapa-beauty/)** · [Скачать релиз 0.9.7.1](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v0.9.7.1/Anapa-Beauty.html)
+**[Открыть Anapa Beauty](https://wolfiejustfine.github.io/anapa-beauty/)** · [Скачать релиз 0.9.8](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v0.9.8/Anapa-Beauty.html)
 
-[![Anapa Beauty · Маяк и кабриолет на Высоком берегу](preview/anapa-beauty.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3)
+Прототип 0.9.8 для браузера с WebGL 2. Пройдите от бирюзового велосипеда вдоль перил до маяка, сверните к гостинице и найдите жёлтый кабриолет. Миниатюра, прогулка, поездки и свободная камера используют одну сцену.
 
-Прототип 0.9.7.1 для браузера с WebGL 2. Пройдите от бирюзового велосипеда вдоль перил до маяка, сверните к гостинице и найдите жёлтый кабриолет. Миниатюра, прогулка, поездки и свободная камера используют одну сцену.
+## Свет и море · 0.9.8
+
+У маяка можно встретить [рассвет](https://wolfiejustfine.github.io/anapa-beauty/?view=promenade&time=05:30), [проводить солнце](https://wolfiejustfine.github.io/anapa-beauty/?view=promenade&time=19:40) и [посмотреть на ночную набережную](https://wolfiejustfine.github.io/anapa-beauty/?time=23:00).
+
+[![Солнце уходит за горизонт. Вид с набережной у маяка](preview/ANAPA-098-sunset.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=promenade&time=19:40)
+
+Откройте **Время и погода** в правом верхнем углу. Кнопки плавно меняют освещение. Ползунок сразу выставляет нужную минуту. Для непрерывного перехода выберите **Сутки за 2 мин**.
+
+| [Утро у маяка](https://wolfiejustfine.github.io/anapa-beauty/?view=promenade&time=05:30) | [Лунная ночь](https://wolfiejustfine.github.io/anapa-beauty/?view=promenade&time=23:00) |
+| --- | --- |
+| ![Набережная на рассвете](preview/ANAPA-098-dawn.jpg) | ![Свет фонарей на брусчатке](preview/ANAPA-098-night.jpg) |
+| [Солнечная дорожка](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=horizon&time=19:40) | [Лунная дорожка](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=horizon&time=23:00) |
+| ![Закат над морем](preview/ANAPA-098-gold.jpg) | ![Луна над морем](preview/ANAPA-098-moon.jpg) |
+
+В свободном полёте выберите **Ориентиры → Закат над морем**. Камера переместится над берегом и сохранит выбранное время. В сумерках загораются фонари и окна. Луч маяка делает полный оборот за 16 секунд. Положение светил и ритм маяка заданы для летней сцены в игре.
+
+[![Маяк и дома Высокого берега ночью](preview/ANAPA-098-tower.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?time=23:00)
 
 ## За рулём · 0.9.7
+
+[![Афиша поездки на кабриолете](preview/anapa-beauty.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3)
 
 **[Сразу за руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3)** · [К стоянке](https://wolfiejustfine.github.io/anapa-beauty/?view=car) · [Из салона](https://wolfiejustfine.github.io/anapa-beauty/?view=drive)
 

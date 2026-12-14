@@ -1,5 +1,5 @@
 import { T, pi, cream, stone, iron, texture } from './kit.js'
-import { windows } from './lights.js'
+import { windows, lightFacade } from './lights.js'
 import { frontBlock, sideBlock, frontHeight, sideHeight, entrance, veranda } from './krepost.js'
 
 const ivory = '#f8e7d2',
@@ -19,6 +19,7 @@ const panels = new T.MeshPhongMaterial({
   shininess: 13,
   specular: 0x130e09,
 })
+lightFacade(panels)
 function pane(b, x, y, w, h, depth = 0.12) {
   b.box('#fffcf7', x, y, depth, w, h, 0.115)
   b.box('#385264', x, y, depth + 0.065, w - 0.14, h - 0.15, 0.035, 0, windows)

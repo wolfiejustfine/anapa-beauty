@@ -13,6 +13,11 @@ const tower = { target: [-6, 8, 0], distance: 82, angle: -0.425, elevation: 0.39
 const river = { ...beachOrbit, target: [2405, -19, -646], distance: 125 }
 export const viewpoints = [
   ['light', 'Маяк', tower],
+  [
+    'horizon',
+    'Закат над морем',
+    { target: [-98, 5, -12], angle: 0.73, distance: 83, elevation: 0.095, fov: 56 },
+  ],
   ['sea', 'Со стороны моря', { ...tower, angle: -1.67, distance: 76, elevation: 0.213, fov: 34 }],
   ...(mapped
     ? [

@@ -42,10 +42,7 @@ const keys = [
     12.5, 0xfff5e1, 3.54, 0xb3d6ff, 0xffe9cf, 1.88, 0xc5e6fc, 0x1464c9, 0x62baff, 0xe4f7ff, 0xffffff,
     0x07549b,
   ],
-  [
-    16, 0xffedc9, 3.88, 0xb3d3ff, 0xffdabd, 1.98, 0xece9e5, 0x1e71df, 0x72bcff, 0xffe6ce, 0xfffaf5,
-    0x084f95,
-  ],
+  [16, 0xffedc9, 3.88, 0xb3d3ff, 0xffdabd, 1.98, 0xece9e5, 0x1e71df, 0x72bcff, 0xffe6ce, 0xfffaf5, 0x084f95],
   [18, 0xffd593, 4.95, 0xb1cdff, 0xffc1a1, 2.08, 0xffe2d0, 0x206bdb, 0x72b5ff, 0xffdfca, 0xffebe0, 0x094282],
   [
     19.25, 0xffae65, 3.8, 0xacb9ff, 0xffac83, 1.53, 0xffb389, 0x414ba3, 0xc685a4, 0xffb148, 0xffb36e,
@@ -77,6 +74,9 @@ export const air = Object.assign(u, {
   haze: { value: 0 },
   density: { value: 0 },
   sunset: { value: 0 },
+  daylight: { value: 0 },
+  skyDetail: { value: 1 },
+  windTravel: { value: 0 },
   gust: { value: 1 },
 })
 const weatherLine = ['clear', 'cloud', 'rain', 'cloud', 'haze']
@@ -102,7 +102,28 @@ export function climate(params, scene, sun, fill) {
     base = mapped ? 0.00152 : 0.00265
   const current = forecast(state.weather, state.phase)
   const color = (key, tone, amount) => u[key].value.lerp(temp.set(tone), amount)
+  let transition = null,
+    drift = 0
+  function setTime(hour, animate = true) {
+    state.mode = 'manual'
+    const delta = loop(hour - state.hour + 12, 24) - 12
+    transition =
+      animate && Math.abs(delta) > 0.02
+        ? { start: state.hour, delta, end: hour, age: 0, duration: 0.85 + Math.abs(delta) * 0.105 }
+        : null
+    if (!transition) state.hour = hour
+  }
   function frame(dt) {
+    if (state.mode !== 'manual') transition = null
+    if (transition) {
+      const tr = transition
+      tr.age += dt
+      state.hour = loop(tr.start + tr.delta * smooth(0, tr.duration, tr.age), 24)
+      if (tr.age >= tr.duration) {
+        state.hour = tr.end
+        transition = null
+      }
+    }
     if (state.mode === 'local') state.hour = anapa()
     else if (state.mode === 'cycle') state.hour = loop(state.hour + dt * 0.2, 24)
     const h = state.hour
@@ -126,16 +147,34 @@ export function climate(params, scene, sun, fill) {
     u.haze.value = mist
     u.overcast.value = cloud
     u.gust.value = 1 + 0.64 * cloud + 1.23 * rain
+    drift += dt * u.gust.value
+    u.windTravel.value = drift
     u.night.value = night
     u.lamps.value = dusk
     u.sunset.value = sunset
-    const tilt = Math.cos(((h - 12.5) * tau) / 30) * 0.821
-    const az = (h - 12.5) * 0.255 + 0.4764 + 0.42 * smooth(18, 19.65, h)
-    const elev = tilt
+    // Continue the path below the horizon so midnight has no directional jump.
+    const day = h >= 5 && h <= 20
+    const after = h < 5 ? h + 24 : h
+    const elev = day
+      ? Math.cos(((h - 12.5) * tau) / 30) * 0.821
+      : -0.493 * Math.sin(((after - 20) * Math.PI) / 9)
+    const az =
+      (h - 12.5) * 0.255 +
+      0.4764 +
+      0.42 * smooth(18, 19.65, h) -
+      (24 * 0.255 + 0.42 - tau) * smooth(20, 24, h)
     u.solar.value.set(-Math.sin(az) * Math.cos(elev), Math.sin(elev), Math.cos(az) * Math.cos(elev))
     // Keep the moon visible over the sea around midnight.
-    const ma = loop(h + 12, 24) - 12
-    u.lunar.value.set(-0.47 - 0.102 * ma, 0.41 - 0.008 * ma * ma, -0.9).normalize()
+    const ma = (h * tau) / 24
+    u.lunar.value.set(-0.56 - 0.46 * Math.sin(ma), 0.365 * Math.cos(ma), -0.96).normalize()
+    u.daylight.value = smooth(-0.064, 0.075, u.solar.value.y)
+    const gold = sunset * (1 - night)
+    color('horizon', 0xffc674, 0.46 * gold)
+    color('middle', 0x7966aa, 0.23 * gold)
+    color('skyFill', 0xacc7ff, 0.46 * gold)
+    color('ground', 0xffb769, 0.55 * gold)
+    color('mist', 0xffce96, 0.35 * gold)
+    color('deep', 0x043561, 0.4 * night)
     const fogTint = tmp.set(0xa6c0d0).lerp(temp.set(0x30486a), night)
     const grey = Math.max(cloud * 0.84, mist)
     u.mist.value.lerp(fogTint, grey)
@@ -143,18 +182,25 @@ export function climate(params, scene, sun, fill) {
     color('ground', 0xbcb9c9, grey * (1 - night) * 0.69)
     color('direct', 0xd1e4ff, grey)
     color('deep', 0x2d5063, grey * (1 - night) * 0.91)
-    sun.position.copy(u.solar.value).lerp(u.lunar.value, smooth(0.05, 0.96, night))
-    sun.position.y = Math.max(0.083, sun.position.y)
+    const moonWeight = smooth(0.48, 0.93, night)
+    sun.position.copy(u.solar.value).lerp(u.lunar.value, moonWeight)
+    sun.position.y = Math.max(0.038, sun.position.y)
     sun.position.setLength(Math.hypot(44, 16, 14))
-    sun.color.copy(u.direct.value)
-    sun.intensity = mix(a[2], b[2], f) * (1 - 0.9 * grey) * (1 - 0.62 * rain)
+    sun.color.copy(u.direct.value).lerp(tmp.set(0xffbf67), gold * 0.52 * (1 - grey))
+    sun.intensity =
+      mix(a[2], b[2], f) *
+      (1 - 0.9 * grey) *
+      (1 - 0.62 * rain) *
+      (1 + 0.19 * gold + 0.24 * night) *
+      mix(0.09 + 0.91 * u.daylight.value, 1, moonWeight)
     fill.color.copy(u.skyFill.value)
     fill.groundColor.copy(u.ground.value)
-    fill.intensity = mix(a[5], b[5], f) * (1 + 0.22 * grey - 0.26 * rain)
+    fill.intensity = mix(a[5], b[5], f) * (1 + 0.22 * grey - 0.26 * rain + 0.13 * night)
     scene.fog.color.copy(u.mist.value)
     const lift = smooth(3, 31, state.height || 0)
     scene.fog.density = u.density.value =
-      base + (0.0027 * cloud + 0.0041 * rain + mist * 0.022) * mix(1, mapped ? 0.198 : 0.316, lift)
+      base * (1 + 0.56 * sunset + 0.12 * night) +
+      (0.0027 * cloud + 0.0041 * rain + mist * 0.022) * mix(1, mapped ? 0.198 : 0.316, lift)
   }
   function write(url) {
     url.searchParams.set('time', stamp(state.hour))
@@ -164,5 +210,5 @@ export function climate(params, scene, sun, fill) {
     else url.searchParams.delete('phase')
   }
   frame(0)
-  return { state, write, frame }
+  return { state, write, frame, setTime }
 }

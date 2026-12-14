@@ -1,3 +1,4 @@
+import { atmosphere, cloudVolume } from './atmosphere.js'
 import { meadow } from './botany.js'
 import { air } from './climate.js'
 import { wetStone } from './lights.js'
@@ -30,7 +31,7 @@ function surfMap() {
   return map
 }
 const noise = `
-uniform float clock, night, overcast, haze, rain, sunset, gust, density;
+uniform float clock, night, overcast, haze, rain, sunset, gust, density, daylight;
 uniform vec3 solar,lunar,zenith,middle,horizon,cloudTone,deep,mist;
 vec3 tone(vec3 x){return pow(max(x,vec3(0.)),vec3(.454545));}
 uniform sampler2D field, surfField;
@@ -117,6 +118,7 @@ function oceans(scene, tide) {
   const shader = (frag, sky = false) =>
     new T.ShaderMaterial({
       uniforms: {
+        vapor: { value: sky ? cloudVolume() : null },
         surfField: { value: sky ? null : surfMap() },
         rocks: { value: sky ? null : tide.texture },
         ...air,
@@ -130,48 +132,22 @@ function oceans(scene, tide) {
         `,1.);}`,
       fragmentShader: noise + frag,
     })
-  let dome = new T.Mesh(
-    new T.SphereGeometry(1080, 48, 32),
-    shader(
-      `
- void main(){
- vec3 d=normalize(P);
- vec3 sky=mix(tone(horizon),tone(middle),smoothstep(-.025,.23,d.y));
- sky=mix(sky,tone(zenith),smoothstep(.17,.95,d.y));
- float sep=length(d-solar),ml=length(d-lunar);
- vec3 sunColor=mix(vec3(1.,.92,.73),vec3(1.,.59,.23),sunset);
- sky+=(1.-night)*smoothstep(-.12,.025,solar.y)*(sunColor*(.6*exp(-sep*9.)+.36*exp(-sep*36.))+
- vec3(.32,.08,.008)*pow(max(0.,dot(d,solar)),5.)+vec3(1.,.96,.72)*(1.-smoothstep(.025,.027,sep)));
- vec2 starUV=d.xz/(1.+abs(d.y))*246.;
- float seed=n(floor(starUV));
- vec2 offset=fract(vec2(seed*36.7,seed*88.9))*.64+.18;
- float star=smoothstep(.963,1.,seed)*(1.-smoothstep(.013,.141,length(fract(starUV)-offset)));
- sky+=night*star*(.68+.21*sin(seed*435.+clock*1.6))*smoothstep(.02,.23,d.y);
- float lunarDisc=(1.-smoothstep(.025,.027,ml))*(.82+.22*fractal(d.xy*192.));
- sky+=night*(1.-overcast*.87)*vec3(.75,.85,1.)*(lunarDisc+.36*exp(-ml*13.)+.24*exp(-ml*4.));
- vec2 q=d.xz/max(.035,d.y+.03);
- float cloud=fractal(q*vec2(1.9,3.)+vec2(clock*.013,0.))*.81+.19*fractal(8.*q+vec2(0.,clock*.028));
- float wisps=fractal(q*vec2(4.,8.)+vec2(.02*clock,cloud*2.7));
- cloud+=.24*(wisps-.49);
- float amt=smoothstep(.539-.31*overcast,.762-.15*overcast,cloud)*smoothstep(.005,.09,d.y);
- vec3 cloudHue=mix(tone(cloudTone),tone(mist)*(.62+.48*cloud),overcast);
- float warm=(1.-night)*(1.-overcast)*smoothstep(.16,.88,dot(d,solar));
- cloudHue+=vec3(.17,.048,-.07)*warm*(1.-amt);
- sky=mix(sky,cloudHue,amt*.85);
- sky+=vec3(.18,.087,.04)*warm*exp(-abs(d.y)*3.2);
- sky=mix(sky,tone(mist)*(.77+.25*cloud),overcast*.64);
- sky=mix(sky,tone(mist),min(.96,haze*(1.-.52*smoothstep(0.,.74,d.y))+overcast*.26*(1.-smoothstep(.01,.22,d.y))));
- gl_FragColor=vec4(pow(sky,vec3(2.2)),1.);
- #include <colorspace_fragment>
- }`,
-      true,
-    ),
-  )
+  let dome = new T.Mesh(new T.SphereGeometry(1080, 48, 32), shader(atmosphere, true))
   dome.frustumCulled = false
   scene.add(dome)
   swell(
     scene,
     shader(`
+ float pathLight(float facing,float spread,float facets,float flecks,float broad,float edgeLight) {
+   float slope=(1.-clamp(facing,0.,1.))/spread;
+   float band=exp(-slope*125.);
+   float core=exp(-slope*620.);
+   float aura=exp(-slope*19.);
+   return band*(.085+.54*flecks+facets*1.38+.34*broad)
+              +core*(.14+.52*facets+.56*flecks+edgeLight*(.3+.39*broad))
+              +aura*(.075+.27*flecks+.69*facets+.125*broad)
+              +pow(max(0.,facing),4.)*edgeLight*.13;
+ }
  void main(){
  vec2 p=P.xz;
  float t=clock*.53;
@@ -217,33 +193,31 @@ function oceans(scene, tide) {
  hue+=vec3(.08,.14,.12)*shallow*cells*(1.-night);
  hue+=vec3(.12,.17,.22)*swell*(.18+.31*(u-.5))*(1.-night);
  hue=mix(hue,vec3(.91,.993,1.)*(1.-night*.75-.25*overcast),min(1.,surf));
- float stripLight=pow(max(0.,dot(normalize(dir.xz),normalize(vec2(-1.,-.77)))),8.);
- stripLight=max(stripLight,pow(max(0.,dot(normalize(dir.xz),normalize(vec2(.29,-1.)))),22.));
- float facet=n(a*vec2(.93,2.4)+vec2(t*.54,u*.8));
- float glint=smoothstep(.716,.805,.54*v+.27*facet+.19*u+swell*.078);
- vec2 viewXZ=normalize(dir.xz);
- float shine=pow(max(0.,dot(viewXZ,normalize(solar.xz))),48.);
- float silver=pow(max(0.,dot(viewXZ,normalize(lunar.xz))),66.);
- float wet=1.-overcast*.96;
- float glitter=pow(max(0.,dot(normalize(vec2(-.60,-1.)),viewXZ)),29.)*(1.-night)*wet;
- hue+=glitter*vec3(1.,.65,.23)*(.1+smoothstep(.591,.731,u*.27+v*.32+facet*.41+.094*swell)*1.38);
- hue+=wet*(1.-night)*mix(vec3(1.,.77,.44),vec3(1.,.53,.22),sunset)*
- (glint*(.32+.71*mix(stripLight,shine,sunset))+stripLight*.065+sunset*shine*(.14+max(0.,v-.49)*2.));
- hue+=night*wet*vec3(.59,.81,1.)*(glint*(.18+2.3*silver)+silver*max(0.,v-.38));
+
+ // Reflection paths follow the azimuth of the actual light. Break the streaks
+ // with moving wave facets and filter the smallest highlights at a distance.
+ vec2 viewXZ=dir.xz/max(length(dir.xz),.0001);
+ vec2 lightXZ=normalize(mix(solar.xz,lunar.xz,smoothstep(.35,.8,night))+vec2(.0001));
+ vec2 across=vec2(dot(p,vec2(lightXZ.y,-lightXZ.x)),dot(p,lightXZ));
+ float px=length(fwidth(p));
+ float facet=texture2D(field,(across*vec2(.61,2.4)+vec2(-.37*t,1.3*t)+chop*2.7)/256.,-.86).r;
+ float wave=texture2D(field,(across*vec2(.174,.54)+vec2(.19*t,.37*t)+chop*1.4)/256.,-1.).r;
+ float grain=texture2D(field,(across*vec2(.076,.29)+vec2(-.18*t,.2*t))/256.,-1.6).r;
+ float wet=(1.-overcast*.92)*(1.-haze*.94);
+ float sunVisible=daylight*(1.-night);
+ float spread=.64+.43*gust;
+ vec3 sunTint=mix(vec3(1.,.88,.62),vec3(1.,.59,.195),sunset);
  vec3 horizonHue=mix(mix(vec3(.53,.71,.93),tone(horizon),max(sunset,night)),tone(mist),overcast);
- hue=mix(hue,horizonHue,smoothstep(132.,690.,dist)*.96);
- // Project the specular streaks along the swell. A second, larger scale carries
- // the reflection to the horizon without subpixel scintillation.
- vec2 across=vec2(dot(p,vec2(.83,-.56)),dot(p,vec2(.56,.83)));
- vec2 slope=across*vec2(1.37,3.8)+vec2(-.64*t,t)+chop*2.7;
- float micro=texture2D(field,(slope+.5)/256.,-1.).r;
- float shinePath=texture2D(field,(across*vec2(.32,.67)+vec2(.22*t,.36*t)+chop*1.7)/256.,-.85).r;
- float glitterBand=pow(max(0.,dot(normalize(vec2(-.5,-1.)),viewXZ)),23.);
- float duskLight=(1.-night)*wet*mix(glitterBand,shine,sunset);
- float flakes=smoothstep(.71,.86,micro+.25*(chop-.47))*(1.-smoothstep(.57,2.,length(fwidth(p))));
- float crestLight=smoothstep(.64,.87,shinePath+.26*(chop-.5));
- hue+=vec3(1.,.66,.25)*duskLight*(1.06*flakes+.48*crestLight+.09*shinePath)*smoothstep(1.,11.,dep);
- hue+=vec3(.8,.87,1.)*wet*(1.-night)*(.24*flakes+.11*crestLight);
+ float edgeLight=exp(-abs(dir.y)*12.);
+ hue=mix(hue,horizonHue,smoothstep(178.,1120.,dist)*.82);
+ hue=mix(hue,tone(middle),edgeLight*.21);
+ float facets=smoothstep(.62,.85,facet+.19*(chop-.45))*(1.-smoothstep(.46,2.3,px));
+ float flecks=smoothstep(.62,.89,wave+.3*(grain-.48)+.09*swell);
+ float broad=smoothstep(.53,.85,grain+.44*(wave-.5));
+ float gold=pathLight(dot(viewXZ,normalize(solar.xz)),spread,facets,flecks,broad,edgeLight);
+ float silver=pathLight(dot(viewXZ,normalize(lunar.xz)),spread*.88,facets,flecks,broad,edgeLight);
+ hue+=wet*(sunTint*sunVisible*gold+vec3(.61,.79,1.)*night*.76*silver)*smoothstep(.5,8.,dep);
+ hue+=vec3(.8,.87,1.)*wet*sunVisible*(.235*facets+.095*flecks);
  hue=mix(hue,tone(mist),1.-exp(-dist*dist*pow(density*max(haze,overcast),2.)));
  hue=max(hue,vec3(.012,.029,.064));
  gl_FragColor=vec4(pow(hue,vec3(2.2)),1.);

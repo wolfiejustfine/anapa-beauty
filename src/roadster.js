@@ -1,5 +1,6 @@
 import { T, s, c, pi, tau, cream, gloss, Batch, texture } from './kit.js'
 import { carLights } from './lights.js'
+import { air } from './climate.js'
 
 const paint = '#ffaa16',
   chrome = '#dee6e6',
@@ -43,6 +44,8 @@ function shell(b, color, x, y, z, w, h, d) {
 const disc = (b, tone, x, y, z, r, h = 0.022) => b.cyl(tone, x, y, z, r, h, r, 32, [pi / 2, 0, 0], gloss)
 export function roadster(scene) {
   const brake = new T.MeshBasicMaterial({ color: '#891219' })
+  const marks = new T.MeshPhongMaterial({ emissive: 0xffc36e, emissiveIntensity: 0 })
+  const pointer = new T.MeshPhongMaterial({ emissive: 0xff6317, emissiveIntensity: 0 })
   const body = part(scene, 0, 0, 0, (b) => {
     b.ao(0, 0, 3.1, 5.9, 0.065)
     b.ao(0, 0, 2.35, 4.78, 0.066)
@@ -91,7 +94,17 @@ export function roadster(scene) {
       disc(b, '#172a32', x, 0.914, 0.405, r - 0.009)
       for (let i = 0; i < 13; i++) {
         const a = (i / 12) * 4.6 - 2.3
-        b.box(ivory, x + r * 0.78 * s(a), 0.914 + r * 0.78 * c(a), 0.392, 0.004, r * 0.115, 0.006, [0, 0, -a])
+        b.box(
+          ivory,
+          x + r * 0.78 * s(a),
+          0.914 + r * 0.78 * c(a),
+          0.392,
+          0.004,
+          r * 0.115,
+          0.006,
+          [0, 0, -a],
+          marks,
+        )
       }
       if (x !== 0.36) b.rod('#ff7432', [x, 0.914, 0.39], [x - 0.03, 0.942, 0.39], 0.004)
     }
@@ -151,7 +164,7 @@ export function roadster(scene) {
   gauge.rotation.y = pi
   gauge.position.set(0.36, 0.914, 0.393)
   body.add(gauge)
-  const lights = carLights(body)
+  const lights = carLights(body, true)
   const wheels = []
   for (const side of [-1, 1])
     for (const end of [-1, 1]) {
@@ -172,7 +185,9 @@ export function roadster(scene) {
     disc(b, dash, 0, 0, -0.026, 0.038)
     disc(b, paint, 0, 0, -0.041, 0.019)
   })
-  const needle = part(body, 0.36, 0.914, 0.387, (b) => b.box('#ff6722', 0, 0.034, 0, 0.006, 0.075, 0.006))
+  const needle = part(body, 0.36, 0.914, 0.387, (b) =>
+    b.box('#ff6722', 0, 0.034, 0, 0.006, 0.075, 0.006, 0, pointer),
+  )
   const driver = part(body, 0.36, 0, -0.169, (b) => {
     b.ball('#1178a1', 0, 1.043, 0, 0.21, 0.259, 0.157)
     b.ball('#db915b', 0, 1.31, 0.048, 0.119, 0.155, 0.132)
@@ -189,6 +204,7 @@ export function roadster(scene) {
   return (car, external) => {
     body.position.set(car.x, -0.012, car.z)
     body.rotation.y = car.yaw
+    pointer.emissiveIntensity = marks.emissiveIntensity = car.active ? air.lamps.value * 0.87 : 0
     driver.visible = car.active && external
     brake.color.set(car.braking && car.active ? '#ff3e1a' : '#ab1511')
     for (const { wheel, end } of wheels) wheel.rotation.set(car.spin, end === 1 ? car.steer : 0, 0, 'YXZ')

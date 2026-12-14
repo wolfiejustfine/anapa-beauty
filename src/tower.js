@@ -45,8 +45,11 @@ export function lighthouse(b) {
         '#include <opaque_fragment>',
         `
     float angle=atan(towerP.x,towerP.z);
-    float flood=pow(.5+.5*cos(4.*angle+.36),3.)/(1.+towerP.y*towerP.y*.038);
-    outgoingLight+=lamps*diffuseColor.rgb*(vec3(.094,.087,.135)+vec3(.68,.34,.12)*flood);
+    float width=1.+towerP.y*.11;
+    float pool=pow(.5+.5*cos(6.*angle+.36),5./width);
+    float flood=pool/(1.+towerP.y*towerP.y*.012);
+    float crown=exp(-abs(towerP.y-${(11.41 + towerExtension).toFixed(2)})*.66);
+    outgoingLight+=lamps*diffuseColor.rgb*(vec3(.10,.12,.19)+vec3(.86,.43,.16)*flood+vec3(.36,.14,.059)*crown);
     #include <opaque_fragment>`,
       )
   }

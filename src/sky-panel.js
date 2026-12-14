@@ -89,17 +89,19 @@ export function skyPanel(hud, sky, clear) {
   panel.onfocusout = (e) => {
     if (e.relatedTarget && !panel.contains(e.relatedTarget) && e.relatedTarget !== btn) show(false)
   }
-  function setTime(minute) {
-    s.mode = 'manual'
-    s.hour = minute / 60
+  function setTime(minute, animate) {
+    sky.setTime(minute / 60, animate)
     refresh()
   }
-  slider.oninput = () => setTime(+slider.value)
+  slider.oninput = () => setTime(+slider.value, false)
   for (const button of buttons)
     button.onclick = () => {
       const { clock, sky: weather, at } = button.dataset
-      if (at) setTime(Number(at))
-      if (clock) s.mode = clock
+      if (at) setTime(Number(at), true)
+      if (clock) {
+        sky.setTime(s.hour, false)
+        s.mode = clock
+      }
       if (weather && s.weather !== weather) {
         s.weather = weather
         s.phase = 0
