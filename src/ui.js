@@ -1,3 +1,4 @@
+import { connectMenu } from './menus.js'
 import { viewpoints } from './free-flight.js'
 import { story } from './stories.js'
 import { mapped } from './geography.js'
@@ -26,6 +27,7 @@ const paths = {
   person: 'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21v-2a6 6 0 0 1 6-5h4a6 6 0 0 1 6 5v2z',
   eye: 'M2 12Q12 -3 22 12Q12 27 2 12z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   back: 'M20 12H4l7-7M4 12l7 7',
+  settings: 'M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
   menu: 'M4 6h16M4 12h16M4 18h16',
   sound: 'M3 9h4l5-4v14l-5-4H3z M16 9q3 3 0 6M19 6q6 6 0 12',
   mute: 'M3 9h4l5-4v14l-5-4H3zM16 9l6 6M16 15l6-6',
@@ -39,7 +41,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
   const el = (id) => document.getElementById(id),
     hud = el('hud')
   hud.innerHTML = `<header><button id="brand" type="button" aria-label="Анапа. Красиво — на стартовый экран"><svg viewBox="0 0 42 46" width="43" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 36q5-4 11 0t12 0 11 0M4 42q5-4 11 0t12 0 11 0M14 32l3-17h8l3 17M14 15h14M17 12V8h8v4M15 8l6-5 6 5M21 3V1M5 8l7 2M30 10l7-2M6 17l6-3M30 14l6 3"/><path fill="currentColor" d="M17 19h8l1 4H16zM16 28h10l1 3H15z"/></svg><span>Анапа. <i>Красиво</i></span></button>
- <button id="back">${icon('back')}К миниатюре</button><div class="tools"><button id="volume" aria-label="Выключить звук">${icon('sound')}</button><button id="menu" aria-label="Меню">${icon('menu')}</button></div></header>
+ <button id="back">${icon('back')}Город сверху</button><div class="tools"><button id="menu">${icon('menu')}Меню</button></div></header>
  ${mapped ? '<a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>' : ''}<nav id="nav"><button id="walk" class="main">${icon('walk')}Прогулка</button><button id="pick">${icon('pin')}Выбрать точку</button></nav>
  <button id="fly" class="round" title="Свободный полёт (F)" aria-keyshortcuts="F" aria-label="Свободный полёт">${icon('fly')}</button>
  <div id="flightBar">
@@ -62,6 +64,14 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
  <button id="bell" class="round" title="Позвонить (B)" aria-keyshortcuts="B" aria-label="Позвонить">${icon('bell')}</button></div>
  <div id="rideTip" hidden></div>
  <button id="person" class="round" aria-keyshortcuts="V"></button><div id="stick"><i></i></div><button id="inspectCar" hidden>${icon('panorama')}Осмотреть 360°</button><button id="info" class="main">О маяке <kbd>E</kbd></button>
+ <dialog id="actions" class="choices" aria-labelledby="menuTitle">
+ <div class="choicesHeading"><h2 id="menuTitle">Меню</h2><button aria-label="Закрыть">${icon('close')}</button></div>
+ <div id="sceneTools"></div>
+ <div id="preferences">
+ <button id="volume" data-keep-open aria-label="Выключить звук" aria-pressed="true">${icon('sound')}Звук<span>Вкл</span></button>
+ <button id="settings">${icon('settings')}Настройки и управление</button>
+ <button id="showStart">${icon('back')}На стартовый экран</button>
+ </div></dialog>
  <dialog id="panel"><button id="close" aria-label="Закрыть">${icon('close')}</button><article></article></dialog>`
   if (params.get('clean') === '1') hud.hidden = true
   let missUntil = 0
@@ -72,6 +82,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
     mode,
     helpUntil = 0
   const weather = skyPanel(hud, sky, () => act?.clear())
+  connectMenu(el('menu'), el('actions'), weather.hide)
   function open(markup) {
     weather.hide()
     act.clear()
@@ -92,20 +103,22 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
   }
   el('volume').onclick = () => {
     let on = sound.toggle()
-    el('volume').innerHTML = icon(on ? 'sound' : 'mute')
+    el('volume').innerHTML = icon(on ? 'sound' : 'mute') + 'Звук<span>' + (on ? 'Вкл' : 'Выкл') + '</span>'
+    el('volume').setAttribute('aria-pressed', String(on))
     el('volume').ariaLabel = on ? 'Выключить звук' : 'Включить звук'
   }
-  el('menu').onclick = () => {
+  el('settings').onclick = () => {
     open(
-      `<small>Анапа. Красиво · 1.0.3</small><h2>О проекте</h2><button id="showStart">Стартовый экран</button><p>${mapped ? 'Линии берега и улиц взяты из OpenStreetMap. Высоты и внешний вид домов приблизительны.' : 'Художественная реконструкция Высокого берега у Анапского маяка.'} Смена планировки вернёт исходный ракурс.</p><p>${mode === 'free' ? 'WASD или джойстик перемещают камеру по горизонтали. E — вверх, Q — вниз. Shift ускоряет полёт. Мышь, палец или стрелки меняют направление взгляда. Колесо и щипок меняют угол обзора. Высота указана над морем. Кнопка × меняет скорость. Через «Ориентиры» можно сразу перейти к другой точке. Для прогулки нажмите «Пешком» или G и выберите свободное место на подсвеченной поверхности. При переходе велосипед вернётся к маяку. F или Esc возвращают к исходному виду без перехода.' : mode === 'mini' ? 'Вращайте вид одним пальцем или мышью. Для перемещения используйте два пальца или правую кнопку. Для масштаба — щипок или колесо. Кнопка с самолётиком или F включает свободный полёт.' : 'Идите с помощью WASD, стрелок или джойстика. Можно переходить улицы и гулять по открытым участкам вне тротуаров. Для обзора ведите пальцем или тяните мышью. Кнопка с силуэтом или V меняет вид. Колесо меняет расстояние до персонажа. Для бега удерживайте Shift или тяните джойстик за край. E — сесть на велосипед или сойти. На велосипеде W — разгон, A и D — поворот, S или пробел — тормоз, B — звонок. На телефоне потяните джойстик вниз для торможения. M — мини-карта. F — свободный полёт. Esc — назад.'}</p><label class="layout">Планировка<select id="layout"><option value="art">По концепту</option><option value="geo">По карте</option></select></label><label>Графика<select id="quality"><option value="0">Экономичная</option><option value="1">Стандартная</option><option value="2">Высокая</option></select></label>${mode === 'mini' ? '<button id="home">Исходный ракурс</button>' : ''}<footer>Создано Аланом Кодзаевым · Anapa AI Lab</footer>`,
+      `<small>Анапа. Красиво · 1.0.4</small><h2>Настройки</h2>
+      <section class="settingsBody">
+        <label class="layout">Планировка<select id="layout"><option value="art">По концепту</option><option value="geo">По карте</option></select></label><label>Графика<select id="quality"><option value="0">Экономичная</option><option value="1">Стандартная</option><option value="2">Высокая</option></select></label>${mode === 'mini' ? '<button id="home">Исходный ракурс</button>' : ''}
+        <p>При смене планировки город откроется в исходном ракурсе.</p>
+        <details><summary>Как управлять</summary><p>${mode === 'free' ? 'WASD или джойстик перемещают камеру по горизонтали. E — вверх, Q — вниз. Shift ускоряет полёт. Мышь, палец или стрелки меняют направление взгляда. Колесо и щипок меняют угол обзора. Высота указана над морем. Кнопка × меняет скорость. Через «Ориентиры» можно сразу перейти к другой точке. Для прогулки нажмите «Пешком» или G и выберите свободное место на подсвеченной поверхности. При переходе велосипед вернётся к маяку. F или Esc возвращают к исходному виду без перехода.' : mode === 'mini' ? 'Вращайте вид одним пальцем или мышью. Для перемещения используйте два пальца или правую кнопку. Для масштаба — щипок или колесо. Для свободного полёта откройте «Меню» или нажмите F.' : 'Идите с помощью WASD, стрелок или джойстика. Можно переходить улицы и гулять по открытым участкам вне тротуаров. Для обзора ведите пальцем или тяните мышью. Вид камеры меняется в меню или клавишей V. Колесо меняет расстояние до персонажа. Для бега удерживайте Shift или тяните джойстик за край. E — сесть на велосипед или сойти. На велосипеде W — разгон, A и D — поворот, S или пробел — тормоз, B — звонок. На телефоне потяните джойстик вниз для торможения. M — мини-карта. F — свободный полёт. Esc — назад.'}</p></details>
+        ${mapped ? '<details><summary>За рулём «Москвича»</summary><p>«Москвич-412» стоит на Крепостной. Нажмите E у машины, чтобы сесть, или после остановки, чтобы выйти. W — газ, S — тормоз и задний ход, A и D — поворот. Можно использовать стрелки. Нажмите на скорость, чтобы выбрать режим. T — радио. Пробел — тормоз, V — смена камеры, R — разворот после остановки. На телефоне используйте джойстик и кнопки.</p></details>' : ''}
+        <details><summary>О проекте</summary><p>${mapped ? 'Линии берега и улиц взяты из OpenStreetMap. Высоты и внешний вид домов приблизительны.' : 'Художественная реконструкция Высокого берега у Анапского маяка.'}</p></details>
+      </section>
+      <footer>Создано Аланом Кодзаевым · Anapa AI Lab</footer>`,
     )
-    if (mapped)
-      el('layout')
-        .closest('label')
-        .insertAdjacentHTML(
-          'beforebegin',
-          '<p>«Москвич-412» стоит на Крепостной. Нажмите E у машины, чтобы сесть, или после остановки, чтобы выйти. W — газ, S — тормоз и задний ход, A и D — поворот. Можно использовать стрелки. Нажмите на скорость, чтобы выбрать режим. T — радио. Пробел — тормоз, V — смена камеры, R — разворот после остановки. На телефоне используйте джойстик и кнопки.</p>',
-        )
     el('layout').value = mapped ? 'geo' : 'art'
     el('layout').onchange = (e) => {
       const url = new URL(location.href)
@@ -131,9 +144,15 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
     refresh: weather.refresh,
     room(room) {
       hud.dataset.room = room
-      el('back').innerHTML = icon('back') + (room ? 'Выйти из кафе' : 'К миниатюре')
+      el('back').innerHTML = icon('back') + (room ? 'Выйти из кафе' : 'Город сверху')
     },
-    busy: () => dlg.open || weather.open() || el('guide')?.open || el('archive')?.open || el('puzzle')?.open,
+    busy: () =>
+      el('actions').open ||
+      dlg.open ||
+      weather.open() ||
+      el('guide')?.open ||
+      el('archive')?.open ||
+      el('puzzle')?.open,
     info,
     showArchive,
     story: (index, back) => story(index, open, dlg, back, act.enter, showArchive),
@@ -141,8 +160,8 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
       const btn = el('person')
       btn.innerHTML = icon(third ? 'eye' : 'person')
       btn.ariaLabel = third ? 'Вид от первого лица' : 'Вид от третьего лица'
+      btn.append(btn.ariaLabel)
       btn.title = btn.ariaLabel + ' (V)'
-      btn.classList.toggle('third', third)
     },
     driving(car) {
       if (!mapped) return
@@ -319,7 +338,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
     show(v, back) {
       if (weather.open()) weather.hide()
       if (v === 'free') helpUntil = performance.now() + 5700
-      el('back').innerHTML = icon('back') + (back || 'К миниатюре')
+      el('back').innerHTML = icon('back') + (back || 'Город сверху')
       el('stick').hidden = false
       el('fly').hidden = false
       mode = v

@@ -27,7 +27,7 @@ const groups = (list, key) =>
   list.map(([text, value]) => `<button data-${key}="${value}">${text}</button>`).join('')
 export function skyPanel(hud, sky, clear) {
   const s = sky.state
-  const tools = hud.querySelector('.tools')
+  const tools = hud.querySelector('#preferences')
   tools.insertAdjacentHTML(
     'afterbegin',
     `<button id="sky" aria-controls="conditions" aria-expanded="false" title="Время и погода" aria-label="Время и погода"></button>`,
@@ -61,7 +61,7 @@ export function skyPanel(hud, sky, clear) {
   btn.onclick = () => show(panel.hidden)
   panel.querySelector('#hideSky').onclick = () => {
     show(false)
-    btn.focus()
+    hud.querySelector('#menu').focus()
   }
   document.addEventListener(
     'pointerdown',
@@ -81,7 +81,7 @@ export function skyPanel(hud, sky, clear) {
         e.preventDefault()
         e.stopPropagation()
         show(false)
-        btn.focus()
+        hud.querySelector('#menu').focus()
       }
     },
     true,
@@ -115,7 +115,7 @@ export function skyPanel(hud, sky, clear) {
     if (previous === key) return
     previous = key
     const face = s.weather === 'clear' && (s.hour < 5.4 || s.hour >= 20.2) ? 'moon' : s.weather
-    btn.innerHTML = icon(face) + '<span>' + when + '</span>'
+    btn.innerHTML = icon(face) + 'Время и погода<span>' + when + '</span>'
     btn.title = 'Время и погода · ' + when + ' · ' + skies[s.weather][0]
     panel.querySelector('output').textContent = when
     slider.value = Math.floor(s.hour * 60 + 1e-6)

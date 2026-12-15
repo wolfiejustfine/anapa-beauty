@@ -1,3 +1,4 @@
+import { connectMenu } from './menus.js'
 import { orbitCar } from './car-view.js'
 import { mapped } from './geography.js'
 import { icon } from './ui.js'
@@ -13,21 +14,26 @@ export function presentation(params, canvas, nav, ui) {
   const root = document.createElement('section')
   root.id = 'showcase'
   root.hidden = true
+  const option = (id, symbol, label, detail) =>
+    `<button id="${id}">${icon(symbol)}<span><b>${label}</b><span>${detail}</span></span>${icon('next')}</button>`
   root.innerHTML = `
  <div id="cover">
    <div class="studio">${el('brand').querySelector('svg').outerHTML} Anapa AI Lab</div>
-   ${mapped ? '<button id="parked" title="К машине на Крепостной">' + icon('car') + 'Москвич-412</button>' : ''}
    <div class="coverBody">
     <h1 aria-label="Анапа. Красиво">${wordmark}</h1>
     <div class="coverButtons">
-     <button class="sunny" id="startWalk">${icon('walk')}Прогулка</button>
-     <button id="demo">${icon('play')}Обзорный тур</button>
-    </div>
-    <div class="coverLinks">
-     <button id="panorama">${icon('panorama')}Панорама 360°</button>
-     <button id="browse">${icon('cube')}Миниатюра</button>
+     <button class="sunny" id="startWalk">Начать прогулку<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16l-7-7m7 7-7 7"/></svg></button>
+     <button id="moreModes">Другие режимы</button>
     </div>
    </div>
+   <dialog id="modes" class="choices" aria-labelledby="modesTitle">
+    <div class="choicesHeading"><h2 id="modesTitle">Другие режимы</h2><button aria-label="Закрыть">${icon('close')}</button></div>
+    ${option('demo', 'play', 'Обзорный тур', mapped ? 'Увидеть город за минуту' : 'Посмотреть окрестности маяка')}
+    ${mapped ? option('parked', 'car', 'Москвич-412', 'Осмотреть машину или сесть за руль') : ''}
+    ${option('byBike', 'bike', 'Велосипед', 'Подойти к велосипеду у маяка')}
+    ${option('panorama', 'panorama', 'Панорама 360°', 'Осмотреться с разных точек')}
+    ${option('browse', 'cube', 'Город сверху', 'Вращать и приближать миниатюру')}
+   </dialog>
  </div>
  <div id="screening">
    <button id="endShow">${icon('back')}К началу</button>
@@ -46,6 +52,12 @@ export function presentation(params, canvas, nav, ui) {
  <button id="showSound"></button>
  ${hud.querySelector('.credit')?.outerHTML || ''}`
   document.body.append(root)
+  const modes = el('modes')
+  connectMenu(el('moreModes'), modes)
+  el('byBike').onclick = () => {
+    display('')
+    el('toBike').click()
+  }
   const inspect = el('inspectCar')
   const inspecting = () => mode === 'moskvich'
   inspect.onclick = () => {
@@ -75,7 +87,13 @@ export function presentation(params, canvas, nav, ui) {
   })
   function sound() {
     const src = el('volume')
-    el('showSound').innerHTML = src.innerHTML
+    el('showSound').innerHTML =
+      src.querySelector('svg').outerHTML +
+      (mode === 'start'
+        ? src.getAttribute('aria-pressed') === 'true'
+          ? 'Звук включён'
+          : 'Звук выключен'
+        : '')
     el('showSound').setAttribute('aria-label', src.getAttribute('aria-label'))
   }
   el('showSound').onclick = () => {
@@ -134,6 +152,7 @@ export function presentation(params, canvas, nav, ui) {
     }
   }
   function display(next, spot) {
+    if (modes.open) modes.close()
     const last = mode
     points.clear()
     mode = next
@@ -261,7 +280,7 @@ export function presentation(params, canvas, nav, ui) {
   window.addEventListener(
     'keydown',
     (e) => {
-      if (!mode || e.ctrlKey || e.altKey || e.metaKey || e.key === 'Tab') return
+      if (modes.open || !mode || e.ctrlKey || e.altKey || e.metaKey || e.key === 'Tab') return
       if (mode === 'start' && ['KeyF', 'KeyM', 'KeyV'].includes(e.code)) {
         display('')
         return

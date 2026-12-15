@@ -44,7 +44,6 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
   hud.insertAdjacentHTML(
     'beforeend',
     `
- <div id="actions">${button('chart', 'План и маршруты', 'map')}${button('photo', 'Фоторежим', 'camera')}</div>
  <dialog id="guide" aria-labelledby="planTitle">
  ${button('fold', 'Закрыть план', 'close')}
  <section id="chartArea"></section>
@@ -314,8 +313,15 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
     dialog.scrollTop = 0
     el('routePanel').scrollTop = 0
   }
-  el('actions').append(el('person'), el('toBike'), el('fly'))
-  if (mapped) el('actions').insertBefore(el('toCar'), el('fly'))
+  const tools = el('sceneTools')
+  tools.innerHTML = button('chart', 'Карта и маршруты', 'map') + button('photo', 'Фоторежим', 'camera')
+  tools.prepend(el('person'))
+  if (mapped) tools.insertBefore(el('toCar'), el('photo'))
+  tools.insertBefore(el('toBike'), el('photo'))
+  tools.append(el('fly'))
+  for (const b of tools.children) {
+    if (b.id !== 'person') b.append(b.getAttribute('aria-label'))
+  }
   el('chart').onclick = mini.onclick = open
   hint.onclick = () => {
     if (!trip?.quiz || !quiz.open()) open()

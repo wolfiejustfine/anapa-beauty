@@ -495,7 +495,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
             ? 'К велосипеду'
             : returnMode === 'walk'
               ? 'К прогулке'
-              : 'К миниатюре',
+              : 'Город сверху',
       )
       if (car?.active) drawCar(car, true)
       if (bike.riding) drawBike(bike, true)

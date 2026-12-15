@@ -265,16 +265,6 @@ footer {
   }
 }
 /* Time and weather */
-.tools #sky {
-  width: auto;
-  padding: 0 15px;
-  gap: 8px;
-  font-variant-numeric: tabular-nums;
-}
-#sky[aria-expanded='true'] {
-  background: #fffaf0;
-  color: #15394a;
-}
 #conditions {
   pointer-events: auto;
   position: absolute;
@@ -420,13 +410,6 @@ footer {
   color: #c3d6e0;
 }
 @media (max-width: 720px), (max-height: 500px) {
-  .tools #sky {
-    width: 41px;
-    padding: 0;
-  }
-  #sky span {
-    display: none;
-  }
   #conditions {
     top: auto;
     bottom: 15px;
@@ -505,16 +488,6 @@ footer {
 #hud:is([data-room='hall'], [data-room='terrace']) #person {
   display: none;
 }
-#person.third {
-  background: #fffaf0;
-  color: #163749;
-}
-@media (max-height: 360px) {
-  #actions {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
 #hud:not([data-mode='mini']) #toCar,
 #hud:not([data-mode='mini']) #toBike,
 .editing :is(#ridePanel, #rideTip) {
@@ -577,10 +550,6 @@ footer {
 #bell.ringing {
   color: #163749;
   background: #ffde9a;
-}
-#toCar {
-  color:#342719;
-  background:#ffca60;
 }
 #dash, #carTip, #carRead {
   display:flex;
@@ -708,12 +677,6 @@ footer {
 .editing :is(#flightBar, #flightLift, #flyHint),
 #flyHint:empty {
   display: none !important;
-}
-#fly {
-  background: #146962eb;
-}
-#fly:hover {
-  background: #125650;
 }
 #flightBar,
 #flyHint,
@@ -857,9 +820,6 @@ footer {
     bottom: auto;
     top: calc(var(--gap) + 50px);
   }
-  #hud:not([data-mode='free']) #actions {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 #flightBar #land {
   width: 110px;
@@ -916,13 +876,6 @@ footer {
   }
 }
 /* North-up plan, guided walks and photographic controls */
-#actions {
-  position: absolute;
-  top: calc(var(--gap) + 60px);
-  right: var(--gap);
-  display: grid;
-  gap: 12px;
-}
 .round {
   width: 46px;
   height: 46px;
@@ -1181,10 +1134,6 @@ footer {
   }
 }
 @media (max-width: 620px), (max-height: 500px) {
-  #actions {
-    gap: 7px;
-    top: calc(var(--gap) + 53px);
-  }
   .round {
     width: 41px;
     height: 41px;
@@ -1771,7 +1720,6 @@ select:focus-visible {
   width: 100%;
 }
 .coverButtons,
-.coverLinks,
 .transport {
   display: flex;
   align-items: center;
@@ -1782,25 +1730,9 @@ select:focus-visible {
   font-size: clamp(15px, 1.3vw, 19px);
   padding: 0 clamp(17px, 2vw, 34px);
 }
-#demo svg,
+#demo svg:first-child,
 #playShow:not(.replay) svg {
   fill: currentColor;
-}
-.coverLinks {
-  gap: 26px;
-  margin-top: 12px;
-}
-#showcase .coverLinks button {
-  background: none;
-  border: none;
-  box-shadow: none;
-  backdrop-filter: none;
-  padding: 0 4px;
-  text-shadow: 0 1px 5px #072035;
-  border-radius: 8px;
-}
-#showcase .coverLinks button:hover {
-  color: #ffdc66;
 }
 .caption {
   position: absolute;
@@ -1861,13 +1793,9 @@ select:focus-visible {
     font-size: 14px;
     padding: 0 15px;
   }
-  .coverLinks,
   .coverButtons,
   .transport {
     gap: 10px;
-  }
-  #showcase .coverLinks button {
-    font-size: 14px;
   }
   .coverBody {
     width: min(46vw, 73vh);
@@ -1915,12 +1843,8 @@ select:focus-visible {
     width: min(81vw, 38vh, 450px);
     margin: 0 auto 2.5vh;
   }
-  .coverLinks,
   .coverButtons {
     justify-content: center;
-  }
-  .coverLinks {
-    margin-top: 5px;
   }
   .caption {
     width: calc(100% - var(--pad) * 2);
@@ -1971,10 +1895,6 @@ select:focus-visible {
     gap: 6px;
     padding: 0 11px;
   }
-  .coverLinks {
-    margin-top: 3px;
-    gap: 0;
-  }
   #showcase {
     --edge: 10px;
   }
@@ -2000,42 +1920,6 @@ body.showing {
 }
 #nav button.main:hover {
   background: #ffe27c;
-}
-
-#parked {
-  position: absolute;
-  top: var(--edge);
-  right: calc(var(--pad) + 60px);
-}
-@media (max-width: 540px) {
-  #showcase #parked {
-    font-size: 13px;
-    gap: 6px;
-    padding: 0 12px;
-    right: calc(var(--pad) + 51px);
-  }
-  #showcase #showSound {
-    width: 43px;
-    height: 43px;
-  }
-  #showcase #parked {
-    height: 43px;
-  }
-}
-@media (max-width: 405px) {
-  .studio {
-    font-size: 0;
-    gap: 0;
-  }
-}
-@media (max-height: 400px) and (orientation: landscape) {
-  #showcase #parked {
-    height: 42px;
-  }
-  #showcase #showSound {
-    height: 42px;
-    width: 42px;
-  }
 }
 
 #inspectCar {
@@ -2108,4 +1992,261 @@ body.showing {
   #dash {gap:4px; max-width:177px}
   #dash .round {width:37px; height:37px}
   #carBrake {padding-inline:8px}
+}
+
+/* Primary choices stay readable over the animated scene. */
+#showcase[data-show='start'] #showSound,
+.tools #menu {
+  width: auto;
+  padding-inline: 17px;
+  gap: 9px;
+  height: 46px;
+}
+#showcase[data-show='start'] #showSound {
+  font-size: 14px;
+}
+#showcase #startWalk {
+  gap: 15px;
+}
+#startWalk svg {
+  transition: transform 0.18s ease;
+}
+#startWalk:hover svg {
+  transform: translateX(3px);
+}
+#showcase #moreModes {
+  background: #0a293dd4;
+  border-color: #fff9;
+}
+#showcase #moreModes:hover {
+  background: #153f53;
+}
+.coverButtons {
+  flex-wrap: wrap;
+  width: max-content;
+  max-width: 90vw;
+}
+#back {
+  white-space: nowrap;
+}
+.choices {
+  --paper: #fffcf4;
+  background: var(--paper);
+  width: 410px;
+  max-width: calc(100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  max-height: calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  border: 1px solid #fff9;
+  padding: 0 12px 12px;
+  overscroll-behavior: contain;
+}
+.choices::backdrop {
+  background: #05273a66;
+  backdrop-filter: blur(6px);
+}
+.choicesHeading {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 2px 9px 13px;
+  background: var(--paper);
+  z-index: 1;
+}
+.choicesHeading h2 {
+  font-size: 23px;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+#actions {
+  width: 340px;
+}
+#actions button,
+#showcase .choices button {
+  color: #123849;
+  margin: 0;
+  padding: 9px 13px;
+  width: 100%;
+  height: auto;
+  min-height: 46px;
+  gap: 13px;
+  font-size: 15px;
+  line-height: 1.28;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  transform: none;
+  border-radius: 14px;
+  white-space: normal;
+  text-align: left;
+  justify-content: flex-start;
+  transition: background 0.15s;
+}
+#actions button svg,
+#showcase .choices button svg {
+  color: #12766f;
+  flex: none;
+}
+#actions .choicesHeading button,
+#showcase .choicesHeading button {
+  justify-content: center;
+  background: #e9efeb;
+  width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  padding: 0;
+}
+#showcase #modes > button {
+  min-height: 71px;
+}
+#showcase #modes > button + button {
+  border-top: 1px solid #173b4814;
+  border-radius: 0;
+}
+#showcase #modes > button svg:first-child {
+  width: 25px;
+  height: 25px;
+}
+#showcase #modes > button svg:last-child {
+  width: 17px;
+  margin-left: auto;
+  color: #52767a;
+}
+#modes b {
+  font-size: 16px;
+  display: block;
+}
+#modes span span {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: #52666b;
+  margin-top: 3px;
+}
+#preferences {
+  border-top: 1px solid #173b4821;
+  margin-top: 6px;
+  padding-top: 6px;
+}
+#actions button span {
+  margin-left: auto;
+  color: #116b63;
+  font-variant-numeric: tabular-nums;
+}
+#actions button:is(:hover, :focus-visible),
+#showcase .choices button:is(:hover, :focus-visible) {
+  background: #e2eee8;
+}
+.choices button:focus-visible {
+  outline: 2px solid #09786f;
+  outline-offset: -2px;
+}
+@media (max-aspect-ratio: 1/1) {
+  .coverButtons {
+    width: 100%;
+    max-width: none;
+  }
+  .coverBody {
+    bottom: max(7vh, 37px);
+  }
+}
+@media (max-width: 520px) {
+  .studio {
+    font-size: 10px;
+    letter-spacing: 0.13em;
+    gap: 7px;
+  }
+  #showcase[data-show='start'] #showSound {
+    font-size: 12px;
+    gap: 6px;
+    padding-inline: 12px;
+  }
+  #showcase #startWalk {
+    gap: 7px;
+  }
+  #showcase .coverButtons button {
+    padding: 0 15px;
+    font-size: 14px;
+    height: 51px;
+  }
+  #showcase .coverButtons {
+    gap: 8px;
+  }
+  .tools #menu {
+    padding-inline: 13px;
+    height: 44px;
+  }
+}
+@media (max-width: 375px) {
+  #showcase .coverButtons button {
+    padding-inline: 11px;
+    font-size: 13px;
+  }
+  #showcase #startWalk svg {
+    display: none;
+  }
+  #showcase .choicesHeading h2 {
+    font-size: 21px;
+  }
+  #showcase #modes > button {
+    padding-inline: 7px;
+    gap: 10px;
+  }
+  #showcase #modes > button svg:last-child {
+    display: none;
+  }
+}
+@media (max-height: 470px) and (orientation: landscape) {
+  .choicesHeading {
+    padding-block: 5px;
+  }
+  #showcase #modes > button {
+    min-height: 56px;
+    padding-block: 6px;
+  }
+  #showcase .coverButtons button {
+    height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #startWalk:hover svg {
+    transform: none;
+  }
+}
+
+.settingsBody {
+  margin-top: 20px;
+}
+.settingsBody label {
+  font-size: 15px;
+  flex-wrap: wrap;
+}
+.settingsBody select {
+  max-width: 100%;
+  min-height: 44px;
+}
+.settingsBody > p {
+  font-size: 13px;
+  color: #49616d;
+}
+.settingsBody details {
+  border-top: 1px solid #16364920;
+}
+.settingsBody summary {
+  cursor: pointer;
+  color: #116b63;
+  padding: 12px 0;
+  font-weight: 600;
+}
+.settingsBody details p {
+  margin-top: 0;
+}
+@media (max-width: 366px) {
+  .settingsBody label {
+    gap: 4px;
+  }
+  .settingsBody select {
+    width: 100%;
+  }
 }
