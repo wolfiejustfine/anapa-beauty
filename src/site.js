@@ -1,4 +1,4 @@
-import { mapped, alignment, rim, waterline, boundary, lechebnaya } from './geography.js'
+import { mapped, alignment, rim, waterline, boundary, wallEnd, lechebnaya } from './geography.js'
 export const site = {
   lat: 44.888006,
   lon: 37.299115,
@@ -78,15 +78,20 @@ export function axis(z) {
 }
 export const walkingSpeed = 2.05
 // The southern promenade narrows between the sea railing and the old cemetery.
-export const southLimit = mapped ? 274 : 108
+export const southLimit = mapped ? 1251 : 108
 export const activityLimits = mapped ? [-181, 351] : [-120, 120]
-const taper = (z) => (mapped ? clamp((z - 53) / 7, 0, 1) : 0)
+const taper = (z) => (mapped ? clamp((z - 53) / 7, 0, 1) * clamp((wallEnd + 5 - z) / 5, 0, 1) : 0)
 export const rail = (z) => axis(z) - 3.36 + taper(z) * Math.min(0.25, boundary(z) - axis(z) - 1.81),
-  cliff = (z) => (mapped ? rim(z) : rail(z) - 1.12 - 0.29 * Math.sin(z * 0.78) - 0.26 * Math.cos(z * 1.52)),
+  cliff = (z) =>
+    mapped
+      ? z > 400
+        ? Math.min(rim(z), rail(z) - 0.81)
+        : rim(z)
+      : rail(z) - 1.12 - 0.29 * Math.sin(z * 0.78) - 0.26 * Math.cos(z * 1.52),
   garden = (z) =>
     mix(
       axis(z) + 3.36 + 1.3 * Math.exp(-(((z - 15) / 9) ** 2)),
-      Math.min(boundary(z) - 0.32, axis(z) + 2.05),
+      Math.min(boundary(z) - 0.32 - 0.17 * clamp((z - 372) / 20, 0, 1), axis(z) + 2.05),
       taper(z),
     ),
   road = (z) => (mapped ? lechebnaya(z) : 19 + Math.max(0, axis(z) + 1) + 2 * Math.sin(z * 0.09))

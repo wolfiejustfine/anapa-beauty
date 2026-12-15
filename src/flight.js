@@ -2,6 +2,8 @@ import { historicZone } from './antique-path.js'
 import { trail } from './central-data.js'
 import { nearest } from './district.js'
 import { grade, inPort, route as promenade } from './port-path.js'
+import { houseProfile } from './south-path.js'
+import { southHouses } from './south-data.js'
 import { mapped } from './geography.js'
 import { T, V } from './kit.js'
 import { garden, rail, axis, site, level, clamp } from './site.js'
@@ -84,6 +86,17 @@ export function buildClearance(batch) {
   grid.clear()
   lowObstacles.clear()
   roofs.clear()
+  // Southern houses share a tiled render mesh. Slice their actual footprints
+  // independently for walking, camera booms and free flight.
+  if (mapped)
+    for (const [id, n, plan] of southHouses) {
+      const { top } = houseProfile(id, n, plan)
+      const bound = new T.Box3().setFromPoints(plan.map(([x, z]) => V(x, 0, z)))
+      bound.max.y = top + padding
+      indexBounds(roofs, bound, { plan, y: top + 0.12 })
+      buildingSlices(plan, bound, (box) => indexBounds(grid, box, box))
+      ceiling = Math.max(ceiling, bound.max.y)
+    }
   const v = V()
   for (const { geo, items, mat } of batch.parts.values()) {
     if (mat.transparent) continue
@@ -109,7 +122,7 @@ export function buildClearance(batch) {
         bound.max.y < (harbor ? grade(bound.max.x) + 1.23 : 1.32) ||
         bound.min.x > (mapped ? 2900 : 185) ||
         bound.max.x < -175 ||
-        bound.min.z > (mapped ? 370 : 196) ||
+        bound.min.z > (mapped ? 1940 : 196) ||
         bound.max.z < (mapped ? -980 : -196)
       )
         continue
@@ -196,7 +209,7 @@ export function buildClearance(batch) {
 }
 export function lift(p) {
   if (p.y > ceiling + 0.45) return p.y
-  let height = p.y
+  let height = mapped && (p.x > 207 || p.z > 240) ? Math.max(p.y, roofHeight(p.x, p.z) + 1) : p.y
   for (const { min, max } of solids) {
     if (max.y + 0.45 <= height) continue
     const dist = Math.max(0, min.x - p.x, p.x - max.x, min.z - p.z, p.z - max.z)
@@ -234,16 +247,6 @@ export function boomLimit(a, b) {
     }
   return hit
 }
-function intersects(a, b, boxes) {
-  if (Math.min(a.y, b.y) > ceiling) return false
-  for (const { min, max } of boxes) {
-    enter = 0
-    leave = 1
-    if (clip(a.x, b.x, min.x, max.x) && clip(a.z, b.z, min.z, max.z) && clip(a.y, b.y, min.y, max.y))
-      return true
-  }
-  return false
-}
 // Round corners with quadratic arcs. Playback and validation use the very same line segments.
 function rounded(points, round = 0.28) {
   const out = [points[0]]
@@ -256,13 +259,15 @@ function rounded(points, round = 0.28) {
   out.push(points.at(-1))
   return out
 }
-function nearPath(path) {
-  const box = new T.Box3().setFromPoints(path)
-  return solids.filter((s) => box.intersectsBox(s))
-}
+// Test only the grid cells crossed by the flight. This also covers the
+// southern houses whose individual wall slices are not in the draw batches.
 export function clearPath(path) {
-  const obstacles = nearPath(path)
-  for (let i = 1; i < path.length; i++) if (intersects(path[i - 1], path[i], obstacles)) return false
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1],
+      b = path[i]
+    if (Math.min(a.y, b.y) > ceiling) continue
+    if (boomLimit(a, b) < 1 || blocked(b)) return false
+  }
   return true
 }
 function route(path, kind) {
@@ -285,11 +290,11 @@ function route(path, kind) {
 export function plan(high, low) {
   const a = V(high.x, high.y, high.z),
     b = V(low.x, low.y, low.z)
-  if (inPort(b.x, b.z) || inPort(a.x, a.z)) {
+  if (inPort(b.x, b.z) || inPort(a.x, a.z) || (mapped && (b.z > 376 || a.z > 376))) {
     const top = Math.max(a.y + 4, ceiling + 6)
     for (const k of [0.1, 0.032, 0.004]) {
       const path = rounded([a, V(a.x, top, a.z), V(b.x, top, b.z), b], k)
-      if (clearPath(path)) return route(path, 'harbor')
+      if (clearPath(path)) return route(path, b.z > 376 || a.z > 376 ? 'south' : 'harbor')
     }
     if (b.x > 1038) {
       const { u, v } = nearest(b.x, b.z, trail)

@@ -170,7 +170,7 @@ export const crown = (b, x, y, z, w, h, d, color, geo = tuft) => {
   if ((geo === tuft && w < 0.65 && Math.abs(z) < 42) || (geo === bush && Math.abs(z) < 45 && h < 3 * w))
     b.add(needles, color, x, y, z, w, Math.min(h, 1.8 * w), d, yaw, sprays)
 }
-function pine(b, x, z, h) {
+export function pine(b, x, z, h) {
   x = Math.max(garden(z) + 0.74, x)
   const turn = rand(0, 6),
     coastal = z === -9
@@ -243,7 +243,7 @@ function pine(b, x, z, h) {
     h / 8,
   )
 }
-function spire(b, x, z, h) {
+export function spire(b, x, z, h) {
   b.cyl(bark, x, level(z) + h * 0.27, z, 0.115, h * 0.65)
   crown(b, x, level(z) + h * 0.5, z, h * 0.062, h * 0.448, h * 0.062, '#265327', bush)
   for (let i = 0; i < 36; i++) {
@@ -263,7 +263,7 @@ function spire(b, x, z, h) {
     )
   }
 }
-function flower(b, x, y, z, k, lavender = false) {
+export function flower(b, x, y, z, k, lavender = false) {
   if (lavender) {
     for (let j = 0; j < 25; j++) {
       const u = rand(-0.18, 0.18),
@@ -686,7 +686,8 @@ export function park(b) {
         Math.abs(z - 14.4) < 2.1 ||
         Math.abs(z - 43.7) < 2.8 ||
         Math.abs(z - 52.1) < 6.2 ||
-        Math.abs(x - 254) < 6
+        Math.abs(x - 254) < 6 ||
+        (x > 246 && Math.abs(z + 27.66 - (x - 252.13) * 0.0079) < 5.4)
       )
         continue
       const h = rand(5, 13),

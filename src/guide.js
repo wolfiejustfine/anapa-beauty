@@ -202,7 +202,9 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
         dialog.querySelector('#routePanel small').textContent = port
           ? 'МОРСКОЙ ПОРТ'
           : !north
-            ? 'ВЫСОКИЙ БЕРЕГ'
+            ? focus.z > 1485 && focus.x > 125
+              ? 'ОРЕХОВАЯ РОЩА'
+              : 'ВЫСОКИЙ БЕРЕГ'
             : historicZone(focus.x, focus.z)
               ? isFort(focus.x, focus.z)
                 ? 'РУССКИЕ ВОРОТА'
@@ -220,7 +222,7 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
             'll',
             port
               ? '37.305000,44.898050'
-              : north
+              : north || focus.z > 265 || focus.x > 218
                 ? [
                     (37.299115 + (focus.x * 0.819152 + focus.z * 0.573576) / 79000).toFixed(6),
                     (44.888006 + (focus.x * 0.573576 - focus.z * 0.819152) / 111130).toFixed(6),

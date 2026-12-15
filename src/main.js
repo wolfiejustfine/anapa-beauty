@@ -12,6 +12,7 @@ import { coast } from './coast.js'
 import { lighthouse } from './tower.js'
 import { town } from './town.js'
 import { gardenLife, park, foliageDetail } from './garden.js'
+import { growSouth } from './grove.js'
 import { highBank } from './high-bank.js'
 import { street } from './street.js'
 import { activity } from './life.js'
@@ -71,6 +72,7 @@ if (mapped) highBank(b)
 const cafeRoom = buildCafe(scene, b)
 cafeRoom('')
 if (mapped) buildLand(scene, b)
+const updateSouth = mapped ? growSouth(scene, b) : null
 buildClearance(b)
 b.finish()
 const updateVisibility = foliageDetail(scene, sun)
@@ -252,6 +254,7 @@ renderer.setAnimationLoop((t) => {
   shower(nav.room === 'hall')
   ui.refresh()
   animate(time.value, dt, nav.observer)
+  updateSouth?.(nav.observer)
   audio.spatial(camera)
   renderer.info.reset()
   rear?.draw(renderer, animate.crowd.driver, t, q, nav.inCabin)

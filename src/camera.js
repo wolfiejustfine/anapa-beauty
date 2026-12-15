@@ -43,6 +43,8 @@ import { pointOfInterest, stops } from './stories.js'
 import { T, V, strip, pi } from './kit.js'
 import { southLimit, site, level, axis, garden, rail, mix, clamp } from './site.js'
 import { mapped } from './geography.js'
+import { southOrbits, southViews, streetEnd, coastLink, parkPaths } from './south-path.js'
+import { fountain } from './south-data.js'
 import { places, sand, pavement, forecourt, decks, beachSide } from './explore.js'
 import { floor } from './district.js'
 import { quayY } from './port-path.js'
@@ -118,6 +120,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
     ['drive', parking],
     ['moskvich', parking],
     ...Object.entries(places),
+    ...Object.entries(southViews),
     ['museum', museumView],
     ['sanatorium', resortView],
     ['gate', gateView],
@@ -274,6 +277,13 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
   function home() {
     orbit = { ...m, target: V(...m.target) }
   }
+  function southLanding({ x, z }) {
+    for (const [key, view] of Object.entries(southOrbits))
+      if (Math.hypot(x - view.target[0], z - view.target[2]) < 70) return { ...southViews[key] }
+    if (openGround(x, z)) return { ...start(), x, z, y: site.eye, yaw: overview().yaw }
+    if (z > 1251) return { ...southViews[z > 1555 ? 'grove' : 'headland'] }
+    return { ...highView, x: axis(z), z }
+  }
   function coastOverview() {
     orbit = { ...m, ...highOrbit, target: V(...highOrbit.target) }
     select(false)
@@ -307,7 +317,11 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
     )
     beach.position.y = quayY + 0.106
     quarter.add(beach)
-    for (const [route, w, h = 0] of [...historyPaths, ...decks]) {
+    const plaza = new T.Mesh(new T.CircleGeometry(18.9, 48).rotateX(-pi / 2), path.material)
+    plaza.position.set(fountain[0], 0.066, fountain[1])
+    quarter.add(plaza)
+    const southTiles = [[coastLink, 2.77], ...parkPaths.map((p) => [p, 1.52])]
+    for (const [route, w, h = 0] of [...historyPaths, ...decks, ...southTiles]) {
       for (let i = 1; i < route.length; i++) {
         const [x, z] = route[i - 1],
           [u, v] = route[i],
@@ -365,6 +379,8 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
   if (mapped && ['sand', 'beach', 'shore', 'pier'].includes(view)) harborOverview(beachOrbit)
   if (mapped && (view === 'river' || view === 'bridge'))
     harborOverview({ ...beachOrbit, target: [2405, -19, -646], distance: 125 })
+  if (mapped && (view === 'grove-air' || view === 'headland-air' || Object.hasOwn(southViews, view)))
+    harborOverview(southOrbits[view.split('-')[0]])
   if (mapped && view === 'cliffs') coastOverview()
   function overview() {
     const angle = orbit.angle + (mapped ? 0.032 : 0.299) * mobileFactor()
@@ -528,7 +544,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
   function land(hit) {
     if (!hit || ui.busy()) return ui.miss()
     const { x: a, z: b } = hit.point
-    const [x, z] = walkable(a, b)
+    const [x, z] = mapped && b > 376 && openGround(a, b) ? [a, b] : walkable(a, b)
     const y = site.eye + level(z) + floor(x, z)
     // Reject hidden targets and moving traffic. Keep the original pose until
     // the destination is accepted so cancel still returns to the bicycle.
@@ -592,7 +608,14 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
         drawBike(bike)
         clear()
       }
-      if (isFort(p.x, p.z)) harborOverview(fortOrbit)
+      if (mapped && p.z > 376) {
+        const view = p.x > 140 && p.z > 1555 ? southOrbits.grove : southOrbits.headland
+        harborOverview(
+          Math.hypot(view.target[0] - p.x, view.target[2] - p.z) < 67
+            ? view
+            : { ...view, target: [p.x, 1, p.z], distance: 108 },
+        )
+      } else if (isFort(p.x, p.z)) harborOverview(fortOrbit)
       else if (historicZone(p.x, p.z) && nearest(p.x, p.z, historyPaths[1][0]).dist < 2)
         harborOverview(digOrbit)
       else if (inPort(p.x, p.z) && Math.hypot(p.x - orbit.target.x, p.z - orbit.target.z) > 270) {
@@ -603,7 +626,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
               ? portOrbit
               : { ...bayOrbit, target: [p.x, grade(p.x), p.z] },
         )
-      } else if (!inPort(p.x, p.z) && orbit.target.z < -200) home()
+      } else if (!inPort(p.x, p.z) && (orbit.target.z < -200 || orbit.target.z > 376)) home()
       animate(false)
     } else if (selecting) select(false)
   }
@@ -759,7 +782,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
       orbit.target.z = clamp(
         orbit.target.z - (-sa * dx + ca * dy) * f,
         mapped ? -955 : -88,
-        mapped ? southLimit : 88,
+        mapped ? streetEnd : 88,
       )
     } else if (!selecting || v.d > 6) {
       orbit.angle -= dx * 0.005
@@ -782,6 +805,12 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
       ray.setFromCamera({ x: (v.x / innerWidth) * 2 - 1, y: 1 - (v.y / innerHeight) * 2 }, camera)
       const hit = ray.intersectObjects([path, quarter], true)[0]
       if (mode === 'free') return land(hit)
+      if (mapped && hit && hit.point.z > 376) {
+        const { x, z } = hit.point
+        if (!openGround(x, z)) return ui.miss()
+        animate(true, { ...start(), x, z, y: site.eye, yaw: overview().yaw, pitch: 0.012 })
+        return
+      }
       if (hit && hit.object !== path) {
         // Keep landings off the traffic lanes at the crossing.
         const drop = hit.point.x
@@ -920,9 +949,11 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
                           ? gatePose
                           : bay),
               }
-            : mapped && orbit.target.z > 110
-              ? { ...highView }
-              : undefined,
+            : mapped && orbit.target.z > 376
+              ? southLanding(orbit.target)
+              : mapped && orbit.target.z > 110
+                ? { ...highView }
+                : undefined,
       ),
     exit,
     pick: () => select(!selecting),
@@ -997,6 +1028,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
         coastOverview()
         return true
       }
+      if (Object.hasOwn(southOrbits, name)) harborOverview(southOrbits[name])
       if (name === 'street' || name === 'krepost') harborOverview({ ...m, target: [76, 0, 9], distance: 108 })
       if (name === 'car') harborOverview({ ...m, target: [43, 0, -31], distance: 87 })
       if (name === 'pier' || name === 'shore') harborOverview(beachOrbit)
@@ -1123,6 +1155,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
         enter('terrace')
         return
       }
+      if (mapped && Object.hasOwn(southOrbits, key)) harborOverview(southOrbits[key])
       const target =
         key === 'bike'
           ? approach()

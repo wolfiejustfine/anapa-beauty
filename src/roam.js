@@ -20,6 +20,8 @@ function inside(points, x, z) {
 }
 function ground(x, z) {
   if (!mapped) return z >= -174 && z <= 174 && x > rail(z) + 0.33 && x < 300
+  if (z > 376 && z <= 1860 && x < 519)
+    return x > Math.max(cliff(z) + 0.45, z <= 1251 ? rail(z) + 0.29 : -Infinity)
   if (z >= -199.9 && z <= 376 && x < 519) return x > Math.max(rail(z) + 0.29, cliff(z) + 0.32)
   if (z < -199.9 && x < 945 && topMesh.some((triangle) => inside(triangle, x, z))) return true
   return z < 0 && x > 934.9 && x < 2430 && grade(x) === quayY && inside(quay, x, z)

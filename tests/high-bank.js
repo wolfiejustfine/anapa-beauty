@@ -1,6 +1,6 @@
 import { V } from '../src/kit.js'
 import { site, rail, garden, axis, cliff, shore, southLimit } from '../src/site.js'
-import { mapped, boundary } from '../src/geography.js'
+import { mapped, boundary, wallEnd } from '../src/geography.js'
 import { highOrbit, highView, highRoute, nearest, districtHint } from '../src/district.js'
 import { Walker, walkable } from '../src/walk.js'
 import { plan, clearPath, blocked } from '../src/flight.js'
@@ -34,7 +34,10 @@ export function checkBank() {
   for (let z = 45; z <= southLimit; z += 0.25) {
     const a = rail(z),
       b = garden(z)
-    if (z > 60 && !(shore(z) < cliff(z) && cliff(z) < a && b <= boundary(z))) errors.push(['line', z])
+    if (z > 60 && !(shore(z) < cliff(z) && cliff(z) < a && a < axis(z) && axis(z) < b))
+      errors.push(['line', z])
+    // The cemetery ends before the new southern section of the promenade.
+    if (z > 60 && z <= wallEnd && b > boundary(z)) errors.push(['wall', z])
     width = Math.min(width, b - a)
     for (const x of [a + 0.55, axis(z), b - 0.41]) probe(x, z, z % 9 === 0)
   }

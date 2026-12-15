@@ -1,7 +1,7 @@
 import { T, pi, s, c, cream, gold, iron, gloss } from './kit.js'
 import { tuft, reed, bloom, velvet, sprig } from './botany.js'
 import { globe } from './lights.js'
-import { boundary } from './geography.js'
+import { boundary, cemeteryEdge } from './geography.js'
 import { seeded, rand, pick, rail, cliff, sails } from './site.js'
 
 // A pair of slightly belled sails, with a folded edge and a hollow under the boom.
@@ -52,7 +52,10 @@ function enclosure(b) {
     panel = '#bbc7c8'
   const wall = (x, z, X, Z) => {
     const count = Math.ceil(
-        Math.hypot(X - x, Z - z) / (Math.abs(X - x) > Math.abs(Z - z) * 0.23 && Z > 62 ? 1.15 : 2.58),
+        Math.max(
+          z >= 372 ? Math.abs(X - x) / 0.34 : 0,
+          Math.hypot(X - x, Z - z) / (Math.abs(X - x) > Math.abs(Z - z) * 0.23 && Z > 62 ? 1.15 : 2.58),
+        ),
       ),
       d = Math.hypot(X - x, Z - z) / count
     for (let j = 0; j < count; j++) {
@@ -69,11 +72,8 @@ function enclosure(b) {
       })
     }
   }
-  const corners = [60.17, 131.37, 159.5, 180.93, 234.02, 263.68, 280.75, 300.83, 327.92, 372.45]
-  for (let j = 1; j < corners.length; j++) {
-    const a = corners[j - 1],
-      d = corners[j]
-    wall(boundary(a), a, boundary(d), d)
+  for (let j = 1; j < cemeteryEdge.length; j++) {
+    wall(...cemeteryEdge[j - 1], ...cemeteryEdge[j])
   }
   wall(boundary(60.17), 60.17, 22, 59.42)
 }

@@ -1,3 +1,4 @@
+import { bikeEnd, exitGrove, exitBank, southViews } from './south-path.js'
 import { mapped } from './geography.js'
 import { axis, site } from './site.js'
 import { stops } from './stories.js'
@@ -110,6 +111,28 @@ export const destinations = mapped
         walk: promenade(165.8),
         bike: promenade(165.8),
         text: 'Дорожка над обрывом ведёт вдоль ограды к изгибу берега и парусам на фонарях.',
+      },
+      {
+        key: 'headland',
+        story: 14,
+        title: 'Над обрывом у улицы Толстого',
+        short: 'У Толстого',
+        group: 'sea',
+        walk: point(southViews.headland),
+        bike: bikeEnd,
+        car: exitBank,
+        text: 'Здесь аллея поворачивает у края склона. Вдоль моря можно вернуться к маяку, а на восток дорожка ведёт к Ореховой роще.',
+      },
+      {
+        key: 'grove',
+        story: 13,
+        title: 'Ореховая роща',
+        short: 'Ореховая роща',
+        group: 'town',
+        walk: point(southViews.grove),
+        bike: bikeEnd,
+        car: exitGrove,
+        text: 'Найдите сухой фонтан среди сосен и роз. Вечером струи подсвечиваются. На машине удобнее подъехать с улицы Маяковского, а дальше идти пешком.',
       },
       {
         key: 'bay',

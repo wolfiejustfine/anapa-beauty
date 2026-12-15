@@ -30,7 +30,7 @@ const outer = read('index.html')
   .replace(
     '<script type="module" src="./src/main.js"></script>',
     () =>
-      '<script>/*! Map data (geo layout) (c) OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright. Derived database in src/map-data.js, src/harbor-data.js, src/central-data.js and src/antique-data.js.\nThree.js r180\n' +
+      '<script>/*! Map data (geo layout) (c) OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright. Derived database in src/map-data.js, src/harbor-data.js, src/central-data.js, src/antique-data.js and src/south-data.js.\nThree.js r180\n' +
       read('vendor/THREE-LICENSE.txt') +
       '*/\n' +
       'window.anapaViews=' +

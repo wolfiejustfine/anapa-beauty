@@ -1,10 +1,13 @@
+import { southBank, southRim, southShore } from './south-data.js'
 import { lines, footprints } from './map-data.js'
 export const mapped = new URLSearchParams(globalThis.location?.search).get('layout') !== 'art'
 // Coordinates are measured on the local, 35° rotated plane. Curves are parameterized by z.
 function trace(...ids) {
   return along(ids.flatMap((id) => lines[id]))
 }
-export const boundary = along(lines[115643485].slice(0, 14))
+export const cemeteryEdge = lines[115643485].slice(0, 23)
+export const boundary = along(cemeteryEdge)
+export const wallEnd = cemeteryEdge.at(-1)[1]
 function along(raw) {
   const points = raw.sort((a, b) => a[1] - b[1])
   return (z) => {
@@ -17,9 +20,9 @@ function along(raw) {
     return x0 + ((x1 - x0) * (z - z0)) / (z1 - z0)
   }
 }
-export const alignment = trace(46844613, 174295379),
-  rim = trace(125813146),
-  waterline = trace(400800619, 400800611),
+export const alignment = along([...lines[46844613], ...lines[174295379], ...southBank]),
+  rim = along([...lines[125813146], ...southRim.slice(1)]),
+  waterline = along([...lines[400800619], ...lines[400800611], ...southShore]),
   lechebnaya = trace(38627134)
 export const blocks = footprints.map(([id, n, p]) => {
   let xs = p.map((a) => a[0]),

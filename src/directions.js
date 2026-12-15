@@ -1,3 +1,4 @@
+import { southStreets, coastLink, parkPaths } from './south-path.js'
 import { axis, site, southLimit } from './site.js'
 import { mapped, roads } from './geography.js'
 import { nearest } from './polyline.js'
@@ -97,7 +98,9 @@ if (mapped)
     ),
   )
 const cycle = network(coast)
-const walk = network(mapped ? [beach, harbor.slice(4), trail, outings[1].points] : coast)
+const walk = network(
+  mapped ? [beach, harbor.slice(4), trail, outings[1].points, coastLink, ...parkPaths] : coast,
+)
 if (mapped) {
   for (const net of [walk, cycle]) net.edges.push([beach.at(-1), harbor[4]])
   // Join each side street before adding its own edges.
@@ -109,7 +112,7 @@ if (mapped) {
   walk.edges.push(...network([pavement]).edges)
 }
 const car = network(
-  roads
+  (mapped ? [...roads, ...southStreets] : roads)
     .filter((r) => r.width > 4)
     .map((r) => (r.id === 174296421 ? [...r.p.slice(0, 3), [12, -30.92]] : r.p)),
 )

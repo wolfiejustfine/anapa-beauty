@@ -68,7 +68,7 @@ export function flightFloor(x, z) {
   }
   return Math.max(land + 2.25, roofHeight(x, z))
 }
-const limits = mapped ? [-170, 2570, -975, 342, 185] : [-120, 143, -155, 160, 110]
+const limits = mapped ? [-170, 2570, -975, 1850, 185] : [-120, 143, -155, 160, 110]
 export class FreeFlight {
   constructor() {
     this.rate = 1

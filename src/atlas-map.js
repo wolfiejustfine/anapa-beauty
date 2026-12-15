@@ -29,6 +29,15 @@ export const symbol = (k) =>
     ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`
     : icon(k)
 const roadLabels = [
+  [438, 870, 'Ивана Голубца', 90],
+  [431, 1340, 'Ивана Голубца', 90],
+  [257, 118, 'Таманская', 90],
+  [252, 1383, 'Таманская', 91],
+  [353, 1589, 'Маяковского'],
+  [176, 1254, '40 лет Победы'],
+  [161, 1476, 'Толстого'],
+  [300, 923, 'Трудящихся'],
+  [320, 478, 'Шевченко'],
   [121, -139, 'ул. Кирова'],
   [79.1, -82, 'Лечебная', 90],
   [37, -31, 'Крепостная'],
@@ -37,6 +46,8 @@ const roadLabels = [
   [145, -30, 'Крепостная', 1],
 ]
 const districtNames = [
+  [252, 1700, 'Ореховая роща'],
+  [155, 1260, '40 лет Победы'],
   [10, 111, 'Высокий берег'],
   [256, -545, 'Малая бухта'],
   [1002, -562, 'Морской порт'],
@@ -69,7 +80,7 @@ export function mapView(box, onSelect) {
   svg.querySelector('.north')?.remove()
   const drawing = svg.querySelector('.drawing')
   // Wave crests and contours sit behind the shoreline used by the 3D terrain.
-  const coast = Array.from({ length: mapped ? 613 : 465 }, (_, i) => {
+  const coast = Array.from({ length: mapped ? 2161 : 465 }, (_, i) => {
     const z = i - (mapped ? 200 : 232)
     return [shore(z), z]
   })
@@ -172,7 +183,7 @@ export function mapView(box, onSelect) {
     const [w, h] = sizes()
     if (!w || !h) return
     center[0] = Math.max(mapped ? -130 : -50, Math.min(mapped ? 1820 : 80, center[0]))
-    center[1] = Math.max(mapped ? -2080 : -148, Math.min(mapped ? 268 : 148, center[1]))
+    center[1] = Math.max(mapped ? -2080 : -148, Math.min(mapped ? 1610 : 148, center[1]))
     svg.setAttribute(
       'viewBox',
       `${center[0] - w / 2 / scale} ${center[1] - h / 2 / scale} ${w / scale} ${h / scale}`,

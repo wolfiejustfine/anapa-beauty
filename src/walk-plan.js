@@ -11,7 +11,8 @@ const point = (p) =>
   p &&
   [p.x, p.z, p.yaw, p.pitch].every(Number.isFinite) &&
   Math.abs(p.x) < 3000 &&
-  Math.abs(p.z) < 1500 &&
+  p.z > -1500 &&
+  p.z < 1861 &&
   Math.abs(p.pitch) < 1.6
     ? { x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch }
     : null

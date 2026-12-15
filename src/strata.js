@@ -77,8 +77,9 @@ export function strata(scene, b, tide) {
   }
   const N = bands * 4 + 2
   const start = mapped ? 675 : 0
-  for (let k = start; k <= 2350; k++) {
-    const z = (k - 1175) * 0.4,
+  // Preserve the close relief at the lighthouse, then use wider cross sections.
+  for (let k = start; k <= (mapped ? 4050 : 2350); k++) {
+    const z = k <= 2350 ? (k - 1175) * 0.4 : 470 + (k - 2350),
       tilt = 1.1 * s(0.162 * z) + 0.27 * s(0.38 * z) + 0.084 * s(1.09 * z)
     let u = col('#a8a948')
     function add(x, y, t) {
@@ -96,7 +97,12 @@ export function strata(scene, b, tide) {
     }
     add(cliff(z) + 0.39, level(z) - 0.056, u)
     for (let j = 0; j < bands; j++) {
-      let t = tones[j],
+      const scrub =
+        mapped && z > 345
+          ? clamp((cliff(z) - shore(z) - 18) / 54, 0, 1) *
+            clamp((19 - j + 3.1 * s(0.12 * z) + 2.4 * c(j * 0.46 + z * 0.035)) * 0.15, 0, 1)
+          : 0
+      let t = scrub ? tones[j].clone().lerp(u, 0.82 * scrub) : tones[j],
         fault = Math.pow(Math.max(0, c(z * 1.26 + j * 0.097 + 0.69 * s(z * 1.08))), 10),
         shade =
           0.86 -
@@ -135,6 +141,18 @@ export function strata(scene, b, tide) {
       const a = idx[i] * 3,
         u = idx[i + 1] * 3,
         v = idx[i + 2] * 3
+      if (pos[a + 2] > 345 && pos[a + 2] < 1870 && pos[a + 1] < -0.6 && i % 93 === 0) {
+        const x = pos[a],
+          y = pos[a + 1],
+          z = pos[a + 2]
+        const green = y > site.sea * 0.57 && southernNoise() > 0.2
+        const r = 0.42 + southernNoise() ** 2 * (green ? 1.64 : 2.22)
+        const tint = green
+          ? ['#8d9f38', '#727d2a', '#9d992c', '#5f7c33', '#b8a449'][(i / 93) % 5]
+          : tones[(i / 93) % 5]
+        if (x < cliff(z) - r * 0.71)
+          b.rock(tint, x, y - 0.08, z, r * 1.12, r * 0.74, r * 1.37, [0.19, 1.9 * s(z * 0.1), 0.31], true)
+      }
       if (pos[a + 2] < 94 || pos[a + 2] > 345 || pos[a + 1] > site.sea + 1.6 || pos[a + 1] < site.sea - 0.05)
         continue
       const extent = Math.abs(pos[u] - pos[a]) + Math.abs(pos[v] - pos[a])

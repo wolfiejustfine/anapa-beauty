@@ -1,4 +1,6 @@
 import { siteUV } from './antique-path.js'
+import { fountain } from './south-data.js'
+import { southViews } from './south-path.js'
 import { axis } from './site.js'
 import { blocks, mapped } from './geography.js'
 import { hotelId, entrance } from './krepost.js'
@@ -155,6 +157,28 @@ export const stops = [
     url: 'https://2gis.ru/anapa/geo/10415209793466976',
     source: 'Фотографии и карта в 2ГИС',
   },
+  {
+    title: 'Ореховая роща',
+    label: 'Об Ореховой роще',
+    place: fountain,
+    where: 'Площадь с сухим фонтаном',
+    copy: 'Подойдите к тёмному квадрату в центре площади. Струи поднимаются прямо из мощения. Можно пройти между ними и рассмотреть фонтан изнутри.',
+    detail:
+      'Попробуйте поставить в игре вечернее время. Когда зажгутся фонари, вода начнёт переливаться разными цветами. От площади по аллеям можно выйти к улице Маяковского или к морю.',
+    url: 'https://otzovik.com/review_18411030.html',
+    source: 'Фотографии парка в июне 2026 года',
+  },
+  {
+    title: 'Над обрывом у улицы Толстого',
+    label: 'О смотровой площадке',
+    where: 'Продолжение Высокого берега',
+    place: [southViews.headland.x, southViews.headland.z],
+    copy: 'Встаньте лицом к морю. Справа дорожка уходит к улице 40 лет Победы и дальше к маяку. Слева начинается путь к Ореховой роще.',
+    detail:
+      'Поднимитесь над берегом кнопкой «Город сверху». С высоты видны изгибы склона и полоса камней у самой воды.',
+    url: 'https://www.openstreetmap.org/#map=17/44.8774/37.3106',
+    source: 'Район на OpenStreetMap',
+  },
 ]
 export function pointOfInterest(z, x = -10) {
   if (mapped && x > 1160 && x < 1340) {
@@ -162,7 +186,11 @@ export function pointOfInterest(z, x = -10) {
     if (u > -30 && v > -37 && v < 12) return 12
     if (u > -119 && u < -13 && v > -94 && v <= -37) return 11
   }
-  if (mapped && z >= 150) return 5
+  if (mapped && z > 1450) {
+    if (Math.hypot(x - fountain[0], z - fountain[1]) < 91) return 13
+    if (Math.hypot(x - southViews.headland.x, z - southViews.headland.z) < 31) return 14
+  }
+  if (mapped && z >= 150) return z < 1450 && x < axis(z) + 35 ? 5 : -1
   if (mapped && x > 1040 && z < -198) {
     if (x > 2320) return 10
     if (x > 1850) return 9
@@ -196,7 +224,7 @@ export function pins() {
 export function story(i, open, dialog, back, visit, archive) {
   const item = stops[i]
   open(
-    `<small>${i >= 8 ? 'ЦЕНТРАЛЬНАЯ НАБЕРЕЖНАЯ' : i === 7 ? 'МОРСКОЙ ПОРТ' : 'ВЫСОКИЙ БЕРЕГ'} · ${String(i + 1).padStart(2, '0')}</small><h2>${item.title}</h2><strong>${item.where}</strong><p>${item.copy}</p><p>${item.detail}</p><div class="card-actions">${i === 3 ? '<button id="visitHall">Войти в зал</button><button id="visitDeck">На террасу</button>' : ''}${i === 1 && archive ? '<button id="compareNow">Тогда и сейчас</button>' : ''}${back ? '<button id="toPlan">К плану</button>' : ''}</div><footer><a href="${item.url}" target="_blank" rel="noopener">${item.source} ↗</a>${i === 1 ? ' · <a target="_blank" rel="noopener" href="https://opac.liart.ru/record/307/52534c415c4249424c5c30303030323830373436">Открытка 1920-х ↗</a>' : ''}</footer>`,
+    `<small>${i >= 8 && i <= 12 ? 'ЦЕНТРАЛЬНАЯ НАБЕРЕЖНАЯ' : i === 7 ? 'МОРСКОЙ ПОРТ' : 'ВЫСОКИЙ БЕРЕГ'} · ${String(i + 1).padStart(2, '0')}</small><h2>${item.title}</h2><strong>${item.where}</strong><p>${item.copy}</p><p>${item.detail}</p><div class="card-actions">${i === 3 ? '<button id="visitHall">Войти в зал</button><button id="visitDeck">На террасу</button>' : ''}${i === 1 && archive ? '<button id="compareNow">Тогда и сейчас</button>' : ''}${back ? '<button id="toPlan">К плану</button>' : ''}</div><footer><a href="${item.url}" target="_blank" rel="noopener">${item.source} ↗</a>${i === 1 ? ' · <a target="_blank" rel="noopener" href="https://opac.liart.ru/record/307/52534c415c4249424c5c30303030323830373436">Открытка 1920-х ↗</a>' : ''}</footer>`,
   )
   if (back)
     dialog.querySelector('#toPlan').onclick = () => {

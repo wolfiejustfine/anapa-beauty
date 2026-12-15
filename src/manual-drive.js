@@ -1,3 +1,4 @@
+import { southStreets } from './south-path.js'
 import { roads } from './geography.js'
 import { blocked } from './flight.js'
 import { clamp } from './site.js'
@@ -11,14 +12,14 @@ const names = {
   174295377: 'Протапова',
   112785156: 'Кирова',
 }
-const strips = roads
+const strips = [...roads, ...southStreets]
   .filter((r) => r.width > 4)
-  .flatMap(({ p, width, id }) =>
+  .flatMap(({ p, width, id, name }) =>
     p.slice(1).map(([x, z], i) => {
       const [a, b] = p[i],
         u = x - a,
         v = z - b
-      return { a, b, u, v, d: u * u + v * v, w: width / 2, name: names[id] || 'Проезд' }
+      return { a, b, u, v, d: u * u + v * v, w: width / 2, name: name || names[id] || 'Проезд' }
     }),
   )
 function roadAt(x, z, closest = false) {

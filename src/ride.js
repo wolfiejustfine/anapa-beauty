@@ -1,5 +1,5 @@
 import { s, c, pi } from './kit.js'
-import { site, level, axis, rail, mix, clamp } from './site.js'
+import { site, level, axis, rail, mix, clamp, southLimit } from './site.js'
 import { resolve } from './walk.js'
 import { blocked } from './flight.js'
 import { turn } from './avatar.js'
@@ -192,7 +192,9 @@ export class Ride {
           ? 'Уступите дорогу'
           : onQuay(z) && x > cycleLimit - 2
             ? 'Впереди лестница · Сойдите'
-            : 'Край дорожки · Поверните руль'
+            : mapped && z > southLimit - 1
+              ? '40 лет Победы · Сойдите'
+              : 'Край дорожки · Поверните руль'
         this.speed = 0
         if (fits(this.x, this.z, yaw)) this.yaw = yaw
         continue

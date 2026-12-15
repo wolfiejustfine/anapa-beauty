@@ -4,7 +4,7 @@ import { paths, historyRoute } from './antique-path.js'
 import { trail, centralRoute, width, centralLabel } from './central-path.js'
 import { inPort, route, grade, radius, portRoute, portLabel } from './port-path.js'
 import { lines, mapped, blocks } from './geography.js'
-import { clamp, site, axis, southLimit } from './site.js'
+import { clamp, site, axis } from './site.js'
 
 // Share the footprint datum between the model, walking surfaces and directions.
 export const building = blocks.find((b) => b.id === '134399487')
@@ -38,9 +38,10 @@ export const highRoute = {
   name: 'По Высокому берегу',
   district: true,
   finish: 'Высокий берег ✓',
-  points: [45, 50.88, 61.95, 96.4, 119.31, 132.01, 160.21, 165.39, 186.54, 264.37, southLimit - 3].map(
-    (z) => [axis(z), z],
-  ),
+  points: [45, 50.88, 61.95, 96.4, 119.31, 132.01, 160.21, 165.39, 186.54, 264.37, 271].map((z) => [
+    axis(z),
+    z,
+  ]),
 }
 export const northLimit = mapped ? -148 : -108
 export const northWalk = [
@@ -141,7 +142,7 @@ export function districtHint({ x, z, yaw }, route) {
 }
 export function floor(x, z) {
   if (inPort(x, z)) return grade(x) + deckHeight(x, z)
-  if (!mapped || x < 156) return 0
+  if (!mapped || x < 156 || z > 55) return 0
   const [u, v] = local(x, z)
   if (v < -2) return 0
   if (u >= -4 && u <= 4 && v < 4.4) return 1.28 * clamp((4.4 - v) / 2.56, 0, 1)

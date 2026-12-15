@@ -83,7 +83,7 @@ function swell(scene, water) {
     rows.push(-84, -320, -1500)
   }
   const n = rows.length,
-    end = mapped ? 1200 : 1400
+    end = mapped ? 3150 : 1400
   for (let z = mapped ? -2030 : -1400; z <= end; z += Math.abs(z) < (mapped ? 382 : 200) ? 0.62 : 4) {
     const edge = shore(z),
       fade = mapped ? 0 : T.MathUtils.smoothstep(Math.abs(z), 460, 485)
@@ -326,7 +326,14 @@ export function coast(scene, b) {
   const tide = tidalZone()
   oceans(scene, tide)
   if (mapped) sideStreets(b, asphalt, walkway)
-  strip(scene, (z) => [cliff(z) - 0.094, 520, level(z) - 0.064], meadow(), mapped ? -200 : -470, 470, 0.25)
+  strip(
+    scene,
+    (z) => [cliff(z) - 0.094, 520, level(z) - 0.064],
+    meadow(),
+    mapped ? -200 : -470,
+    mapped ? 2170 : 470,
+    0.25,
+  )
   strip(
     scene,
     (z) => [
@@ -339,7 +346,7 @@ export function coast(scene, b) {
     ],
     wetStone(paving()),
     mapped ? -185 : -200,
-    mapped ? 405 : 200,
+    mapped ? 1251 : 200,
     0.125,
   )
   for (const z of mapped ? [] : [-24, 16, 42]) {

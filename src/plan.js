@@ -1,3 +1,5 @@
+import { southHouses, parkOutline, fountain } from './south-data.js'
+import { coastLink, parkPaths, southStreets } from './south-path.js'
 import { dig, ramparts, enclosure, nearby, avenue } from './antique-data.js'
 import { points, courtyard, historicZone } from './antique-path.js'
 import { mapped, roads, blocks, campus, cafeCanopy, names, lines } from './geography.js'
@@ -6,7 +8,7 @@ import { trail, centralBlocks, river, bridge, pier } from './central-data.js'
 import { sea, rim, houses, roads as portRoads, route as harbor } from './harbor-data.js'
 const tilt = mapped ? -35 : 0
 const pts = (p) => p.map((a) => a.join(',')).join(' ')
-function ribbon(fn, lo = mapped ? -200 : -232, hi = mapped ? 412 : 232) {
+function ribbon(fn, lo = mapped ? -200 : -232, hi = mapped ? 1960 : 232) {
   const p = []
   for (let z = lo; z <= hi; z++) p.push([+fn(z).toFixed(2), z])
   return p
@@ -18,7 +20,10 @@ const path = (p, color, w) =>
 const label = (x, z, title, angle = 0, size = 3.95, color = '#354750') =>
   `<text transform="translate(${x},${z}) rotate(${angle})" y=".34em" font-size="${size}" fill="${color}">${title}</text>`
 const land = (f, fill) =>
-  polygon([...ribbon(f), [340, mapped ? 412 : 232], [340, mapped ? -200 : -232]], fill)
+  polygon(
+    [...ribbon(f), [mapped ? 520 : 340, mapped ? 1960 : 232], [mapped ? 520 : 340, mapped ? -200 : -232]],
+    fill,
+  )
 import { beachAccess, sand, pavement, forecourt } from './explore.js'
 import { northWalk } from './district.js'
 import { hotelId, veranda, sideBlock } from './krepost.js'
@@ -86,7 +91,18 @@ export function planSVG(full, route) {
       ],
       '#f6edd6',
     )
-    for (const { p, width } of roads) layers += path(p, width > 4 ? '#faf9f2' : '#f6edd6', width)
+    layers += polygon(parkOutline, '#b0d79a', '#8db679')
+    for (const [, , p] of southHouses) layers += polygon(p, '#dec1a3', '#a07259')
+    for (const p of parkPaths) layers += path(p, '#fff6e8', 3)
+    layers +=
+      path(coastLink, '#ffd5ad', 5) +
+      '<circle cx="' +
+      fountain[0] +
+      '" cy="' +
+      fountain[1] +
+      '" r="5" fill="#47afa8"/>'
+    for (const { p, width } of [...roads, ...southStreets])
+      layers += path(p, width > 4 ? '#faf9f2' : '#f6edd6', width)
     for (const { id, p } of blocks) layers += polygon(p, names[id] ? '#e6a16c' : '#d7b79a', '#936950')
     layers += polygon(cafeCanopy, 'url(#hatch' + id + ')', '#b15728')
     layers += polygon(sideBlock, '#edc392', '#936950')
@@ -125,7 +141,10 @@ export function planSVG(full, route) {
     }
   }
   layers += polygon(
-    [...ribbon(rail, mapped ? -185 : -232), ...ribbon(garden, mapped ? -185 : -232).reverse()],
+    [
+      ...ribbon(rail, mapped ? -185 : -232, mapped ? 1251 : 232),
+      ...ribbon(garden, mapped ? -185 : -232, mapped ? 1251 : 232).reverse(),
+    ],
     '#ffd5ad',
     '#cb9771',
   )
@@ -180,7 +199,7 @@ export function locate(svg, pose, mini) {
     if (mini) {
       svg.setAttribute('viewBox', `${u - 58} ${v - 58} 116 116`)
       svg.querySelector('.north')?.setAttribute('transform', `translate(${u},${v})`)
-    } else if (mapped && (pose.driving || z < -148 || historicZone(x, z))) {
+    } else if (mapped && (pose.driving || z > 165 || x > 215 || z < -148 || historicZone(x, z))) {
       svg.setAttribute('viewBox', `${u - 170} ${v - 130} 340 260`)
       svg.querySelector('.scale').setAttribute('transform', `translate(${u - 55},${v + 52})`)
     } else if (mapped) {

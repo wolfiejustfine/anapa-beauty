@@ -1,5 +1,6 @@
 import { observers } from './pier-visitors.js'
 import { regatta } from './regatta.js'
+import { southLife } from './south-life.js'
 import { beachLife } from './beach-life.js'
 import { vehicle } from './traffic-models.js'
 import { drive, motorboat, wave } from './transit.js'
@@ -198,12 +199,13 @@ export function activity(scene, audio) {
   crowd.driver = driver
   const local = residents(scene, solid)
   const visitors = mapped ? travelers(scene, solid) : null
+  const south = mapped ? southLife(scene, solid) : null
   const beach = mapped ? beachLife(scene, solid) : null
   const pier = mapped ? observers(scene, solid) : null
   crowd.beach = beach
   crowd.pier = pier
   crowd.marine = regatta(scene, solid)
-  crowd.port = visitors ? [...visitors.people, ...beach.people, ...pier.people] : []
+  crowd.port = visitors ? [...visitors.people, ...beach.people, ...pier.people, ...south.people] : []
   crowd.riders = local.riders
   if (mapped) {
     fleet(scene, solid, moves)
@@ -221,6 +223,7 @@ export function activity(scene, audio) {
     crowd.update(dt, eye)
     visitors?.update(dt, eye)
     beach?.update(t, dt, eye)
+    south?.update(t, dt, eye)
     pier?.update(t, eye)
     crowd.marine.update(t, eye)
   }

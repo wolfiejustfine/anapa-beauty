@@ -17,7 +17,7 @@ export function checkAtlas() {
     riding: mode === 'bike',
   })
   const keys = new Set(destinations.map((p) => p.key))
-  check(keys.size === destinations.length && keys.size === (mapped ? 17 : 3), 'places')
+  check(keys.size === destinations.length && keys.size === (mapped ? 19 : 3), 'places')
   for (const place of destinations) {
     check(
       place.title && place.text && place.picture && groups[place.group] && place.pin.every(Number.isFinite),
