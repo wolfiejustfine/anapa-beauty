@@ -24,12 +24,12 @@ function streetPose(distance, offset) {
   return { x: p.x - offset * d.z, z: p.z + offset * d.x, yaw: Math.atan2(d.x, d.z) }
 }
 export const parking = {
-  x: 46.25,
+  x: 46.95,
   z: -33.72,
   y: site.eye,
-  yaw: Math.atan2(3.25, -4.26),
-  pitch: -0.148,
-  fov: 57,
+  yaw: Math.atan2(3.95, -4.2),
+  pitch: -0.136,
+  fov: 53,
 }
 const moveToward = (a, b, d) => a + clamp(b - a, -d, d)
 export class Driver {
@@ -124,7 +124,7 @@ export class Driver {
     )
     Object.assign(p, {
       x: this.x,
-      y: 1.26,
+      y: 1.163,
       z: this.z,
       yaw: this.yaw - pi + this.look,
       pitch: -0.135 + this.tilt,
@@ -220,17 +220,17 @@ export class Driver {
     const yaw = this.yaw + this.look
     if (!third)
       return {
-        x: this.x + 0.36 * c(this.yaw) - 0.13 * s(this.yaw),
-        z: this.z - 0.36 * s(this.yaw) - 0.13 * c(this.yaw),
-        y: 1.265,
+        x: this.x + 0.36 * c(this.yaw) - 0.105 * s(this.yaw),
+        z: this.z - 0.36 * s(this.yaw) - 0.105 * c(this.yaw),
+        y: 1.163,
         yaw: yaw - pi,
-        pitch: -0.158 + this.tilt,
+        pitch: -0.125 + this.tilt,
         fov: 74,
       }
     const a = V(this.x, 1.18, this.z),
       b = V(this.x - 6.1 * s(yaw), 0, this.z - 6.1 * c(yaw))
     // Lower the boom under branches before shortening it. Keep the camera behind the boot.
-    for (const height of [3.31 - this.tilt * 4, 2.14, 1.85, 1.51]) {
+    for (const height of [2.87 - this.tilt * 4, 2.14, 1.85, 1.51]) {
       b.y = height
       if (boomLimit(a, b) < 0.999 || blocked(b)) continue
       return { x: b.x, z: b.z, y: b.y, yaw: yaw - pi, pitch: -Math.atan2(b.y - 0.98, 8.6), fov: 58 }

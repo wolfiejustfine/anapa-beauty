@@ -65,7 +65,7 @@ import { Ride, approach } from './ride.js'
 import { aheadOnWalk } from './outings.js'
 import { cycleModel } from './cycle-model.js'
 import { parking } from './drive.js'
-import { roadster } from './roadster.js'
+import { moskvich } from './moskvich.js'
 import { FreeFlight, viewpoint } from './free-flight.js'
 import { followCamera } from './follow-camera.js'
 import { Walker, resolve, walkable } from './walk.js'
@@ -77,7 +77,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic) {
     drawBike = cycleModel(scene)
   drawBike(bike)
   const car = traffic.driver,
-    drawCar = mapped ? roadster(scene) : null
+    drawCar = mapped ? moskvich(scene) : null
   function resetCar() {
     if (!car) return
     car.home()
@@ -227,7 +227,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic) {
     if (bike.riding) return 'Сойти'
     if (car?.active) return car.pavement() ? 'Выйти из авто' : 'К стоянке'
     if (car?.canBoard(p) && (!car.entry || Math.cos(p.yaw - Math.atan2(p.x - car.x, p.z - car.z)) > -0.3))
-      return 'Сесть в авто'
+      return 'Сесть в «Москвич»'
     const d = distance([bike.x, bike.z])
     if (d < (bike.docked ? 3.2 : 1.55) && (!bike.docked || d < distance(site.bench)))
       return 'Сесть на велосипед'
@@ -248,7 +248,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic) {
     } else if (label === 'Присесть') {
       const yaw = p.yaw + Math.atan2(Math.sin(pi / 2 - p.yaw), Math.cos(pi / 2 - p.yaw))
       seating = { from: { ...p }, u: 0, to: 1, yaw, pitch: -0.08 }
-    } else if (car?.active || label === 'Сесть в авто') useCar()
+    } else if (car?.active || label === 'Сесть в «Москвич»') useCar()
     else if (bike.riding || label === 'Сесть на велосипед') mount()
     else if (label === 'О маяке') ui.info()
     else if (pointOfInterest(p.z, p.x) >= 0) ui.story(pointOfInterest(p.z, p.x))
@@ -384,8 +384,14 @@ export function navigation(camera, scene, canvas, ui, audio, traffic) {
   function apply(a) {
     camera.position.set(a.x, a.y, a.z)
     const narrow = clamp((1.38 - camera.aspect) / 0.92, 0, 1)
+    const extra =
+      mapped && camera.aspect < 0.69
+        ? clamp((0.69 - camera.aspect) * 63, 0, 20) *
+          (1 - T.MathUtils.smoothstep(Math.hypot(a.x - parking.x, a.z - parking.z), 0.1, 2.4))
+        : 0
+    const lens = a.fov + extra
     const fov =
-      a.fov * (1 + narrow * mix(mix(0.48, 0.35, clamp((a.fov - 21) / 34, 0, 1)), 0.13, a.shoulder ?? 0))
+      lens * (1 + narrow * mix(mix(0.48, 0.35, clamp((a.fov - 21) / 34, 0, 1)), 0.13, a.shoulder ?? 0))
     // Shift the lens up for street views, keeping the centre ray on the same point.
     // Ease back to the symmetric projection for steep inclinations and portrait framing.
     sightPitch = a.pitch
@@ -493,7 +499,9 @@ export function navigation(camera, scene, canvas, ui, audio, traffic) {
     }
     const street = returnMode === 'walk'
     const a = spot
-      ? viewpoint(spot)
+      ? typeof spot === 'string'
+        ? viewpoint(spot)
+        : spot
       : street
         ? {
             x: camera.position.x,
@@ -1051,7 +1059,43 @@ export function navigation(camera, scene, canvas, ui, audio, traffic) {
         selecting,
       }
     },
-    frame(t, dt) {
+    tourEndpoints: () => [overview(), start()],
+    resetOverview() {
+      clear()
+      resetCar()
+      if (!bike.docked) {
+        bike.home()
+        drawBike(bike)
+      }
+      room = ''
+      seating = outside = flight = null
+      rig.reset()
+      mode = 'mini'
+      third = false
+      ui.person(third)
+      ui.show(mode)
+      ui.room(room)
+      audio.room(false)
+      select(false)
+      home()
+    },
+    parked() {
+      if (!mapped || mode !== 'mini') return
+      harborOverview({ ...m, target: [43, 0, -31], distance: 87 })
+      p = { ...parking }
+      mode = 'walk'
+      ui.show(mode)
+      canvas.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 280 })
+    },
+    explore(a) {
+      switchFlight(a)
+    },
+    frame(t, dt, featured) {
+      if (featured) {
+        apply(featured)
+        audio.update(clamp(1 - (featured.y - site.sea) / 115, 0.03, 1), 0)
+        return
+      }
       if (car && !car.active) drawCar(car, true)
       if (mode === 'free') {
         if (!ui.busy()) free.step(dt, player)

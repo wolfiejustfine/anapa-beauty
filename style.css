@@ -1612,3 +1612,428 @@ article strong {
     padding: 0 6px;
   }
 }
+
+/* Live title, tour and panoramas share the original WebGL canvas. */
+#loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 20px;
+  color: #fff5da;
+  background: radial-gradient(ellipse at 60% 100%, #137484, #0d3d51 70%);
+  z-index: 20;
+}
+#loading strong {
+  font:
+    bold clamp(28px, 6vw, 64px) Georgia,
+    serif;
+}
+#loading i,
+#brand i {
+  color: #ffd348;
+}
+#loading span {
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+#loading span::after {
+  content: '';
+  display: block;
+  width: 45%;
+  margin: 16px auto 0;
+  height: 2px;
+  background: #ffd348;
+  animation: glow 1.1s alternate infinite ease-in-out;
+}
+@keyframes glow {
+  from {
+    opacity: 0.2;
+    transform: scaleX(0.4);
+  }
+  to {
+    opacity: 1;
+  }
+}
+#hud.behindShow {
+  visibility: hidden;
+}
+button#brand {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  border-radius: 4px;
+  backdrop-filter: none;
+  padding: 0;
+  letter-spacing: 0;
+  font:
+    700 clamp(17px, 2.4vw, 25px) / 1.02 Georgia,
+    serif;
+  color: #fff9e7;
+}
+#brand i {
+  font-weight: normal;
+}
+#showStart {
+  width: 100%;
+  margin-bottom: 14px;
+}
+#showcase {
+  --pad: clamp(20px, 4vw, 66px);
+  --edge: clamp(14px, 3.8vh, 44px);
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: #fff9e6;
+  background:
+    linear-gradient(0deg, #061e36e3, transparent max(42%, 240px)),
+    radial-gradient(ellipse 75% 53% at left bottom, #09244099, transparent),
+    linear-gradient(180deg, #08254348, transparent 20%);
+}
+#showcase[data-show='start'] {
+  background:
+    linear-gradient(90deg, rgba(2, 31, 53, 0.81), rgba(4, 38, 61, 0.54) 25%, transparent 59%),
+    linear-gradient(0deg, #09233964, transparent 34%);
+}
+#showcase > div {
+  position: absolute;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+#showcase button {
+  height: 48px;
+  line-height: 1;
+  gap: 9px;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+#showcase button svg {
+  flex: none;
+}
+#showcase .sunny {
+  color: #0d3243;
+  background: #ffd450;
+  box-shadow: 0 6px 21px #12202c38;
+  border-color: #ffe288;
+  font-weight: 700;
+}
+#showcase .sunny:hover {
+  background: #ffe27c;
+}
+button:focus-visible,
+select:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px #0e4b60;
+}
+.studio,
+#endShow {
+  position: absolute;
+  left: var(--pad);
+  top: var(--edge);
+}
+.studio {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  font-weight: 700;
+  text-shadow: 0 2px 6px #012338bb;
+}
+.studio svg {
+  width: 39px;
+}
+#showSound {
+  position: absolute;
+  right: calc(var(--pad) + env(safe-area-inset-right));
+  top: calc(var(--edge) + env(safe-area-inset-top));
+  width: 48px;
+  padding: 0;
+}
+.coverBody {
+  position: absolute;
+  left: var(--pad);
+  top: 54%;
+  transform: translateY(-50%);
+  width: min(41vw, 81vh, 610px);
+}
+.coverBody h1 {
+  width: 100%;
+  margin: 0 0 clamp(20px, 5vh, 58px) -3%;
+  line-height: 0;
+  color: #fff3d4;
+  filter: drop-shadow(0 3px 11px #06223555);
+}
+.coverBody h1 svg {
+  width: 100%;
+}
+.coverButtons,
+.coverLinks,
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+#showcase .coverButtons button {
+  height: clamp(49px, 7.1vh, 62px);
+  font-size: clamp(15px, 1.3vw, 19px);
+  padding: 0 clamp(17px, 2vw, 34px);
+}
+#demo svg,
+#playShow:not(.replay) svg {
+  fill: currentColor;
+}
+.coverLinks {
+  gap: 26px;
+  margin-top: 12px;
+}
+#showcase .coverLinks button {
+  background: none;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  padding: 0 4px;
+  text-shadow: 0 1px 5px #072035;
+  border-radius: 8px;
+}
+#showcase .coverLinks button:hover {
+  color: #ffdc66;
+}
+.caption {
+  position: absolute;
+  bottom: calc(var(--edge) + 10px);
+  left: var(--pad);
+  width: min(490px, 85vw);
+  text-shadow: 0 2px 8px #08162882;
+}
+.caption h2 {
+  color: white;
+  font-size: clamp(24px, 3.1vw, 39px);
+  line-height: 1.13;
+  margin: 6px 0 3px;
+  letter-spacing: -0.03em;
+}
+.caption small {
+  color: #ffe28d;
+  letter-spacing: 0.19em;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+#segments {
+  display: flex;
+  gap: 5px;
+  margin: 0 0 7px;
+}
+#showcase #segments button {
+  flex: 1;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  padding: 0;
+  border: none;
+  height: 34px;
+  border-radius: 5px;
+  min-width: 0;
+}
+#segments button:before {
+  content: '';
+  width: 100%;
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #ffcf41 var(--progress), #ffffff66 var(--progress));
+}
+#segments button[aria-current='true']:before {
+  height: 6px;
+  background: linear-gradient(90deg, #ffcf41 var(--progress), #fff6dc var(--progress));
+}
+.transport button:not(#exploreSpot) {
+  width: 48px;
+  padding: 0;
+}
+#exploreSpot {
+  margin-left: auto;
+}
+@media (max-width: 850px) {
+  #showcase .coverButtons button {
+    font-size: 14px;
+    padding: 0 15px;
+  }
+  .coverLinks,
+  .coverButtons,
+  .transport {
+    gap: 10px;
+  }
+  #showcase .coverLinks button {
+    font-size: 14px;
+  }
+  .coverBody {
+    width: min(46vw, 73vh);
+  }
+}
+@media (max-width: 540px) {
+  #brand i {
+    display: block;
+    text-align: left;
+  }
+  button#brand {
+    gap: 6px;
+  }
+  .studio {
+    font-size: 11px;
+    gap: 8px;
+  }
+  .studio svg {
+    width: 31px;
+  }
+  #showcase button {
+    font-size: 14px;
+  }
+  #showcase .transport {
+    gap: 7px;
+  }
+  #showcase #exploreSpot {
+    padding: 0 13px;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  #showcase[data-show='start'] {
+    background:
+      linear-gradient(0deg, #042039fa 0%, #052945ba 27%, transparent 56%),
+      linear-gradient(180deg, #09273977, transparent 18%);
+  }
+  .coverBody {
+    width: calc(100% - var(--pad) * 2);
+    top: auto;
+    bottom: calc(var(--edge) + 11px);
+    left: var(--pad);
+    transform: none;
+  }
+  .coverBody h1 {
+    width: min(81vw, 38vh, 450px);
+    margin: 0 auto 2.5vh;
+  }
+  .coverLinks,
+  .coverButtons {
+    justify-content: center;
+  }
+  .coverLinks {
+    margin-top: 5px;
+  }
+  .caption {
+    width: calc(100% - var(--pad) * 2);
+  }
+}
+@media (max-width: 365px) {
+  #showcase {
+    --pad: 12px;
+  }
+  #showcase .coverBody button {
+    gap: 5px;
+    font-size: 13px;
+    padding: 0 9px;
+  }
+  #showcase .coverBody button svg {
+    width: 18px;
+  }
+  #showcase .transport button {
+    width: 42px;
+    height: 42px;
+  }
+  #showcase #exploreSpot {
+    width: auto;
+    padding: 0 10px;
+  }
+  button#brand {
+    font-size: 14px;
+  }
+}
+@media (max-height: 470px) and (orientation: landscape) {
+  .studio {
+    font-size: 10px;
+    gap: 7px;
+  }
+  .studio svg {
+    width: 27px;
+  }
+  .coverBody {
+    top: 57%;
+  }
+  .coverBody h1 {
+    width: min(42vw, 68vh);
+    margin-bottom: 4vh;
+  }
+  #showcase .coverBody button {
+    height: 41px;
+    font-size: 13px;
+    gap: 6px;
+    padding: 0 11px;
+  }
+  .coverLinks {
+    margin-top: 3px;
+    gap: 0;
+  }
+  #showcase {
+    --edge: 10px;
+  }
+  .caption h2 {
+    font-size: 22px;
+  }
+  #segments {
+    margin: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #loading span::after {
+    animation: none;
+  }
+}
+body.showing {
+  background: #0d2f3c;
+}
+#nav button.main {
+  background: #ffd450;
+  color: #103246;
+  border-color: #ffe28d;
+}
+#nav button.main:hover {
+  background: #ffe27c;
+}
+
+#parked {
+  position: absolute;
+  top: var(--edge);
+  right: calc(var(--pad) + 60px);
+}
+@media (max-width: 540px) {
+  #showcase #parked {
+    font-size: 13px;
+    gap: 6px;
+    padding: 0 12px;
+    right: calc(var(--pad) + 51px);
+  }
+  #showcase #showSound {
+    width: 43px;
+    height: 43px;
+  }
+  #showcase #parked {
+    height: 43px;
+  }
+}
+@media (max-width: 405px) {
+  .studio {
+    font-size: 0;
+    gap: 0;
+  }
+}
+@media (max-height: 400px) and (orientation: landscape) {
+  #showcase #parked {
+    height: 42px;
+  }
+  #showcase #showSound {
+    height: 42px;
+    width: 42px;
+  }
+}

@@ -3,6 +3,14 @@ import { story } from './stories.js'
 import { mapped } from './geography.js'
 import { skyPanel } from './sky-panel.js'
 const paths = {
+  play: 'M7 4L20 12 7 20Z',
+  pause: 'M8 5v14M16 5v14',
+  next: 'M9 5l7 7-7 7',
+  prev: 'M15 5l-7 7 7 7',
+  restart: 'M3 11a9 9 0 1 1 3 8M3 4v7h7',
+  panorama: 'M4 17c-4-2-3-7 8-7s12 5 8 7M7 14l-3 3 4 2 M12 2v5M9 4.5h6M12 14v7',
+  cube: 'M12 2l9 5v10l-9 5-9-5V7z M3 7l9 5 9-5M12 12v10',
+
   car: 'M3 11l2.4-5.2Q6 5 7 5h10q1 0 1.6.8L21 11v7H3zM3 11h18M6 14.5h2M16 14.5h2M5 18v2M19 18v2',
   turn: 'M6 10V8a6 6 0 0 1 12 0v12M2 7l4 4 4-4',
   fly: 'M3 10L21 3l-7 18-3-8-8-3zM11 13L21 3',
@@ -21,14 +29,14 @@ const paths = {
   mute: 'M3 9h4l5-4v14l-5-4H3zM16 9l6 6M16 15l6-6',
   close: 'M5 5l14 14M19 5L5 19',
 }
-const icon = (k) =>
+export const icon = (k) =>
   '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="' +
   paths[k] +
   '"/></svg>'
 export function interfaceUI(params, sound, quality, sky, showArchive) {
   const el = (id) => document.getElementById(id),
     hud = el('hud')
-  hud.innerHTML = `<header><div id="brand"><svg viewBox="0 0 42 46" width="43" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 36q5-4 11 0t12 0 11 0M4 42q5-4 11 0t12 0 11 0M14 32l3-17h8l3 17M14 15h14M17 12V8h8v4M15 8l6-5 6 5M21 3V1M5 8l7 2M30 10l7-2M6 17l6-3M30 14l6 3"/><path fill="currentColor" d="M17 19h8l1 4H16zM16 28h10l1 3H15z"/></svg><div>АНАПА</div></div>
+  hud.innerHTML = `<header><button id="brand" type="button" aria-label="Анапа. Красиво — на стартовый экран"><svg viewBox="0 0 42 46" width="43" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 36q5-4 11 0t12 0 11 0M4 42q5-4 11 0t12 0 11 0M14 32l3-17h8l3 17M14 15h14M17 12V8h8v4M15 8l6-5 6 5M21 3V1M5 8l7 2M30 10l7-2M6 17l6-3M30 14l6 3"/><path fill="currentColor" d="M17 19h8l1 4H16zM16 28h10l1 3H15z"/></svg><span>Анапа. <i>Красиво</i></span></button>
  <button id="back">${icon('back')}К миниатюре</button><div class="tools"><button id="volume" aria-label="Выключить звук">${icon('sound')}</button><button id="menu" aria-label="Меню">${icon('menu')}</button></div></header>
  ${mapped ? '<a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>' : ''}<nav id="nav"><button id="walk" class="main">${icon('walk')}Прогулка</button><button id="pick">${icon('pin')}Выбрать точку</button></nav>
  <button id="fly" class="round" title="Свободный полёт (F)" aria-keyshortcuts="F" aria-label="Свободный полёт">${icon('fly')}</button>
@@ -41,7 +49,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
  <button id="toBike" class="round" title="К велосипеду" aria-label="К велосипеду">${icon('bike')}</button>
  ${
    mapped
-     ? `<button id="toCar" class="round" title="К автомобилю" aria-label="К автомобилю">${icon('car')}</button>
+     ? `<button id="toCar" class="round" title="К «Москвичу-412»" aria-label="К «Москвичу-412»">${icon('car')}</button>
  <div id="dash" hidden><div id="carRead"><b id="carSpeed">0</b> км/ч <span id="carStreet"></span></div>
  <button class="round" id="carTurn" title="Развернуться (R)" aria-label="Развернуться">${icon('turn')}</button>
  <button id="carBrake" title="Тормоз (Пробел)">Тормоз</button></div><div id="carTip" hidden></div>`
@@ -85,14 +93,14 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
   }
   el('menu').onclick = () => {
     open(
-      `<small>АНАПА</small><h2>О проекте</h2><p>${mapped ? 'Линии берега и улиц взяты из OpenStreetMap. Высоты и внешний вид домов приблизительны.' : 'Художественная реконструкция Высокого берега у Анапского маяка.'} Смена планировки вернёт исходный ракурс.</p><p>${mode === 'free' ? 'WASD или джойстик перемещают камеру по горизонтали. E — вверх, Q — вниз. Shift ускоряет полёт. Мышь, палец или стрелки меняют направление взгляда. Колесо и щипок меняют угол обзора. Высота указана над морем. Кнопка × меняет скорость. Через «Ориентиры» можно сразу перейти к другой точке. Для прогулки нажмите «Пешком» или G и выберите свободное место на подсвеченной поверхности. При переходе велосипед вернётся к маяку. F или Esc возвращают к исходному виду без перехода.' : mode === 'mini' ? 'Вращайте вид одним пальцем или мышью. Для перемещения используйте два пальца или правую кнопку. Для масштаба — щипок или колесо. Кнопка с самолётиком или F включает свободный полёт.' : 'Идите с помощью WASD или джойстика. Для обзора ведите пальцем или тяните мышью. Кнопка с силуэтом или V меняет вид. Колесо меняет расстояние до персонажа. Для бега удерживайте Shift или тяните джойстик за край. E — сесть на велосипед или сойти. На велосипеде W — разгон, A и D — поворот, S или пробел — тормоз, B — звонок. На телефоне потяните джойстик вниз для торможения. M — мини-карта. F — свободный полёт. Esc — назад.'}</p><label class="layout">Планировка<select id="layout"><option value="art">По концепту</option><option value="geo">По карте</option></select></label><label>Графика<select id="quality"><option value="0">Экономичная</option><option value="1">Стандартная</option><option value="2">Высокая</option></select></label>${mode === 'mini' ? '<button id="home">Исходный ракурс</button>' : ''}<footer>Создано Аланом Кодзаевым · Anapa AI Lab</footer>`,
+      `<small>Анапа. Красиво · 1.0</small><h2>О проекте</h2><button id="showStart">Стартовый экран</button><p>${mapped ? 'Линии берега и улиц взяты из OpenStreetMap. Высоты и внешний вид домов приблизительны.' : 'Художественная реконструкция Высокого берега у Анапского маяка.'} Смена планировки вернёт исходный ракурс.</p><p>${mode === 'free' ? 'WASD или джойстик перемещают камеру по горизонтали. E — вверх, Q — вниз. Shift ускоряет полёт. Мышь, палец или стрелки меняют направление взгляда. Колесо и щипок меняют угол обзора. Высота указана над морем. Кнопка × меняет скорость. Через «Ориентиры» можно сразу перейти к другой точке. Для прогулки нажмите «Пешком» или G и выберите свободное место на подсвеченной поверхности. При переходе велосипед вернётся к маяку. F или Esc возвращают к исходному виду без перехода.' : mode === 'mini' ? 'Вращайте вид одним пальцем или мышью. Для перемещения используйте два пальца или правую кнопку. Для масштаба — щипок или колесо. Кнопка с самолётиком или F включает свободный полёт.' : 'Идите с помощью WASD или джойстика. Для обзора ведите пальцем или тяните мышью. Кнопка с силуэтом или V меняет вид. Колесо меняет расстояние до персонажа. Для бега удерживайте Shift или тяните джойстик за край. E — сесть на велосипед или сойти. На велосипеде W — разгон, A и D — поворот, S или пробел — тормоз, B — звонок. На телефоне потяните джойстик вниз для торможения. M — мини-карта. F — свободный полёт. Esc — назад.'}</p><label class="layout">Планировка<select id="layout"><option value="art">По концепту</option><option value="geo">По карте</option></select></label><label>Графика<select id="quality"><option value="0">Экономичная</option><option value="1">Стандартная</option><option value="2">Высокая</option></select></label>${mode === 'mini' ? '<button id="home">Исходный ракурс</button>' : ''}<footer>Создано Аланом Кодзаевым · Anapa AI Lab</footer>`,
     )
     if (mapped)
       el('layout')
         .closest('label')
         .insertAdjacentHTML(
           'beforebegin',
-          '<p>Кабриолет стоит на Крепостной. Нажмите E у машины, чтобы сесть, или после остановки, чтобы выйти. W — газ, S — тормоз и задний ход, A и D — смещение в полосе. Пробел — тормоз, V — смена камеры, R — разворот после остановки. На телефоне используйте джойстик и кнопки.</p>',
+          '<p>«Москвич-412» стоит на Крепостной. Нажмите E у машины, чтобы сесть, или после остановки, чтобы выйти. W — газ, S — тормоз и задний ход, A и D — смещение в полосе. Пробел — тормоз, V — смена камеры, R — разворот после остановки. На телефоне используйте джойстик и кнопки.</p>',
         )
     el('layout').value = mapped ? 'geo' : 'art'
     el('layout').onchange = (e) => {

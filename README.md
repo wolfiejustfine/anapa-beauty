@@ -1,10 +1,24 @@
-# АНАПА
+# Анапа. Красиво
 
 Создано Аланом Кодзаевым · Anapa AI Lab
 
-**[Открыть Anapa Beauty](https://wolfiejustfine.github.io/anapa-beauty/)** · [Скачать релиз 0.9.9](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v0.9.9/Anapa-Beauty.html)
+[![Анапа. Красиво · «Москвич-412» у Анапского маяка](preview/anapa-krasivo.jpg)](https://wolfiejustfine.github.io/anapa-beauty/)
 
-Прототип 0.9.9 для браузера с WebGL 2. Пройдите от бирюзового велосипеда вдоль перил до маяка, сверните к гостинице и найдите жёлтый кабриолет. Миниатюра, прогулка, поездки и свободная камера используют одну сцену.
+**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.0.0](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.0.0/Anapa-Krasivo.html)
+
+## От маяка к бухте · 1.0.0
+
+На первом экране уже живёт трёхмерная Анапа. Выберите **Прогулка**, чтобы камера спустилась на набережную к велосипеду. Потяните город мышью или пальцем, чтобы перейти к управлению миниатюрой. Нажмите на название в миниатюре или откройте **Меню → Стартовый экран**, чтобы вернуться.
+
+| [У маяка](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) | [Крепостная](https://wolfiejustfine.github.io/anapa-beauty/?view=car) |
+| --- | --- |
+| [![Панорама у маяка](preview/ANAPA-100-panorama.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) | [![Винтажный «Москвич-412»](preview/ANAPA-100-car.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=car) |
+
+**Обзорный тур** длится около минуты. Восемь остановок ведут от маяка к подножию обрыва, Малой бухте, порту, Русским воротам, «Алым парусам» и Центральному пляжу. В финале маяк виден с моря. В художественной планировке доступны три ракурса Высокого берега.
+
+**Панорама 360°** позволяет осмотреться в каждой точке. Ведите мышью или пальцем, приближайте колесом или щипком. Стрелки на экране меняют место. Кнопка **В полёт** передаёт управление камерой. **Esc** возвращает на старт.
+
+**Москвич-412** ждёт у гостиницы. Нажмите кнопку с его названием на старте, затем **E** или **Сесть в «Москвич»**. **W** разгоняет машину, **S** тормозит, **V** переключает вид из салона и снаружи. Автомобиль доступен в планировке «По карте».
 
 ## Высокий берег вблизи · 0.9.9
 
@@ -14,9 +28,9 @@
 
 [![Прибой у подножия обрыва](preview/ANAPA-099-surf.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=surf)
 
-| [Пройти к маяку](https://wolfiejustfine.github.io/anapa-beauty/?view=promenade) | [Поехать на кабриолете](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) |
+| [Пройти к маяку](https://wolfiejustfine.github.io/anapa-beauty/?view=promenade) | [Поехать на «Москвиче»](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) |
 | --- | --- |
-| [![Прогулка вдоль цветников](preview/ANAPA-099-walk.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=promenade) | [![Вид из-за кабриолета](preview/ANAPA-099-drive.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) |
+| [![Прогулка вдоль цветников](preview/ANAPA-099-walk.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=promenade) | [![«Москвич-412» на Крепостной](preview/ANAPA-100-car.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) |
 
 ## Свет и море · 0.9.8
 
@@ -36,13 +50,12 @@
 
 [![Маяк и дома Высокого берега ночью](preview/ANAPA-098-tower.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?time=23:00)
 
-## За рулём · 0.9.7
+## Управление машиной
 
-[![Афиша поездки на кабриолете](preview/anapa-beauty.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3)
 
 **[Сразу за руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3)** · [К стоянке](https://wolfiejustfine.github.io/anapa-beauty/?view=car) · [Из салона](https://wolfiejustfine.github.io/anapa-beauty/?view=drive)
 
-В миниатюре «По карте» нажмите кнопку **К автомобилю**. У машины выберите **Сесть в авто**. Выезжайте с Крепостной на Лечебную в сторону Протапова. Чтобы проехать в сторону Кирова, остановитесь на основном участке и развернитесь, когда встречная полоса свободна.
+В миниатюре «По карте» нажмите кнопку **К «Москвичу-412»**. У машины выберите **Сесть в «Москвич»**. Выезжайте с Крепостной на Лечебную в сторону Протапова. Чтобы проехать в сторону Кирова, остановитесь на основном участке и развернитесь, когда встречная полоса свободна.
 
 | Действие | Клавиши |
 | --- | --- |
@@ -57,17 +70,16 @@
 
 ### Кадры из игры
 
-![Кабриолет на Крепостной у маяка](preview/ANAPA-097-car.jpg)
 
 | С места водителя | Вид сзади |
 | --- | --- |
-| ![Руль и приборы](preview/ANAPA-097-dashboard.jpg) | ![Выезд на Лечебную](preview/ANAPA-097-drive.jpg) |
+| ![Руль и приборы](preview/ANAPA-100-dashboard.jpg) | ![Вид со стороны багажника](preview/ANAPA-100-drive.jpg) |
 
 ## Пешком и на велосипеде · 0.9.6
 
 ![Набережная у Анапского маяка](preview/ANAPA-095-promenade.jpg)
 
-Откройте [поездку к Малой бухте](https://wolfiejustfine.github.io/anapa-beauty/?tour=bay-ride) или [прогулку на пирс](https://wolfiejustfine.github.io/anapa-beauty/?tour=pier). В миниатюре «По карте» нажмите значок карты справа. Новые маршруты расположены над списком мест. Для работы без сети скачайте **Anapa-Beauty.html** из релиза.
+Откройте [поездку к Малой бухте](https://wolfiejustfine.github.io/anapa-beauty/?tour=bay-ride) или [прогулку на пирс](https://wolfiejustfine.github.io/anapa-beauty/?tour=pier). В миниатюре «По карте» нажмите значок карты справа. Новые маршруты расположены над списком мест. Для работы без сети скачайте **Anapa-Krasivo.html** из релиза.
 
 | Маршрут | Длина в игре | Параметр запуска |
 | --- | ---: | --- |
@@ -86,7 +98,7 @@
 
 ## Квартал маяка · 0.9.5
 
-Откройте [Крепостную с улицы](https://wolfiejustfine.github.io/anapa-beauty/?view=krepost&time=12:30) или [с высоты](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=krepost&time=16:00). В автономном файле **Anapa-Beauty.html** в режиме «По карте» откройте план из миниатюры и выберите **Крепостная, 1А**. Чтобы увидеть оба крыла и двор, выберите тот же ориентир в свободном полёте. В художественной планировке сохранён исходный квартал.
+Откройте [Крепостную с улицы](https://wolfiejustfine.github.io/anapa-beauty/?view=krepost&time=12:30) или [с высоты](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=krepost&time=16:00). В автономном файле **Anapa-Krasivo.html** в режиме «По карте» откройте план из миниатюры и выберите **Крепостная, 1А**. Чтобы увидеть оба крыла и двор, выберите тот же ориентир в свободном полёте. В художественной планировке сохранён исходный квартал.
 
 [Квартал сверху](preview/ANAPA-095-miniature.jpg) · [Гостиница с высоты](preview/ANAPA-095-krepost-air.jpg) · [Угол Лечебной и Крепостной](preview/ANAPA-095-krepost-street.jpg)
 
@@ -262,7 +274,7 @@
 
 ## Запуск
 
-**Без установки** откройте Anapa-Beauty.html из архива этой версии в Chrome или Edge с включённым аппаратным ускорением. Стили, код, фотографии и Three.js встроены в файл.
+**Без установки** откройте Anapa-Krasivo.html из архива этой версии в Chrome или Edge с включённым аппаратным ускорением. Стили, код, фотографии и Three.js встроены в файл.
 
 **Из исходников** откройте терминал в папке с index.html и выполните
 

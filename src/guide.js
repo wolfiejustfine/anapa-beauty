@@ -472,7 +472,7 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
       }
       last.href = link.href = URL.createObjectURL(blob)
       last.hidden = false
-      link.download = 'АНАПА-' + Date.now() + '.png'
+      link.download = 'Анапа. Красиво-' + Date.now() + '.png'
       link.click()
       if (challenge && !nav.room) {
         if (done) {

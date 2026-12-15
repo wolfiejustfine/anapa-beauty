@@ -212,12 +212,13 @@ const headPool = new T.MeshBasicMaterial({
   depthWrite: false,
 })
 const patch = new T.PlaneGeometry(4.6, 8).rotateX(-Math.PI / 2)
-export function carLights(body, roadster = false) {
+export function carLights(body, playerCar = false) {
   const group = new T.Group()
   for (let side of [-1, 1]) {
     for (let sign of [-1, 1]) {
       const lamp = new T.Sprite(sign === 1 ? headlight : tailLight)
-      lamp.position.set(side * 0.564, 0.634, sign * 1.912)
+      if (playerCar) lamp.position.set(side * 0.58, sign === 1 ? 0.7 : 0.645, sign * 2.15)
+      else lamp.position.set(side * 0.564, 0.634, sign * 1.912)
       lamp.scale.setScalar(sign === 1 ? 0.96 : 0.63)
       group.add(lamp)
     }
@@ -226,7 +227,7 @@ export function carLights(body, roadster = false) {
   pool.position.set(0, 0.038, 4.14)
   // The driver sees only the road beyond the bonnet. Extend the footprint of
   // both beams into that part of the lane, without adding scene-wide lights.
-  if (roadster) {
+  if (playerCar) {
     pool.scale.set(1.38, 1, 2.52)
     pool.position.set(0, 0.052, 10.6)
   }

@@ -1,3 +1,4 @@
+import { presentation } from './presentation.js'
 import { buildCafe } from './cafe.js'
 import { archive } from './archive.js'
 import { overhead } from './overhead.js'
@@ -97,6 +98,7 @@ const quality = {
 const ui = interfaceUI(params, audio, quality, sky, archive(renderer, scene)),
   nav = navigation(camera, scene, canvas, ui, audio, animate.crowd)
 const updateGuide = guide(params, nav, ui, camera, canvas, (svg) => overhead(renderer, scene, svg))
+const show = presentation(params, canvas, nav, ui)
 // Distant batches keep their silhouettes. On economical devices simplify high-density instanced geometry.
 const reduced = []
 for (const o of scene.children) {
@@ -143,6 +145,7 @@ document.addEventListener('visibilitychange', () => {
 if (params.has('debug'))
   window.inspectWorld = () => ({
     ...nav.state,
+    presentation: show.state,
     climate: {
       ...sky.state,
       lamps: air.lamps.value,
@@ -200,11 +203,12 @@ renderer.setAnimationLoop((t) => {
   const dt = Math.min(0.09, elapsed)
   last = t
   time.value += dt
-  nav.frame(t, dt)
+  const featured = show.frame(elapsed)
+  nav.frame(t, dt, featured)
   sky.state.height = camera.position.y
   sky.frame(elapsed)
   if (mapped) {
-    const pose = nav.pose,
+    const pose = featured ? { ...featured, mode: 'free' } : nav.pose,
       focus = pose.mode === 'flight' ? camera.position : pose,
       weight = mapped
         ? Math.max(
@@ -236,5 +240,6 @@ renderer.setAnimationLoop((t) => {
   audio.spatial(camera)
   renderer.info.reset()
   post.draw()
-  updateGuide()
+  show.ready()
+  if (!show.active) updateGuide()
 })

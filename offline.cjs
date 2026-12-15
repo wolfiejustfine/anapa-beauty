@@ -27,4 +27,6 @@ const outer = read('index.html')
       code.replace(/<\/script/gi, '<\\/script') +
       '</script>',
   )
+fs.writeFileSync(root + '../Anapa-Krasivo.html', outer)
+// Preserve local bookmarks from earlier releases.
 fs.writeFileSync(root + '../Anapa-Beauty.html', outer)
