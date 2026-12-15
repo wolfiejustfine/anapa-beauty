@@ -1,4 +1,5 @@
-import { Driver, parking } from '../src/drive.js'
+import { Driver, parking, parkedCenter } from '../src/drive.js'
+import { orbitCar } from '../src/car-view.js'
 import { lanePose, roadLength } from '../src/transit.js'
 import { mapped } from '../src/geography.js'
 import { blocked, boomLimit } from '../src/flight.js'
@@ -10,6 +11,26 @@ export function checkDrive() {
   const errors = []
   const verify = (condition, name) => {
     if (!condition && !errors.includes(name)) errors.push(name)
+  }
+  const center = { ...parkedCenter, y: 0.63 }
+  for (const aspect of [390 / 844, 16 / 9, 844 / 390]) {
+    for (const tilt of [-0.36, -0.19, 0.045]) {
+      for (let deg = 0; deg < 360; deg += 2) {
+        const yaw = (deg * Math.PI) / 180
+        const eye = orbitCar(yaw, tilt, 1, aspect)
+        verify(!blocked(eye) && boomLimit(center, eye) === 1, 'orbit obstruction')
+        const distance = Math.hypot(center.x - eye.x, center.z - eye.z)
+        verify(distance > 2.65 && eye.fov < 145, 'orbit distance')
+        for (const x of [-2.15, 2.15])
+          for (const z of [-0.83, 0.83]) {
+            const lateral = x * Math.cos(yaw) - z * Math.sin(yaw)
+            const depth =
+              (distance - x * Math.sin(yaw) - z * Math.cos(yaw)) * Math.cos(eye.pitch) +
+              (1.46 - eye.y) * Math.sin(eye.pitch)
+            verify(Math.abs(lateral) < depth * aspect * Math.tan((eye.fov * Math.PI) / 360), 'orbit framing')
+          }
+      }
+    }
   }
   const car = new Driver(),
     p = { ...parking },

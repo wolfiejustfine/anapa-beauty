@@ -23,6 +23,7 @@ function streetPose(distance, offset) {
     d = exitStreet.getTangentAt(t)
   return { x: p.x - offset * d.z, z: p.z + offset * d.x, yaw: Math.atan2(d.x, d.z) }
 }
+export const parkedCenter = streetPose(0, 0)
 export const parking = {
   x: 46.95,
   z: -33.72,
@@ -52,7 +53,7 @@ export class Driver {
       tilt: 0,
       braking: false,
       reason: '',
-      ...streetPose(0, 0),
+      ...parkedCenter,
     })
   }
   halt() {
@@ -222,6 +223,7 @@ export class Driver {
       return {
         x: this.x + 0.36 * c(this.yaw) - 0.105 * s(this.yaw),
         z: this.z - 0.36 * s(this.yaw) - 0.105 * c(this.yaw),
+        cabin: true,
         y: 1.163,
         yaw: yaw - pi,
         pitch: -0.125 + this.tilt,

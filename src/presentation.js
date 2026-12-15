@@ -1,3 +1,4 @@
+import { orbitCar } from './car-view.js'
 import { mapped } from './geography.js'
 import { icon } from './ui.js'
 import { wordmark } from './wordmark.js'
@@ -45,6 +46,11 @@ export function presentation(params, canvas, nav, ui) {
  <button id="showSound"></button>
  ${hud.querySelector('.credit')?.outerHTML || ''}`
   document.body.append(root)
+  const inspect = el('inspectCar')
+  const inspecting = () => mode === 'moskvich'
+  inspect.onclick = () => {
+    if (!inspect.hidden) display('moskvich')
+  }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const points = new Map()
   let mode = '',
@@ -82,20 +88,24 @@ export function presentation(params, canvas, nav, ui) {
       : paused
         ? mode === 'panorama'
           ? 'Вращать панораму'
-          : 'Продолжить'
+          : inspecting()
+            ? 'Возобновить осмотр'
+            : 'Продолжить'
         : 'Пауза'
     const b = el('playShow')
     b.classList.toggle('replay', finished)
     b.title = label
     b.setAttribute('aria-label', label)
     b.innerHTML = icon(finished ? 'restart' : paused ? 'play' : 'pause')
-    el('showType').textContent = finished
-      ? 'Тур завершён'
-      : (mode === 'panorama' ? 'Панорама 360°' : 'Обзорный тур') +
-        '  ·  ' +
-        (index + 1) +
-        ' / ' +
-        stops.length
+    el('showType').textContent = inspecting()
+      ? 'Осмотр 360°'
+      : finished
+        ? 'Тур завершён'
+        : (mode === 'panorama' ? 'Панорама 360°' : 'Обзорный тур') +
+          '  ·  ' +
+          (index + 1) +
+          ' / ' +
+          stops.length
   }
   function jump(n) {
     index = (n + stops.length) % stops.length
@@ -137,16 +147,31 @@ export function presentation(params, canvas, nav, ui) {
     if (!mode) {
       pose = null
       canvas.style.cursor = 'grab'
-      if (last && !clean) el('brand').focus({ preventScroll: true })
+      if (last && !clean) el(last === 'moskvich' ? 'inspectCar' : 'brand').focus({ preventScroll: true })
       return
     }
-    if (!last || mode === 'start') {
+    const car = inspecting()
+    el('endShow').innerHTML = icon('back') + (car ? 'К машине' : 'К началу')
+    el('segments').hidden = car
+    el('exploreSpot').innerHTML = car ? icon('car') + 'За руль' : icon('fly') + 'В полёт'
+    el('prevStop').setAttribute('aria-label', car ? 'Повернуть влево' : 'Предыдущая точка')
+    el('nextStop').setAttribute('aria-label', car ? 'Повернуть вправо' : 'Следующая точка')
+    if (car) {
+      nav.inspectCar()
+      yaw = 2.37
+      pitch = -0.19
+      fov = 60
+      finished = false
+      paused = reduced.matches
+      el('stopTitle').textContent = 'Москвич-412'
+      status()
+    } else if (!last || mode === 'start') {
       el('endTrip')?.click()
       nav.resetOverview()
     }
     sound()
     canvas.style.cursor = mode === 'demo' ? 'default' : 'grab'
-    if (mode !== 'start') {
+    if (!car && mode !== 'start') {
       sample = tourCamera(...nav.tourEndpoints())
       signature = innerWidth + 'x' + innerHeight
       paused = mode === 'panorama' && reduced.matches
@@ -156,6 +181,11 @@ export function presentation(params, canvas, nav, ui) {
   }
   function frame(dt) {
     if (!mode || mode === 'start') return
+    if (inspecting()) {
+      if (!paused && !document.hidden) yaw += (Math.min(0.15, dt) * Math.PI) / 16
+      pose = orbitCar(yaw, pitch, fov / 60, innerWidth / innerHeight)
+      return pose
+    }
     if (signature !== innerWidth + 'x' + innerHeight) {
       signature = innerWidth + 'x' + innerHeight
       sample = tourCamera(...nav.tourEndpoints())
@@ -198,11 +228,16 @@ export function presentation(params, canvas, nav, ui) {
   el('browse').onclick = () => display('')
   el('demo').onclick = () => display('demo')
   el('panorama').onclick = () => display('panorama')
-  el('endShow').onclick = () => display('start')
-  el('prevStop').onclick = () => jump(index - 1)
-  el('nextStop').onclick = () => jump(index + 1)
+  el('endShow').onclick = () => display(inspecting() ? '' : 'start')
+  el('prevStop').onclick = () => (inspecting() ? rotate(Math.PI / 4, 0) : jump(index - 1))
+  el('nextStop').onclick = () => (inspecting() ? rotate(-Math.PI / 4, 0) : jump(index + 1))
   el('playShow').onclick = toggle
   el('exploreSpot').onclick = () => {
+    if (inspecting()) {
+      display('')
+      nav.boardCar()
+      return
+    }
     const a = pose
     display('')
     nav.explore(a)
@@ -217,7 +252,7 @@ export function presentation(params, canvas, nav, ui) {
   function rotate(dx, dy) {
     manual()
     yaw += dx
-    pitch = clamp(pitch + dy, -1.47, 1.47)
+    pitch = inspecting() ? clamp(pitch + dy, -0.36, 0.045) : clamp(pitch + dy, -1.47, 1.47)
   }
   function zoom(scale) {
     manual()
@@ -234,7 +269,10 @@ export function presentation(params, canvas, nav, ui) {
       e.stopImmediatePropagation()
       if (e.key === 'Escape') {
         e.preventDefault()
-        if (!e.repeat) display(mode === 'start' ? '' : 'start')
+        if (!e.repeat) display(mode === 'start' || inspecting() ? '' : 'start')
+      } else if (inspecting() && e.code === 'KeyE') {
+        e.preventDefault()
+        if (!e.repeat) el('exploreSpot').click()
       } else if (mode === 'start') {
         if (e.key === 'Enter' && e.target === document.body && !e.repeat) el('startWalk').click()
       } else if (e.code === 'Space' && (!e.target.closest('button') || e.target === el('playShow'))) {
@@ -264,7 +302,7 @@ export function presentation(params, canvas, nav, ui) {
         return
       }
       e.stopImmediatePropagation()
-      if (mode !== 'panorama') return
+      if (mode !== 'panorama' && !inspecting()) return
       canvas.setPointerCapture(e.pointerId)
       points.set(e.pointerId, { x: e.clientX, y: e.clientY })
       manual()
@@ -305,12 +343,13 @@ export function presentation(params, canvas, nav, ui) {
       }
       e.preventDefault()
       e.stopImmediatePropagation()
-      if (mode === 'panorama') zoom(Math.exp(0.001 * e.deltaY))
+      if (mode === 'panorama' || inspecting()) zoom(Math.exp(0.001 * e.deltaY))
     },
     { capture: true, passive: false },
   )
   const view = params.get('view')
-  if (view === 'demo' || view === 'panorama') display(view, params.get('spot'))
+  if ((mapped && view === 'moskvich') || view === 'demo' || view === 'panorama')
+    display(view, params.get('spot'))
   else if (
     !clean &&
     (!view || view === 'start') &&

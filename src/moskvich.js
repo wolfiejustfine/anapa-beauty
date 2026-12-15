@@ -219,9 +219,6 @@ function sedan(b, brake, glass, metal) {
     trim([x, 0.88, 0.79], [x + 0.28, 0.904, 0.76], 0.007, dash)
     trim([x + 0.065, 0.904, 0.76], [x + 0.494, 0.93, 0.738], 0.009, dash)
   }
-  trim([0, 1.39, 0.31], [0, 1.306, 0.39], 0.009, dash)
-  b.box(dash, 0, 1.31, 0.387, 0.205, 0.068, 0.033)
-  b.box('#8eaab7', 0, 1.31, 0.365, 0.192, 0.057, 0.009, 0, metal)
   b.box(chrome, 0, 0.677, 2.039, 0.822, 0.297, 0.083, 0, metal)
   b.box(tyre, 0, 0.675, 2.086, 0.793, 0.269, 0.017)
   for (let i = -4; i <= 4; i++) b.box(chrome, 0, 0.675 + i * 0.029, 2.101, 0.79, 0.011, 0.014, 0, metal)
@@ -234,7 +231,7 @@ function sedan(b, brake, glass, metal) {
   disc(b, chrome, 0, 0.698, -2.054, 0.019)
   disc(b, dash, 0.532, 0.245, -2.022, 0.037, 0.19)
 }
-export function moskvich(scene) {
+export function moskvich(scene, mirrorTexture) {
   const brake = new T.MeshBasicMaterial({ color: '#891219' })
   const marks = new T.MeshPhongMaterial({ emissive: 0xffc36e, emissiveIntensity: 0 })
   const pointer = new T.MeshPhongMaterial({ emissive: 0xff6317, emissiveIntensity: 0 })
@@ -278,6 +275,18 @@ export function moskvich(scene) {
     for (let i = -2; i <= 2; i++) b.box(chrome, -0.206, 0.854 + i * 0.014, 0.382, 0.246, 0.004, 0.009)
   })
   body.name = 'Москвич-412'
+  const housing = part(body, 0, 0, 0, (b) => {
+    b.rod(dash, [0, 1.39, 0.34], [0, 1.337, 0.396], 0.009)
+    b.box(dash, 0, 1.31, 0.382, 0.222, 0.079, 0.04)
+    b.box('#8eaab7', 0, 1.31, 0.365, 0.192, 0.057, 0.009, 0, gloss)
+  })
+  const mirror = new T.Mesh(
+    new T.PlaneGeometry(0.193, 0.057),
+    new T.MeshBasicMaterial({ map: mirrorTexture }),
+  )
+  mirror.rotation.y = pi
+  mirror.position.set(0.007, 1.31, 0.359)
+  housing.add(mirror)
   const plate = new T.Mesh(
     new T.PlaneGeometry(0.45, 0.115),
     new T.MeshBasicMaterial({
@@ -381,6 +390,10 @@ export function moskvich(scene) {
     body.position.set(car.x, -0.012, car.z)
     body.rotation.y = car.yaw
     pointer.emissiveIntensity = marks.emissiveIntensity = car.active ? air.lamps.value * 0.87 : 0
+    mirror.visible = car.active && !external
+    housing.position.x = mirror.visible
+      ? T.MathUtils.clamp((1.45 - innerWidth / innerHeight) * 0.315, 0, 0.32)
+      : 0
     driver.visible = car.active && external
     brake.color.set(car.braking && car.active ? '#ff3e1a' : '#ab1511')
     for (const { wheel, end } of wheels) wheel.rotation.set(car.spin, end === 1 ? car.steer : 0, 0, 'YXZ')

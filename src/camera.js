@@ -69,7 +69,7 @@ import { moskvich } from './moskvich.js'
 import { FreeFlight, viewpoint } from './free-flight.js'
 import { followCamera } from './follow-camera.js'
 import { Walker, resolve, walkable } from './walk.js'
-export function navigation(camera, scene, canvas, ui, audio, traffic) {
+export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorTexture) {
   const mobileFactor = () => clamp((1.38 - camera.aspect) / 0.92, 0, 1)
   let following = false,
     autoPath = harborRoute
@@ -77,7 +77,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic) {
     drawBike = cycleModel(scene)
   drawBike(bike)
   const car = traffic.driver,
-    drawCar = mapped ? moskvich(scene) : null
+    drawCar = mapped ? moskvich(scene, mirrorTexture) : null
   function resetCar() {
     if (!car) return
     car.home()
@@ -88,6 +88,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic) {
   const free = new FreeFlight()
   let returnMode
   const rig = followCamera(scene, traffic)
+  let cabin = false
   let third = new URLSearchParams(location.search).get('person') === '3'
   function changeView() {
     if (mode !== 'walk' || room || seating || ui.busy()) return
@@ -113,6 +114,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic) {
   const locations = new Map([
     ['car', parking],
     ['drive', parking],
+    ['moskvich', parking],
     ...Object.entries(places),
     ['museum', museumView],
     ['sanatorium', resortView],
@@ -357,7 +359,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic) {
   if (mapped && ['fort', 'gates', 'front'].includes(view)) harborOverview(fortOrbit)
   if (mapped && view === 'hotels') harborOverview(hotelOrbit)
   if (mapped && ['central', 'scarlet'].includes(view)) harborOverview(centerOrbit)
-  if (mapped && ['street', 'krepost', 'car', 'drive'].includes(view))
+  if (mapped && ['street', 'krepost', 'car', 'drive', 'moskvich'].includes(view))
     harborOverview({ ...m, target: [76, 0, 9], distance: 108 })
   if (mapped && ['sand', 'beach', 'shore', 'pier'].includes(view)) harborOverview(beachOrbit)
   if (mapped && (view === 'river' || view === 'bridge'))
@@ -390,8 +392,9 @@ export function navigation(camera, scene, canvas, ui, audio, traffic) {
           (1 - T.MathUtils.smoothstep(Math.hypot(a.x - parking.x, a.z - parking.z), 0.1, 2.4))
         : 0
     const lens = a.fov + extra
-    const fov =
-      lens * (1 + narrow * mix(mix(0.48, 0.35, clamp((a.fov - 21) / 34, 0, 1)), 0.13, a.shoulder ?? 0))
+    const fov = a.framed
+      ? a.fov
+      : lens * (1 + narrow * mix(mix(0.48, 0.35, clamp((a.fov - 21) / 34, 0, 1)), 0.13, a.shoulder ?? 0))
     // Shift the lens up for street views, keeping the centre ray on the same point.
     // Ease back to the symmetric projection for steep inclinations and portrait framing.
     sightPitch = a.pitch
@@ -1059,6 +1062,14 @@ export function navigation(camera, scene, canvas, ui, audio, traffic) {
         selecting,
       }
     },
+    boardCar: useCar,
+    inspectCar() {
+      clear()
+      rig.reset()
+    },
+    get inCabin() {
+      return mode === 'walk' && car?.active && cabin
+    },
     tourEndpoints: () => [overview(), start()],
     resetOverview() {
       clear()
@@ -1130,8 +1141,10 @@ export function navigation(camera, scene, canvas, ui, audio, traffic) {
       } else if (mode === 'walk') {
         if (car?.active) {
           if (!ui.busy()) car.step(p, dt, player, points.size > 0)
-          drawCar(car, third)
-          apply(car.camera(third))
+          const view = car.camera(third)
+          cabin = !!view.cabin
+          drawCar(car, !cabin)
+          apply(view)
           ui.near(action(), false, bike, 0, 0)
           ui.driving(car)
           audio.update(1, 0, 0, Math.abs(car.speed))
@@ -1202,7 +1215,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic) {
           return
         }
         apply(rig.update(p, dt, p.x - lastX, p.z - lastZ, third && !room && !seating))
-        ui.near(action(), !!seating, bike, ringUntil, alertUntil)
+        ui.near(action(), !!seating, bike, ringUntil, alertUntil, car?.entry && car.at === 0)
         audio.update(room === 'hall' ? 0.1 : 1, dist)
       } else {
         apply(overview())

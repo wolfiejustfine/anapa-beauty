@@ -31,6 +31,7 @@ function layer(mesh, detail, coarse) {
     far.instanceColor = new T.InstancedBufferAttribute(new Float32Array(mesh.count * 3), 3).setUsage(
       T.DynamicDrawUsage,
     )
+    far.count = 0
     far.castShadow = mesh.castShadow
     far.receiveShadow = mesh.receiveShadow
     far.boundingSphere = mesh.boundingSphere.clone()

@@ -58,7 +58,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
  <div id="ridePanel" hidden><div id="meter">${icon('bike')}<b id="speed"></b><span>км/ч</span><span id="trip"></span></div>
  <button id="bell" class="round" title="Позвонить (B)" aria-keyshortcuts="B" aria-label="Позвонить">${icon('bell')}</button></div>
  <div id="rideTip" hidden></div>
- <button id="person" class="round" aria-keyshortcuts="V"></button><div id="stick"><i></i></div><button id="info" class="main">О маяке <kbd>E</kbd></button>
+ <button id="person" class="round" aria-keyshortcuts="V"></button><div id="stick"><i></i></div><button id="inspectCar" hidden>${icon('panorama')}Осмотреть 360°</button><button id="info" class="main">О маяке <kbd>E</kbd></button>
  <dialog id="panel"><button id="close" aria-label="Закрыть">${icon('close')}</button><article></article></dialog>`
   if (params.get('clean') === '1') hud.hidden = true
   let missUntil = 0
@@ -93,7 +93,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
   }
   el('menu').onclick = () => {
     open(
-      `<small>Анапа. Красиво · 1.0</small><h2>О проекте</h2><button id="showStart">Стартовый экран</button><p>${mapped ? 'Линии берега и улиц взяты из OpenStreetMap. Высоты и внешний вид домов приблизительны.' : 'Художественная реконструкция Высокого берега у Анапского маяка.'} Смена планировки вернёт исходный ракурс.</p><p>${mode === 'free' ? 'WASD или джойстик перемещают камеру по горизонтали. E — вверх, Q — вниз. Shift ускоряет полёт. Мышь, палец или стрелки меняют направление взгляда. Колесо и щипок меняют угол обзора. Высота указана над морем. Кнопка × меняет скорость. Через «Ориентиры» можно сразу перейти к другой точке. Для прогулки нажмите «Пешком» или G и выберите свободное место на подсвеченной поверхности. При переходе велосипед вернётся к маяку. F или Esc возвращают к исходному виду без перехода.' : mode === 'mini' ? 'Вращайте вид одним пальцем или мышью. Для перемещения используйте два пальца или правую кнопку. Для масштаба — щипок или колесо. Кнопка с самолётиком или F включает свободный полёт.' : 'Идите с помощью WASD или джойстика. Для обзора ведите пальцем или тяните мышью. Кнопка с силуэтом или V меняет вид. Колесо меняет расстояние до персонажа. Для бега удерживайте Shift или тяните джойстик за край. E — сесть на велосипед или сойти. На велосипеде W — разгон, A и D — поворот, S или пробел — тормоз, B — звонок. На телефоне потяните джойстик вниз для торможения. M — мини-карта. F — свободный полёт. Esc — назад.'}</p><label class="layout">Планировка<select id="layout"><option value="art">По концепту</option><option value="geo">По карте</option></select></label><label>Графика<select id="quality"><option value="0">Экономичная</option><option value="1">Стандартная</option><option value="2">Высокая</option></select></label>${mode === 'mini' ? '<button id="home">Исходный ракурс</button>' : ''}<footer>Создано Аланом Кодзаевым · Anapa AI Lab</footer>`,
+      `<small>Анапа. Красиво · 1.0.1</small><h2>О проекте</h2><button id="showStart">Стартовый экран</button><p>${mapped ? 'Линии берега и улиц взяты из OpenStreetMap. Высоты и внешний вид домов приблизительны.' : 'Художественная реконструкция Высокого берега у Анапского маяка.'} Смена планировки вернёт исходный ракурс.</p><p>${mode === 'free' ? 'WASD или джойстик перемещают камеру по горизонтали. E — вверх, Q — вниз. Shift ускоряет полёт. Мышь, палец или стрелки меняют направление взгляда. Колесо и щипок меняют угол обзора. Высота указана над морем. Кнопка × меняет скорость. Через «Ориентиры» можно сразу перейти к другой точке. Для прогулки нажмите «Пешком» или G и выберите свободное место на подсвеченной поверхности. При переходе велосипед вернётся к маяку. F или Esc возвращают к исходному виду без перехода.' : mode === 'mini' ? 'Вращайте вид одним пальцем или мышью. Для перемещения используйте два пальца или правую кнопку. Для масштаба — щипок или колесо. Кнопка с самолётиком или F включает свободный полёт.' : 'Идите с помощью WASD или джойстика. Для обзора ведите пальцем или тяните мышью. Кнопка с силуэтом или V меняет вид. Колесо меняет расстояние до персонажа. Для бега удерживайте Shift или тяните джойстик за край. E — сесть на велосипед или сойти. На велосипеде W — разгон, A и D — поворот, S или пробел — тормоз, B — звонок. На телефоне потяните джойстик вниз для торможения. M — мини-карта. F — свободный полёт. Esc — назад.'}</p><label class="layout">Планировка<select id="layout"><option value="art">По концепту</option><option value="geo">По карте</option></select></label><label>Графика<select id="quality"><option value="0">Экономичная</option><option value="1">Стандартная</option><option value="2">Высокая</option></select></label>${mode === 'mini' ? '<button id="home">Исходный ракурс</button>' : ''}<footer>Создано Аланом Кодзаевым · Anapa AI Lab</footer>`,
     )
     if (mapped)
       el('layout')
@@ -170,7 +170,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
       tip.hidden = !msg
       if (tip.textContent !== msg) tip.textContent = msg
     },
-    near(label, seated, bike, ringUntil, alertUntil) {
+    near(label, seated, bike, ringUntil, alertUntil, parked = false) {
       const now = performance.now(),
         show = bike.riding || label === 'Сесть на велосипед'
       hud.classList.toggle('cycling', bike.riding)
@@ -201,6 +201,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
       el('person').hidden = seated
       const btn = el('info')
       btn.hidden = !label
+      el('inspectCar').hidden = !parked || label !== 'Сесть в «Москвич»'
       if (label && label !== btn.dataset.action) {
         btn.dataset.action = label
         btn.innerHTML = label + ' <kbd>E</kbd>'
@@ -296,7 +297,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
       }
       hud.dataset.mode = v
       el('ridePanel').hidden = el('rideTip').hidden = true
-      el('info').hidden = true
+      el('inspectCar').hidden = el('info').hidden = true
     },
     pick(yes) {
       missUntil = 0

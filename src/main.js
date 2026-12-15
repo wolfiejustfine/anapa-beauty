@@ -1,3 +1,4 @@
+import { rearView } from './rear-view.js'
 import { presentation } from './presentation.js'
 import { buildCafe } from './cafe.js'
 import { archive } from './archive.js'
@@ -74,9 +75,12 @@ buildClearance(b)
 b.finish()
 const updateVisibility = foliageDetail(scene, sun)
 // Archive and overhead views render with their own cameras.
-scene.onBeforeRender = (_, __, view) => updateVisibility(view, q)
+scene.onBeforeRender = (_, __, view) => {
+  if (view !== rear?.camera) updateVisibility(view, q)
+}
 const audio = sound()
 const animate = activity(scene, audio)
+const rear = mapped ? rearView(scene) : null
 const light = illumination(scene, camera, optics),
   shower = showers(scene)
 
@@ -96,7 +100,7 @@ const quality = {
   },
 }
 const ui = interfaceUI(params, audio, quality, sky, archive(renderer, scene)),
-  nav = navigation(camera, scene, canvas, ui, audio, animate.crowd)
+  nav = navigation(camera, scene, canvas, ui, audio, animate.crowd, rear?.texture)
 const updateGuide = guide(params, nav, ui, camera, canvas, (svg) => overhead(renderer, scene, svg))
 const show = presentation(params, canvas, nav, ui)
 // Distant batches keep their silhouettes. On economical devices simplify high-density instanced geometry.
@@ -146,6 +150,7 @@ if (params.has('debug'))
   window.inspectWorld = () => ({
     ...nav.state,
     presentation: show.state,
+    mirror: rear?.state,
     climate: {
       ...sky.state,
       lamps: air.lamps.value,
@@ -239,6 +244,7 @@ renderer.setAnimationLoop((t) => {
   animate(time.value, dt, nav.observer)
   audio.spatial(camera)
   renderer.info.reset()
+  rear?.draw(renderer, animate.crowd.driver, t, q, nav.inCabin)
   post.draw()
   show.ready()
   if (!show.active) updateGuide()

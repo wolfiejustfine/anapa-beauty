@@ -2037,3 +2037,53 @@ body.showing {
     width: 42px;
   }
 }
+
+#inspectCar {
+  position: absolute;
+  bottom: calc(var(--gap) + 6px);
+  right: calc(50% + 6px);
+  white-space: nowrap;
+}
+#inspectCar:not([hidden]) + #info {
+  left: calc(50% + 6px);
+  right: auto;
+  transform: none !important;
+}
+.editing #inspectCar {
+  display: none;
+}
+@media (max-width: 550px), (pointer: coarse) and (min-height: 501px) {
+  #inspectCar,
+  #inspectCar:not([hidden]) + #info {
+    left: auto;
+    right: var(--gap);
+    bottom: 55px;
+  }
+  #inspectCar {
+    bottom: 110px;
+    font-size: 14px;
+  }
+}
+[data-show='moskvich'] .transport {
+  margin-top: 16px;
+}
+@media (max-height: 560px) and (min-aspect-ratio: 1) {
+  [data-show='moskvich'] .caption {
+    width: auto;
+    right: var(--pad);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  [data-show='moskvich'] .caption small {
+    display: none;
+  }
+  [data-show='moskvich'] .transport {
+    margin: 0;
+  }
+}
+@media (max-height: 560px) and (max-width: 600px) {
+  [data-show='moskvich'] .caption h2 {
+    display: none;
+  }
+}

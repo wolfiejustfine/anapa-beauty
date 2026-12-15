@@ -4,7 +4,17 @@
 
 [![Анапа. Красиво · «Москвич-412» у Анапского маяка](preview/anapa-krasivo.jpg)](https://wolfiejustfine.github.io/anapa-beauty/)
 
-**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.0.0](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.0.0/Anapa-Krasivo.html)
+**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.0.1](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.0.1/Anapa-Krasivo.html)
+
+## «Москвич-412» на Крепостной · 1.0.1
+
+На стартовом экране выберите **Москвич-412 → Осмотреть 360°**. Камера обойдёт автомобиль по кругу. Чтобы рассмотреть детали, потяните мышью или пальцем и приблизьте изображение колесом или щипком. Стрелки на экране поворачивают камеру на 45°. **Esc** возвращает на тротуар.
+
+| [Осмотреть 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=moskvich) | [Вид из салона](https://wolfiejustfine.github.io/anapa-beauty/?view=drive) |
+| --- | --- |
+| [![Осмотр на Крепостной](preview/ANAPA-101-orbit.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=moskvich) | [![В салоне видно дорогу позади](preview/ANAPA-101-mirror.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=drive) |
+
+Нажмите **За руль** или **E**, чтобы начать поездку. В салонном зеркале видны улица и попутные машины. Для экономии ресурсов отражение упрощено и обновляется реже основного кадра. Клавиша **V** переключает вид и отключает отражение при съёмке снаружи.
 
 ## От маяка к бухте · 1.0.0
 
