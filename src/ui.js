@@ -11,6 +11,8 @@ const paths = {
   panorama: 'M4 17c-4-2-3-7 8-7s12 5 8 7M7 14l-3 3 4 2 M12 2v5M9 4.5h6M12 14v7',
   cube: 'M12 2l9 5v10l-9 5-9-5V7z M3 7l9 5 9-5M12 12v10',
 
+  radio:
+    'M4 8h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2L18 2 M15 12h4 M15 16h4 M11 14.5a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   car: 'M3 11l2.4-5.2Q6 5 7 5h10q1 0 1.6.8L21 11v7H3zM3 11h18M6 14.5h2M16 14.5h2M5 18v2M19 18v2',
   turn: 'M6 10V8a6 6 0 0 1 12 0v12M2 7l4 4 4-4',
   fly: 'M3 10L21 3l-7 18-3-8-8-3zM11 13L21 3',
@@ -50,7 +52,8 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
  ${
    mapped
      ? `<button id="toCar" class="round" title="К «Москвичу-412»" aria-label="К «Москвичу-412»">${icon('car')}</button>
- <div id="dash" hidden><div id="carRead"><b id="carSpeed">0</b> км/ч <span id="carStreet"></span></div>
+ <div id="dash" hidden><button id="carRead" aria-haspopup="dialog" title="Режим вождения и возврат на стоянку"><b id="carSpeed">0</b> км/ч <span id="carLabel"><span id="carStreet"></span><span id="carMode"></span></span>${icon('down')}</button>
+ <button class="round" id="carRadio" title="Радио «Маяк» (T)" aria-label="Радио «Маяк»" aria-keyshortcuts="T" aria-pressed="false">${icon('radio')}</button>
  <button class="round" id="carTurn" title="Развернуться (R)" aria-label="Развернуться">${icon('turn')}</button>
  <button id="carBrake" title="Тормоз (Пробел)">Тормоз</button></div><div id="carTip" hidden></div>`
      : ''
@@ -64,6 +67,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
   let missUntil = 0
   const dlg = el('panel'),
     article = dlg.querySelector('article')
+  let manualMode = true
   let act,
     mode,
     helpUntil = 0
@@ -93,14 +97,14 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
   }
   el('menu').onclick = () => {
     open(
-      `<small>Анапа. Красиво · 1.0.2</small><h2>О проекте</h2><button id="showStart">Стартовый экран</button><p>${mapped ? 'Линии берега и улиц взяты из OpenStreetMap. Высоты и внешний вид домов приблизительны.' : 'Художественная реконструкция Высокого берега у Анапского маяка.'} Смена планировки вернёт исходный ракурс.</p><p>${mode === 'free' ? 'WASD или джойстик перемещают камеру по горизонтали. E — вверх, Q — вниз. Shift ускоряет полёт. Мышь, палец или стрелки меняют направление взгляда. Колесо и щипок меняют угол обзора. Высота указана над морем. Кнопка × меняет скорость. Через «Ориентиры» можно сразу перейти к другой точке. Для прогулки нажмите «Пешком» или G и выберите свободное место на подсвеченной поверхности. При переходе велосипед вернётся к маяку. F или Esc возвращают к исходному виду без перехода.' : mode === 'mini' ? 'Вращайте вид одним пальцем или мышью. Для перемещения используйте два пальца или правую кнопку. Для масштаба — щипок или колесо. Кнопка с самолётиком или F включает свободный полёт.' : 'Идите с помощью WASD или джойстика. Для обзора ведите пальцем или тяните мышью. Кнопка с силуэтом или V меняет вид. Колесо меняет расстояние до персонажа. Для бега удерживайте Shift или тяните джойстик за край. E — сесть на велосипед или сойти. На велосипеде W — разгон, A и D — поворот, S или пробел — тормоз, B — звонок. На телефоне потяните джойстик вниз для торможения. M — мини-карта. F — свободный полёт. Esc — назад.'}</p><label class="layout">Планировка<select id="layout"><option value="art">По концепту</option><option value="geo">По карте</option></select></label><label>Графика<select id="quality"><option value="0">Экономичная</option><option value="1">Стандартная</option><option value="2">Высокая</option></select></label>${mode === 'mini' ? '<button id="home">Исходный ракурс</button>' : ''}<footer>Создано Аланом Кодзаевым · Anapa AI Lab</footer>`,
+      `<small>Анапа. Красиво · 1.0.3</small><h2>О проекте</h2><button id="showStart">Стартовый экран</button><p>${mapped ? 'Линии берега и улиц взяты из OpenStreetMap. Высоты и внешний вид домов приблизительны.' : 'Художественная реконструкция Высокого берега у Анапского маяка.'} Смена планировки вернёт исходный ракурс.</p><p>${mode === 'free' ? 'WASD или джойстик перемещают камеру по горизонтали. E — вверх, Q — вниз. Shift ускоряет полёт. Мышь, палец или стрелки меняют направление взгляда. Колесо и щипок меняют угол обзора. Высота указана над морем. Кнопка × меняет скорость. Через «Ориентиры» можно сразу перейти к другой точке. Для прогулки нажмите «Пешком» или G и выберите свободное место на подсвеченной поверхности. При переходе велосипед вернётся к маяку. F или Esc возвращают к исходному виду без перехода.' : mode === 'mini' ? 'Вращайте вид одним пальцем или мышью. Для перемещения используйте два пальца или правую кнопку. Для масштаба — щипок или колесо. Кнопка с самолётиком или F включает свободный полёт.' : 'Идите с помощью WASD, стрелок или джойстика. Можно переходить улицы и гулять по открытым участкам вне тротуаров. Для обзора ведите пальцем или тяните мышью. Кнопка с силуэтом или V меняет вид. Колесо меняет расстояние до персонажа. Для бега удерживайте Shift или тяните джойстик за край. E — сесть на велосипед или сойти. На велосипеде W — разгон, A и D — поворот, S или пробел — тормоз, B — звонок. На телефоне потяните джойстик вниз для торможения. M — мини-карта. F — свободный полёт. Esc — назад.'}</p><label class="layout">Планировка<select id="layout"><option value="art">По концепту</option><option value="geo">По карте</option></select></label><label>Графика<select id="quality"><option value="0">Экономичная</option><option value="1">Стандартная</option><option value="2">Высокая</option></select></label>${mode === 'mini' ? '<button id="home">Исходный ракурс</button>' : ''}<footer>Создано Аланом Кодзаевым · Anapa AI Lab</footer>`,
     )
     if (mapped)
       el('layout')
         .closest('label')
         .insertAdjacentHTML(
           'beforebegin',
-          '<p>«Москвич-412» стоит на Крепостной. Нажмите E у машины, чтобы сесть, или после остановки, чтобы выйти. W — газ, S — тормоз и задний ход, A и D — смещение в полосе. Пробел — тормоз, V — смена камеры, R — разворот после остановки. На телефоне используйте джойстик и кнопки.</p>',
+          '<p>«Москвич-412» стоит на Крепостной. Нажмите E у машины, чтобы сесть, или после остановки, чтобы выйти. W — газ, S — тормоз и задний ход, A и D — поворот. Можно использовать стрелки. Нажмите на скорость, чтобы выбрать режим. T — радио. Пробел — тормоз, V — смена камеры, R — разворот после остановки. На телефоне используйте джойстик и кнопки.</p>',
         )
     el('layout').value = mapped ? 'geo' : 'art'
     el('layout').onchange = (e) => {
@@ -153,20 +157,32 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
       if (el('carSpeed').textContent !== speed) el('carSpeed').textContent = speed
       const street = (car.speed < -0.1 ? 'R · ' : '') + car.street
       if (el('carStreet').textContent !== street) el('carStreet').textContent = street
-      el('carTurn').hidden = car.entry || Math.abs(car.speed) > 0.12
+      manualMode = car.manual
+      const steering = car.manual ? 'Вручную' : 'По маршруту'
+      if (el('carMode').textContent !== steering) el('carMode').textContent = steering
+      el('carTurn').hidden = (!car.manual && car.entry) || Math.abs(car.speed) > 0.12
+      const radio = el('carRadio')
+      if ((radio.getAttribute('aria-pressed') === 'true') !== sound.radioOn)
+        radio.setAttribute('aria-pressed', String(sound.radioOn))
       el('carBrake').classList.toggle('pressed', car.braking && Math.abs(car.speed) > 0.1)
       const touch = matchMedia('(pointer:coarse)').matches
       const msg =
         car.reason ||
-        (car.meters < 5
-          ? touch
-            ? 'Джойстик — ход и руль'
-            : 'W / S — ход · A / D — руль · V — вид'
-          : !car.entry && Math.abs(car.speed) < 0.12
+        (car.manual && car.x > 60 && car.x < 77 && Math.abs(car.z + 31) < 3 && Math.sin(car.yaw) > 0.87
+          ? '← ул. Кирова · ↑ Прямо · ул. Протапова →'
+          : car.meters < 5
             ? touch
-              ? 'Стрелка — разворот'
-              : 'Разворот · R'
-            : '')
+              ? car.manual
+                ? 'Джойстик — ход и руль'
+                : 'Джойстик — ход · Повороты авто'
+              : car.manual
+                ? 'WASD или стрелки · V — вид · T — радио'
+                : 'W / S — ход · Повороты авто'
+            : !car.entry && Math.abs(car.speed) < 0.12
+              ? touch
+                ? 'Стрелка — разворот'
+                : 'Разворот · R'
+              : '')
       tip.hidden = !msg
       if (tip.textContent !== msg) tip.textContent = msg
     },
@@ -269,6 +285,23 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
       if (mapped) {
         el('toCar').onclick = a.toCar
         el('carTurn').onclick = a.turnCar
+        el('carRadio').onclick = () => sound.toggleRadio()
+        el('carRead').onclick = () => {
+          const manual = manualMode
+          open(`<small>МОСКВИЧ-412</small><h2>Вождение</h2>
+          <div class="driveOptions">
+          <button id="manualDrive" aria-pressed="${manual}"><b>Ручное управление</b><span>Поворачивайте сами с помощью A и D, стрелок или джойстика.</span></button>
+          <button id="guidedDrive" aria-pressed="${!manual}"><b>По маршруту</b><span>${manual ? 'Старт со стоянки. ' : ''}Машина проходит повороты сама. Вы управляете скоростью.</span></button>
+          </div><p>Пробел — тормоз. Удерживайте S или ↓ для заднего хода. R — разворот после остановки. T — радио.</p>
+          <button id="returnCar">${icon('car')}Вернуться на стоянку</button>`)
+          function choose(next, reset) {
+            dlg.close()
+            a.driveMode(next, reset)
+          }
+          el('manualDrive').onclick = () => choose(true, false)
+          el('guidedDrive').onclick = () => choose(false, manual)
+          el('returnCar').onclick = () => choose(manual, true)
+        }
         const brake = el('carBrake')
         brake.onpointerdown = (e) => {
           brake.setPointerCapture(e.pointerId)

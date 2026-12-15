@@ -1,3 +1,4 @@
+import { overlaps, nearBody } from './manual-drive.js'
 import { T, V, s, c, pi, cream, iron, tau } from './kit.js'
 import { level, site, road, shore } from './site.js'
 import { air } from './climate.js'
@@ -60,6 +61,7 @@ export function laneGaps(at, side) {
 export const bendSpeed = (at) =>
   Math.min(11, 3.8 + 0.25 * Math.min(Math.abs(at - crossing - 8), Math.abs(at - 182)))
 export function drive(body, side, slot, count, driver) {
+  driver?.watch(body)
   const d = mapped ? 1.39 : 1.75
   if (!lanes.has(side)) lanes.set(side, [])
   const lane = lanes.get(side)
@@ -83,7 +85,17 @@ export function drive(body, side, slot, count, driver) {
       const behindPlayer = lead == null ? Infinity : wrap(side * lead - at) - 6.2
       const room = Math.max(0, Math.min(stop, gap - 6, behindPlayer))
       rate = Math.min(1, bendSpeed(wrap(side * at)) / 5.2, Math.sqrt(room / 4), rate + dt * 1.1)
-      lane[slot] = wrap(at + Math.min(room, (travel(t) - travel(last)) * rate))
+      const next = wrap(at + Math.min(room, (travel(t) - travel(last)) * rate))
+      const onFoot = eye && !eye.driving && eye.y > 0 && eye.y < 3
+      if ((driver?.manual && !driver.entry) || onFoot) {
+        const ahead = lanePose(wrap(side * next), side)
+        if (
+          (driver?.manual && !driver.entry && overlaps(driver, ahead.x, ahead.z, ahead.yaw, 0.42)) ||
+          (onFoot && nearBody(eye.x, eye.z, ahead, ahead.yaw, 1.3))
+        )
+          rate = 0
+        else lane[slot] = next
+      } else lane[slot] = next
     }
     last = t
     const u = wrap(side * lane[slot]) / length

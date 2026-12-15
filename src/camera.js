@@ -99,7 +99,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
   ui.person(third)
   const pilot = new Walker()
   const m = site.miniature,
-    player = new Walker(),
+    player = new Walker(true),
     start = () => ({
       ...site.promenade,
       y: site.eye,
@@ -228,9 +228,8 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
     if (room) return room === 'hall' ? 'На террасу' : 'В зал'
     if (seating) return 'Встать'
     if (bike.riding) return 'Сойти'
-    if (car?.active) return car.pavement() ? 'Выйти из авто' : 'К стоянке'
-    if (car?.canBoard(p) && (!car.entry || Math.cos(p.yaw - Math.atan2(p.x - car.x, p.z - car.z)) > -0.3))
-      return 'Сесть в «Москвич»'
+    if (car?.active) return car.exitSpot() ? 'Выйти из авто' : 'К стоянке'
+    if (car?.canBoard(p)) return 'Сесть в «Москвич»'
     const d = distance([bike.x, bike.z])
     if (d < (bike.docked ? 3.2 : 1.55) && (!bike.docked || d < distance(site.bench)))
       return 'Сесть на велосипед'
@@ -676,7 +675,9 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
       return
     }
     if (mode === 'walk') {
+      if (e.code.startsWith('Arrow')) e.preventDefault()
       if (e.code === 'KeyB' && !e.repeat) bell()
+      else if (car?.active && e.code === 'KeyT' && !e.repeat) audio.toggleRadio()
       else if (car?.active && e.code === 'KeyR' && !e.repeat) turnCar()
       else if ((bike.riding || car?.active) && e.code === 'Space') {
         e.preventDefault()
@@ -770,6 +771,11 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
   canvas.onpointerup = (e) => {
     const v = points.get(e.pointerId)
     points.delete(e.pointerId)
+    if (car?.active && cabin && mode === 'walk' && v && v.d < 7 && !v.r) {
+      const ray = new T.Raycaster()
+      ray.setFromCamera({ x: (v.x / innerWidth) * 2 - 1, y: 1 - (v.y / innerHeight) * 2 }, camera)
+      if (ray.intersectObject(model.radio).length) audio.toggleRadio()
+    }
     if (selecting && v && v.d < 7 && !v.r) {
       const ray = new T.Raycaster()
       ray.setFromCamera({ x: (v.x / innerWidth) * 2 - 1, y: 1 - (v.y / innerHeight) * 2 }, camera)
@@ -853,6 +859,22 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
       animate(true, { ...parking })
     },
     turnCar,
+    driveMode(manual, reset) {
+      if (!car?.active) return
+      clear()
+      if (reset) {
+        car.home(manual)
+        Object.assign(p, parking)
+        car.board(p)
+        canvas.animate([{ opacity: 0.1 }, { opacity: 1 }], { duration: 280 })
+      } else if (manual) {
+        car.manual = true
+        car.entry = car.meters === 0
+        car.reason = ''
+        car.place(p)
+      }
+      ui.driving(car)
+    },
     brake: (on) => {
       player.carBrake = on
     },
@@ -1145,7 +1167,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
           if (!ui.busy()) car.step(p, dt, player, points.size > 0)
           const view = car.camera(third)
           cabin = !!view.cabin
-          drawCar(car, !cabin)
+          drawCar(car, !cabin, audio.radioOn)
           apply(view)
           ui.near(action(), false, bike, 0, 0)
           ui.driving(car)

@@ -143,6 +143,7 @@ export function floor(x, z) {
   if (inPort(x, z)) return grade(x) + deckHeight(x, z)
   if (!mapped || x < 156) return 0
   const [u, v] = local(x, z)
+  if (v < -2) return 0
   if (u >= -4 && u <= 4 && v < 4.4) return 1.28 * clamp((4.4 - v) / 2.56, 0, 1)
   if (u < -4 && v <= 1.84) return 1.28 * clamp((u + 13) / 9, 0, 1)
   return 0

@@ -161,6 +161,7 @@ if (params.has('debug'))
       beaconTime,
     },
     audio: audio.status(),
+    radio: audio.radioOn,
     stereo: audio.channels(),
     quality: q,
     ...renderer.info.render,

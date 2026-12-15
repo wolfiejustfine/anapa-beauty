@@ -1,9 +1,11 @@
+import { carRadio } from './car-radio.js'
 import { air } from './climate.js'
 import { shore, site, clamp } from './site.js'
 import { V } from './kit.js'
 
 export function sound() {
   let ctx,
+    receiver,
     master,
     ambient,
     effects,
@@ -130,6 +132,15 @@ export function sound() {
     riders = [],
     motor
   return {
+    get radioOn() {
+      return !!receiver?.on
+    },
+    toggleRadio() {
+      init()
+      if (!ctx) return
+      receiver ??= carRadio(ctx, master)
+      receiver.toggle()
+    },
     room(on) {
       inside = on
       if (ctx) set(ambient.gain, db(inside ? -11 : -2), 0.12)
@@ -189,6 +200,7 @@ export function sound() {
       }
     },
     update(k, dist, speed = 0, carSpeed = null) {
+      if (carSpeed == null) receiver?.stop()
       ownSpeed = speed
       mix = k
       if (!ctx) return

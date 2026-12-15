@@ -2087,3 +2087,25 @@ body.showing {
     display: none;
   }
 }
+
+#carLabel {display:grid; text-align:left; border-left:1px solid #fff4; padding-left:10px; line-height:1.2}
+#carStreet {border:0; padding:0}
+#carMode {font-size:11px; font-weight:500; color:#e7f2fc}
+#carRead svg {height:16px; width:16px}
+#dash .round {width:43px; height:43px; padding:0}
+#carRadio[aria-pressed=true] {background:#ffc94b; color:#202d36}
+.driveOptions {display:grid; gap:9px}
+.driveOptions button {height:auto; padding:13px 15px; border-radius:15px; text-align:left; display:grid; justify-items:start; gap:5px; background:#e9eff0; color:#1e3944; border:2px solid transparent; white-space:normal; box-shadow:none}
+.driveOptions button[aria-pressed=true] {background:#fff0c3; border-color:#efb94d}
+.driveOptions span {font-weight:400; line-height:1.36; font-size:14px}
+#returnCar {width:100%; font-size:14px}
+@media (max-width:850px), (pointer:coarse) {
+  #carRead {height:42px}
+  #dash {max-width:194px}
+  #carBrake {padding-inline:11px}
+}
+@media (max-width:365px) {
+  #dash {gap:4px; max-width:177px}
+  #dash .round {width:37px; height:37px}
+  #carBrake {padding-inline:8px}
+}

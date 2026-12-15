@@ -1,3 +1,4 @@
+import { roam } from './roam.js'
 import { southLimit, rail, garden, level, site, clamp, rest } from './site.js'
 import { exploreStep } from './explore.js'
 import { blocked } from './flight.js'
@@ -36,7 +37,8 @@ export function resolve(x, z, parked = true) {
   return [x, z]
 }
 export class Walker {
-  constructor() {
+  constructor(free = false) {
+    this.free = free
     this.keys = new Set()
     this.reset()
     this.stride = 0
@@ -48,8 +50,8 @@ export class Walker {
   }
   advance(p, dt, traffic, interior) {
     const k = (key) => Number(this.keys.has(key)),
-      x = k('KeyD') - k('KeyA') + this.ax,
-      z = k('KeyS') - k('KeyW') + this.az
+      x = (k('KeyD') || k('ArrowRight')) - (k('KeyA') || k('ArrowLeft')) + this.ax,
+      z = (k('KeyS') || k('ArrowDown')) - (k('KeyW') || k('ArrowUp')) + this.az
     let speed =
         (k('ShiftLeft') || k('ShiftRight') || this.stickRun ? 4.7 : 2.05) / Math.max(1, Math.hypot(x, z)),
       a = Math.cos(p.yaw),
@@ -59,7 +61,8 @@ export class Walker {
     this.vz += ((z * a - x * b) * speed - this.vz) * f
     if (interior) return interior(dt * this.vx, dt * this.vz)
     const bike = traffic?.bike
-    const project = (x, z) => walkable(x, z, !bike || bike.docked)
+    const guided = (x, z) => walkable(x, z, !bike || bike.docked)
+    const project = this.free ? (x, z) => roam(p, x, z, guided, traffic?.driver) : guided
     let [nx, nz] = project(p.x + dt * this.vx, p.z + dt * this.vz)
     // Prevent walking through shoulders and handlebars even when sprinting.
     if (traffic)
@@ -78,6 +81,10 @@ export class Walker {
             ;[nx, nz] = project(a + (dx * radius) / len, b + (dz * radius) / (len * scale))
           }
         }
+    if (this.free && bike?.docked && Math.hypot(nx - site.cycle[0], (nz - site.cycle[1]) * 0.58) < 0.57) {
+      nx = p.x
+      nz = p.z
+    }
     if (bike && !bike.docked && !bike.riding) {
       const sx = Math.sin(bike.yaw),
         sz = Math.cos(bike.yaw)

@@ -4,7 +4,7 @@ import { bladeAngle, stepBlades, swept } from '../src/windshield.js'
 import { lanePose, roadLength } from '../src/transit.js'
 import { mapped } from '../src/geography.js'
 import { blocked, boomLimit } from '../src/flight.js'
-import { walkable } from '../src/walk.js'
+import { openGround } from '../src/roam.js'
 
 export function checkDrive() {
   const traffic = window.crowd
@@ -54,7 +54,7 @@ export function checkDrive() {
       }
     }
   }
-  const car = new Driver(),
+  const car = new Driver(false),
     p = { ...parking },
     player = { keys: new Set(), ax: 0, az: 0 }
   const empty = () => ({ front: Infinity, rear: Infinity })
@@ -90,11 +90,15 @@ export function checkDrive() {
   verify(!car.entry && car.speed > 0 && !car.turn(p, empty), 'join traffic')
   car.halt()
   verify(!car.turn(p, busy), 'occupied opposite lane')
+  const stopped = { x: car.x, z: car.z }
   car.leave(p)
-  const [x, z] = walkable(p.x, p.z)
   verify(
-    !car.active && !blocked(p) && Math.hypot(x - p.x, z - p.z) < 0.02 && car.board(p),
-    'leave and return',
+    !car.active &&
+      openGround(p.x, p.z) &&
+      !car.touches(p.x, p.z) &&
+      Math.hypot(stopped.x - p.x, stopped.z - p.z) < 3 &&
+      car.board(p),
+    'leave by the door and return',
   )
   frames(420, ['KeyW'])
   verify(car.at > roadLength - 5 && !car.speed && car.turn(p, empty), 'turn at Protapova')
@@ -109,7 +113,7 @@ export function checkDrive() {
     d = traffic.driver
   let minGap = Infinity
   try {
-    d.home()
+    d.home(false)
     Object.assign(p, parking)
     d.board(p)
     for (let i = 0; i < 1950; i++) {

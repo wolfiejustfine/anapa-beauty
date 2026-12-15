@@ -8,6 +8,16 @@ import { garden, rail, axis, site, level, clamp } from './site.js'
 const solids = [],
   padding = 0.195
 const grid = new Map()
+const lowObstacles = new Map()
+export function footBarrier(x, y, z) {
+  const list = lowObstacles.get(cell(x) * 4096 + cell(z))
+  return (
+    list?.some(
+      ({ min, max }) =>
+        x >= min.x && x <= max.x && z >= min.z && z <= max.z && max.y > y + 0.54 && min.y < y + 1.24,
+    ) ?? false
+  )
+}
 const roofs = new Map()
 const cell = (n) => Math.floor(n / 10)
 function indexBounds(index, box, object) {
@@ -72,6 +82,7 @@ export function buildClearance(batch) {
   solids.length = 0
   ceiling = 0
   grid.clear()
+  lowObstacles.clear()
   roofs.clear()
   const v = V()
   for (const { geo, items, mat } of batch.parts.values()) {
@@ -80,6 +91,20 @@ export function buildClearance(batch) {
     for (const [matrix] of items) {
       const bound = geo.boundingBox.clone().applyMatrix4(matrix)
       const harbor = mapped && (bound.min.z < -182 || bound.min.x > 1000)
+      // Low rails and benches do not obstruct an eye-level camera, but they
+      // must still stop a pedestrian when leaving the designated footpaths.
+      if (geo.type === 'BoxGeometry' || geo.type === 'CylinderGeometry') {
+        const ground = harbor ? grade(bound.max.x) : level(bound.max.z)
+        if (
+          bound.max.y > ground + 0.54 &&
+          bound.min.y < ground + 1.24 &&
+          bound.max.x - bound.min.x < 9 &&
+          bound.max.z - bound.min.z < 9
+        ) {
+          const box = bound.clone().expandByVector(V(0.18, 0, 0.18))
+          indexBounds(lowObstacles, box, box)
+        }
+      }
       if (
         bound.max.y < (harbor ? grade(bound.max.x) + 1.23 : 1.32) ||
         bound.min.x > (mapped ? 2900 : 185) ||

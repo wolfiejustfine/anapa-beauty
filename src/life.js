@@ -212,7 +212,7 @@ function car(scene, k, side, slot, count, sources, driver) {
 }
 const steel = '#dcdad4'
 export function activity(scene, audio) {
-  const driver = mapped ? new Driver() : null
+  const driver = mapped ? new Driver(new URLSearchParams(location.search).get('steering') !== 'route') : null
   let moves = site.boats.map((a) => yacht(scene, ...a))
   const cars = [],
     birds = [],

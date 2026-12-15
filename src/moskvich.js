@@ -1,3 +1,4 @@
+import { instruments } from './dashboard.js'
 import { windshield } from './windshield.js'
 import { T, s, c, pi, tau, cream, gloss, Batch, texture } from './kit.js'
 import { carLights } from './lights.js'
@@ -230,8 +231,6 @@ function sedan(b, brake, glass, metal) {
 }
 export function moskvich(scene, mirrorTexture) {
   const brake = new T.MeshBasicMaterial({ color: '#891219' })
-  const marks = new T.MeshPhongMaterial({ emissive: 0xffc36e, emissiveIntensity: 0 })
-  const pointer = new T.MeshPhongMaterial({ emissive: 0xff6317, emissiveIntensity: 0 })
   const body = part(scene, 0, 0, 0, (b) => {
     b.ao(0, 0, 3.1, 5.9, 0.065)
     b.ao(0, 0, 2.35, 4.78, 0.066)
@@ -248,28 +247,6 @@ export function moskvich(scene, mirrorTexture) {
     b.box(dash, 0, 0.878, 0.594, 1.493, 0.159, 0.289)
     b.box(saddle, 0, 0.838, 0.433, 1.44, 0.117, 0.045)
     b.box(chrome, 0, 0.898, 0.422, 1.435, 0.012, 0.012)
-    for (const x of [0.157, 0.36, 0.563]) {
-      let r = x === 0.36 ? 0.107 : 0.072
-      disc(b, chrome, x, 0.914, 0.421, r)
-      disc(b, '#172a32', x, 0.914, 0.405, r - 0.009)
-      for (let i = 0; i < 13; i++) {
-        const a = (i / 12) * 4.6 - 2.3
-        b.box(
-          ivory,
-          x + r * 0.78 * s(a),
-          0.914 + r * 0.78 * c(a),
-          0.392,
-          0.004,
-          r * 0.115,
-          0.006,
-          [0, 0, -a],
-          marks,
-        )
-      }
-      if (x !== 0.36) b.rod('#ff7432', [x, 0.914, 0.39], [x - 0.03, 0.942, 0.39], 0.004)
-    }
-    b.box(dash, -0.206, 0.856, 0.404, 0.305, 0.092, 0.032)
-    for (let i = -2; i <= 2; i++) b.box(chrome, -0.206, 0.854 + i * 0.014, 0.382, 0.246, 0.004, 0.009)
   })
   body.name = 'Москвич-412'
   const glass = windshield(body)
@@ -324,27 +301,7 @@ export function moskvich(scene, mirrorTexture) {
   script.position.set(0, 0.794, -2.05)
   script.rotation.y = pi
   body.add(script)
-  const gauge = new T.Mesh(
-    new T.PlaneGeometry(0.19, 0.19),
-    new T.MeshBasicMaterial({
-      transparent: true,
-      map: texture(256, (ctx, n) => {
-        ctx.translate(128, 128)
-        ctx.font = 'bold 23px Arial'
-        ctx.textAlign = 'center'
-        ctx.fillStyle = ivory
-        for (let i = 0; i < 5; i++) {
-          const a = (i / 4) * 4.6 - 2.3
-          ctx.fillText(String(i * 10), s(a) * 79, -c(a) * 79 + 8)
-        }
-        ctx.font = 'bold 19px Arial'
-        ctx.fillText('км/ч', 0, 52)
-      }),
-    }),
-  )
-  gauge.rotation.y = pi
-  gauge.position.set(0.36, 0.914, 0.393)
-  body.add(gauge)
+  const dashboard = instruments(body, part, disc)
   const lights = carLights(body, true)
   const wheels = []
   for (const side of [-1, 1])
@@ -362,15 +319,20 @@ export function moskvich(scene, mirrorTexture) {
       wheels.push({ wheel, end })
     }
   const wheel = part(body, 0.36, 0.874, 0.272, (b) => {
-    b.hoop('#532d1c', 0, 0, 0, 0.183, 0.183, 0.012, 0, 44)
-    for (const a of [-1.56, 1.56, pi]) b.rod(chrome, [0, 0, 0], [0.176 * s(a), 0.176 * c(a), 0], 0.014)
-    disc(b, chrome, 0, 0, 0, 0.052, 0.046)
-    disc(b, dash, 0, 0, -0.026, 0.038)
-    disc(b, paint, 0, 0, -0.041, 0.019)
+    b.hoop('#652f16', 0, 0, 0, 0.183, 0.183, 0.012, 0, 64, gloss)
+    b.hoop('#cd7637', 0, 0, -0.01, 0.185, 0.185, 0.0024, 0, 64, gloss)
+    b.hoop(chrome, 0, 0, -0.006, 0.172, 0.172, 0.002, 0, 64, gloss)
+    for (const a of [-1.47, 1.47, pi]) {
+      b.box(chrome, 0.11 * s(a), 0.11 * c(a), 0, 0.027, 0.143, 0.009, [0, 0, -a], gloss)
+      for (const d of [0.077, 0.103, 0.129, 0.155]) disc(b, dash, d * s(a), d * c(a), -0.005, 0.005, 0.002)
+    }
+    disc(b, chrome, 0, 0, 0, 0.045, 0.038)
+    disc(b, dash, 0, 0, -0.02, 0.037)
+    disc(b, chrome, 0, 0, -0.028, 0.024)
+    disc(b, '#ad2917', 0, 0, -0.035, 0.019)
+    b.box(ivory, 0, 0, -0.047, 0.021, 0.003, 0.003)
+    for (const x of [-0.008, 0, 0.008]) b.box(ivory, x, 0.002, -0.047, 0.002, 0.013, 0.003)
   })
-  const needle = part(body, 0.36, 0.914, 0.387, (b) =>
-    b.box('#ff6722', 0, 0.034, 0, 0.006, 0.075, 0.006, 0, pointer),
-  )
   const driver = part(body, 0.36, -0.065, -0.169, (b) => {
     b.ball('#1178a1', 0, 1.043, 0, 0.21, 0.259, 0.157)
     b.ball('#db915b', 0, 1.31, 0.048, 0.119, 0.155, 0.132)
@@ -384,10 +346,10 @@ export function moskvich(scene, mirrorTexture) {
       b.ball('#202735', j * 0.053, 1.338, 0.171, 0.058, 0.039, 0.018)
     }
   })
-  function draw(car, external) {
+  function draw(car, external, radioOn = false) {
     body.position.set(car.x, -0.012, car.z)
     body.rotation.y = car.yaw
-    pointer.emissiveIntensity = marks.emissiveIntensity = car.active ? air.lamps.value * 0.87 : 0
+    dashboard.update(car, car.active && radioOn)
     mirror.visible = car.active && !external
     housing.position.x = mirror.visible
       ? T.MathUtils.clamp((1.45 - innerWidth / innerHeight) * 0.315, 0, 0.32)
@@ -396,8 +358,8 @@ export function moskvich(scene, mirrorTexture) {
     brake.color.set(car.braking && car.active ? '#ff3e1a' : '#ab1511')
     for (const { wheel, end } of wheels) wheel.rotation.set(car.spin, end === 1 ? car.steer : 0, 0, 'YXZ')
     wheel.rotation.set(0.29, 0, car.steer * 2.5, 'XYZ')
-    needle.rotation.z = -2.3 + Math.abs(car.speed) * 0.38
+
     lights()
   }
-  return { draw, glass }
+  return { draw, glass, radio: dashboard.dialGlass }
 }

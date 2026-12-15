@@ -1,7 +1,8 @@
+import { openGround } from './roam.js'
+import { manualStep, streetAt, nearBody, nearTraffic } from './manual-drive.js'
 import { T, V, s, c, pi } from './kit.js'
 import { clamp, site } from './site.js'
 import { roadLength, laneGaps, lanePose, bendSpeed } from './transit.js'
-import { walkable } from './walk.js'
 import { blocked, boomLimit } from './flight.js'
 
 // The parked car joins the existing southbound lane after the right turn.
@@ -33,12 +34,27 @@ export const parking = {
   fov: 53,
 }
 const moveToward = (a, b, d) => a + clamp(b - a, -d, d)
+const exits = [
+  [1.56, 0],
+  [-1.56, 0],
+  [1.56, -1.15],
+  [-1.56, -1.15],
+  [1.56, 1.15],
+  [-1.56, 1.15],
+  [0, -2.86],
+  [0, 2.86],
+]
 export class Driver {
-  constructor() {
-    this.home()
+  #traffic = []
+  constructor(manual = true) {
+    this.home(manual)
   }
-  home() {
+  watch(body) {
+    this.#traffic.push(body)
+  }
+  home(manual = this.manual) {
     Object.assign(this, {
+      manual,
       active: false,
       side: 1,
       at: 0,
@@ -62,12 +78,15 @@ export class Driver {
     this.steer = 0
   }
   obstacle(side) {
-    if (side !== this.side) return null
+    if (this.manual || side !== this.side) return null
     if (!this.entry) return this.at
     return this.committed ? merge - 7 : null
   }
+  touches(x, z) {
+    return nearBody(x, z, this, this.yaw) || nearTraffic(x, z, this.#traffic)
+  }
   canBoard(p) {
-    return !this.active && Math.hypot(p.x - this.x, p.z - this.z) < (this.entry ? 5.9 : 8.6)
+    return !this.active && Math.hypot(p.x - this.x, p.z - this.z) < (this.entry ? 5.9 : 3.7)
   }
   board(p) {
     if (!this.canBoard(p)) return false
@@ -78,23 +97,23 @@ export class Driver {
     this.place(p)
     return true
   }
-  pavement() {
-    if (this.entry && this.at < 0.5) return { ...parking }
-    let best,
-      dist = 8.5
-    for (const dz of [0, -1, 1, -2, 2, -3, 3]) {
-      const [x, z] = walkable(this.x, this.z + dz)
-      if (x > 77.65 && x < 85.3 && Math.abs(z - 40) < 3) continue
-      if (this.entry && Math.hypot(x - this.x, z - this.z) > 5.85) continue
-      const d = Math.hypot(x - this.x, z - this.z)
-      if (d < 1.6 || d >= dist || blocked({ x, y: site.eye, z })) continue
-      best = { x, z, y: site.eye, yaw: Math.atan2(x - this.x, z - this.z), pitch: -0.18, fov: 66 }
-      dist = d
+  exitSpot() {
+    // Look along the car, not straight at the door. If a wall blocks
+    // the first step, check the opposite direction and the other door.
+    for (const [side, forward] of exits) {
+      const x = this.x + side * c(this.yaw) + forward * s(this.yaw)
+      const z = this.z - side * s(this.yaw) + forward * c(this.yaw)
+      if (!openGround(x, z) || this.touches(x, z)) continue
+      for (const yaw of [this.yaw - pi, this.yaw, this.yaw - pi / 2, this.yaw + pi / 2]) {
+        const a = x - s(yaw) * 0.65,
+          b = z - c(yaw) * 0.65
+        if (openGround(a, b) && !this.touches(a, b)) return { x, z, y: site.eye, yaw, pitch: -0.115, fov: 70 }
+      }
     }
-    return best
+    return null
   }
   leave(p) {
-    const spot = this.pavement()
+    const spot = this.exitSpot()
     this.halt()
     if (!spot) {
       this.home()
@@ -105,7 +124,17 @@ export class Driver {
     }
   }
   turn(p, gaps = laneGaps) {
-    if (!this.active || this.entry || Math.abs(this.speed) > 0.12) return false
+    if (!this.active || Math.abs(this.speed) > 0.12) return false
+    if (this.manual) {
+      this.halt()
+      this.yaw += pi
+      this.entry = false
+      this.look = this.tilt = 0
+      this.reason = ''
+      this.place(p)
+      return true
+    }
+    if (this.entry) return false
     const { front, rear } = gaps(this.at, -this.side)
     if (front < 7 || rear < 10) {
       this.reason = 'Пропустите встречную машину'
@@ -119,10 +148,11 @@ export class Driver {
     return true
   }
   place(p) {
-    Object.assign(
-      this,
-      this.entry ? streetPose(this.at, this.offset) : lanePose(this.at, this.side, this.offset),
-    )
+    if (!this.manual)
+      Object.assign(
+        this,
+        this.entry ? streetPose(this.at, this.offset) : lanePose(this.at, this.side, this.offset),
+      )
     Object.assign(p, {
       x: this.x,
       y: 1.163,
@@ -133,6 +163,7 @@ export class Driver {
     })
   }
   get street() {
+    if (this.manual) return streetAt(this.x, this.z)
     if (this.entry) return 'Крепостная'
     return this.z < -133 ? 'Кирова' : this.z > 46 ? 'Протапова' : 'Лечебная'
   }
@@ -140,15 +171,29 @@ export class Driver {
     // On a direct driving link the first rAF can predate the end of scene creation.
     if (!(dt > 0) || !Number.isFinite(dt)) return
     const key = (k) => Number(player.keys.has(k))
-    const gas = clamp(key('KeyW') - key('KeyS') - player.az, -1, 1)
+    const stick = (v) => Math.sign(v) * Math.max(0, (Math.abs(v) - 0.12) / 0.88)
+    const gas = clamp(
+      (key('KeyW') || key('ArrowUp')) - (key('KeyS') || key('ArrowDown')) - stick(player.az),
+      -1,
+      1,
+    )
     const brake = key('Space') || player.carBrake
-    const turn = clamp(key('KeyD') - key('KeyA') + player.ax, -1, 1)
+    const turn = clamp(
+      (key('KeyD') || key('ArrowRight')) - (key('KeyA') || key('ArrowLeft')) + stick(player.ax),
+      -1,
+      1,
+    )
     if (!looking && gas) {
       this.look *= Math.exp(-dt * 3)
       this.tilt *= Math.exp(-dt * 3)
     }
     if (gas || brake) this.reason = ''
     const steps = Math.max(1, Math.ceil(dt / 0.025))
+    if (this.manual) {
+      for (let i = 0; i < steps; i++) manualStep(this, dt / steps, gas, turn, brake, this.#traffic)
+      this.place(p)
+      return
+    }
     for (let i = 0; i < steps; i++) {
       const h = dt / steps
       let front = Infinity,
