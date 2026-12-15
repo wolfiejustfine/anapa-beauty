@@ -206,8 +206,8 @@ function car(scene, k, side, slot, count, sources, driver) {
   const lamps = carLights(body)
   const route = drive(body, side, slot, count, driver)
   return (t, dt, eye) => {
-    lamps()
     route(t, dt, eye)
+    lamps()
   }
 }
 const steel = '#dcdad4'

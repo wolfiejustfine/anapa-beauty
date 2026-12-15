@@ -151,6 +151,7 @@ if (params.has('debug'))
     ...nav.state,
     presentation: show.state,
     mirror: rear?.state,
+    windshield: nav.windshield?.state,
     climate: {
       ...sky.state,
       lamps: air.lamps.value,
@@ -212,6 +213,7 @@ renderer.setAnimationLoop((t) => {
   nav.frame(t, dt, featured)
   sky.state.height = camera.position.y
   sky.frame(elapsed)
+  nav.windshield?.update(dt, animate.crowd.driver, camera.position)
   if (mapped) {
     const pose = featured ? { ...featured, mode: 'free' } : nav.pose,
       focus = pose.mode === 'flight' ? camera.position : pose,

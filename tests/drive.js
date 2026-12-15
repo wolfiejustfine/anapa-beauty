@@ -1,5 +1,6 @@
 import { Driver, parking, parkedCenter } from '../src/drive.js'
 import { orbitCar } from '../src/car-view.js'
+import { bladeAngle, stepBlades, swept } from '../src/windshield.js'
 import { lanePose, roadLength } from '../src/transit.js'
 import { mapped } from '../src/geography.js'
 import { blocked, boomLimit } from '../src/flight.js'
@@ -11,6 +12,27 @@ export function checkDrive() {
   const errors = []
   const verify = (condition, name) => {
     if (!condition && !errors.includes(name)) errors.push(name)
+  }
+  const idle = bladeAngle(0),
+    tip = bladeAngle(0.5)
+  const blades = { phase: 0, angle: idle }
+  stepBlades(blades, 0.09, 1, false, 0)
+  verify(blades.angle === idle, 'wet parked car')
+  stepBlades(blades, 0.09, 0, true, 9)
+  verify(blades.angle === idle, 'dry windscreen')
+  for (const [rain, driving] of [
+    [0, true],
+    [1, false],
+  ]) {
+    for (let i = 0; i < 6; i++) stepBlades(blades, 0.09, 1, true, 11)
+    verify(blades.high === tip && blades.angle < tip, 'outer sweep reversal')
+    for (let i = 0; i < 25; i++) stepBlades(blades, 0.09, rain, driving, 0)
+    verify(blades.angle === idle && blades.phase === 0, 'automatic parking')
+  }
+  for (const x of [-0.32, 0.32]) {
+    verify(swept(x, 0.32, idle, tip) && swept(x, 0.32, tip, idle), 'clear both sides')
+    verify(!swept(x, 0.32, idle, idle + 0.1), 'outside moving blade')
+    verify(!swept(x, 0.67, idle, tip), 'above blade tips')
   }
   const center = { ...parkedCenter, y: 0.63 }
   for (const aspect of [390 / 844, 16 / 9, 844 / 390]) {

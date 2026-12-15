@@ -1,3 +1,4 @@
+import { roadLights } from './wet-road.js'
 import { T, V, texture, gloss, time, tau } from './kit.js'
 import { site, level, rail, sails, towerExtension } from './site.js'
 import { air } from './climate.js'
@@ -233,7 +234,11 @@ export function carLights(body, playerCar = false) {
   }
   group.add(pool)
   body.add(group)
-  return () => (group.visible = air.lamps.value > 0.003)
+  const reflect = roadLights(body, playerCar)
+  return () => {
+    group.visible = air.lamps.value > 0.003
+    reflect()
+  }
 }
 export function illumination(scene, camera, { lens, rings, slit }) {
   const center = V(0, 14.06 + towerExtension, 0),

@@ -4,7 +4,17 @@
 
 [![Анапа. Красиво · «Москвич-412» у Анапского маяка](preview/anapa-krasivo.jpg)](https://wolfiejustfine.github.io/anapa-beauty/)
 
-**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.0.1](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.0.1/Anapa-Krasivo.html)
+**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.0.2](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.0.2/Anapa-Krasivo.html)
+
+## Вечерний дождь · 1.0.2
+
+Откройте **[поездку в дождь](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&weather=rain&time=20:45)**. Удерживайте **W** или отклоните джойстик вперёд. После поворота с Крепостной на Лечебную на мокром асфальте видны блики фонарей и фар встречных машин.
+
+| [Из салона](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&weather=rain&time=20:45) | [Вид сзади](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3&weather=rain&time=20:45) |
+| --- | --- |
+| [![Щётки и капли на лобовом стекле](preview/ANAPA-102-cabin.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&weather=rain&time=20:45) | [![Вечер на Лечебной](preview/ANAPA-102-street.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3&weather=rain&time=20:45) |
+
+В салоне щётки включаются автоматически. Они смахивают капли только вдоль своей дуги. Темп зависит от силы дождя и скорости машины. Нажмите на часы, выберите **Ясно** и дождитесь последнего взмаха. Если выйти из машины в дождь, щётки остановятся и на стекле снова соберутся капли.
 
 ## «Москвич-412» на Крепостной · 1.0.1
 

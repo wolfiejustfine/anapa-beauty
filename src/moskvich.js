@@ -1,3 +1,4 @@
+import { windshield } from './windshield.js'
 import { T, s, c, pi, tau, cream, gloss, Batch, texture } from './kit.js'
 import { carLights } from './lights.js'
 import { air } from './climate.js'
@@ -215,10 +216,6 @@ function sedan(b, brake, glass, metal) {
     face(b, points, 0xffffff, glass)
     for (let i = 0; i < 4; i++) trim(points[i], points[(i + 1) % 4], 0.015)
   }
-  for (const x of [-0.55, 0.09]) {
-    trim([x, 0.88, 0.79], [x + 0.28, 0.904, 0.76], 0.007, dash)
-    trim([x + 0.065, 0.904, 0.76], [x + 0.494, 0.93, 0.738], 0.009, dash)
-  }
   b.box(chrome, 0, 0.677, 2.039, 0.822, 0.297, 0.083, 0, metal)
   b.box(tyre, 0, 0.675, 2.086, 0.793, 0.269, 0.017)
   for (let i = -4; i <= 4; i++) b.box(chrome, 0, 0.675 + i * 0.029, 2.101, 0.79, 0.011, 0.014, 0, metal)
@@ -275,6 +272,7 @@ export function moskvich(scene, mirrorTexture) {
     for (let i = -2; i <= 2; i++) b.box(chrome, -0.206, 0.854 + i * 0.014, 0.382, 0.246, 0.004, 0.009)
   })
   body.name = 'Москвич-412'
+  const glass = windshield(body)
   const housing = part(body, 0, 0, 0, (b) => {
     b.rod(dash, [0, 1.39, 0.34], [0, 1.337, 0.396], 0.009)
     b.box(dash, 0, 1.31, 0.382, 0.222, 0.079, 0.04)
@@ -386,7 +384,7 @@ export function moskvich(scene, mirrorTexture) {
       b.ball('#202735', j * 0.053, 1.338, 0.171, 0.058, 0.039, 0.018)
     }
   })
-  return (car, external) => {
+  function draw(car, external) {
     body.position.set(car.x, -0.012, car.z)
     body.rotation.y = car.yaw
     pointer.emissiveIntensity = marks.emissiveIntensity = car.active ? air.lamps.value * 0.87 : 0
@@ -401,4 +399,5 @@ export function moskvich(scene, mirrorTexture) {
     needle.rotation.z = -2.3 + Math.abs(car.speed) * 0.38
     lights()
   }
+  return { draw, glass }
 }

@@ -77,7 +77,8 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
     drawBike = cycleModel(scene)
   drawBike(bike)
   const car = traffic.driver,
-    drawCar = mapped ? moskvich(scene, mirrorTexture) : null
+    model = mapped ? moskvich(scene, mirrorTexture) : null,
+    drawCar = model?.draw
   function resetCar() {
     if (!car) return
     car.home()
@@ -1062,6 +1063,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
         selecting,
       }
     },
+    windshield: model?.glass,
     boardCar: useCar,
     inspectCar() {
       clear()

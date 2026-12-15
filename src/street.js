@@ -1,3 +1,4 @@
+import { lamps as kerbLamps } from './wet-road.js'
 import { T, V, s, c, pi, tau, cream, gold, iron, stone, gloss, standard, Batch, texture } from './kit.js'
 import { mapped } from './geography.js'
 import { site, level, axis, rail, garden, rest, rand, pick, clamp } from './site.js'
@@ -245,8 +246,8 @@ export function street(scene, b) {
         x = 75.5 + (z + 24.25) * 0.02685
       b.box(['#dfc4a4', '#e5cbaa', '#ebd2b7'][i % 3], x, -0.035, z, 1.15, 0.064, 0.766, 0.02685)
       b.box('#f5e5c8', x + 0.535, -0.02, z, 0.136, 0.092, 0.767, 0.02685)
-      if (i % 20 === 5) lantern(b, x - 1.11, z, 0, false)
     }
+    for (const { x, z } of kerbLamps) lantern(b, x, z, 0, false)
   }
   if (mapped)
     for (const side of [-1, 1])

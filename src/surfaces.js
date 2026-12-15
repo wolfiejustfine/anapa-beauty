@@ -1,3 +1,4 @@
+import { wetRoad } from './wet-road.js'
 import { T, texture } from './kit.js'
 import { air } from './climate.js'
 
@@ -65,6 +66,7 @@ function streetSurface(map, road) {
         `
       #include <begin_vertex>
       vec3 p=(instanceMatrix*vec4(position,1.)).xyz;
+      ${road ? 'roadPoint=(modelMatrix*vec4(p,1.)).xyz;' : ''}
       vec2 axis=normalize(instanceMatrix[0].xz);
       street=vec3(dot(p.xz,axis),position.z*length(instanceMatrix[2].xz),.5*length(instanceMatrix[2].xz));
       vMapUv=vec2(street.x,street.y)/${road ? '4.4' : '3.8'};
@@ -99,6 +101,7 @@ function streetSurface(map, road) {
       diffuseColor.rgb*=1.-rain*.23;
     `,
       )
+    if (road) wetRoad(shader)
   }
   return mat
 }
