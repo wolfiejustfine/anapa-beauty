@@ -2,7 +2,7 @@ import { T, V, s, c, pi, tau, cream, iron, gold } from './kit.js'
 import { activityLimits, site, rest, rail, level, clamp } from './site.js'
 import { mapped } from './geography.js'
 import { visitors as guests } from './district.js'
-import { model } from './walkers.js'
+import { model, blink } from './walkers.js'
 
 // Solve a two-link chain from the attachment points. Bend direction is projected
 // onto the plane perpendicular to the line from shoulder to grip or hip to foot.
@@ -78,6 +78,7 @@ function visitor(scene, solid, [x, z], offset, index, reading) {
       })
     : null
   return (t) => {
+    blink(w, t)
     const breath = s(1.63 * t + index)
     position(
       w,
@@ -157,6 +158,7 @@ function cycle(scene, solid, initial, i) {
   const path = (z) => rail(z) + 1.03
   let waiting = false
   rider.update = (t, dt, eye, audio, others) => {
+    blink(w, t)
     const z = rider.z
     const gap = eye.z - z
     const yieldWay =
@@ -203,6 +205,7 @@ function museumGuest(scene, solid, [x, z], i) {
   w.group.position.set(x, 0.004, z)
   w.group.rotation.y = i ? -1.98 : -0.67
   return (t) => {
+    blink(w, t)
     const gesture = Math.pow(0.5 + 0.5 * c(0.94 * t + i), 4)
     position(
       w,

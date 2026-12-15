@@ -4,7 +4,19 @@
 
 [![Анапа. Красиво · «Москвич-412» у Анапского маяка](preview/anapa-krasivo.jpg)](https://wolfiejustfine.github.io/anapa-beauty/)
 
-**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.0.8](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.0.8/Anapa-Krasivo.html)
+**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.0.9](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.0.9/Anapa-Krasivo.html)
+
+## Живая Анапа · 1.0.9
+
+[![Фотограф и два парусника у Центрального пирса](preview/ANAPA-109-pier.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=pier)
+
+Начните с [Центрального пирса](https://wolfiejustfine.github.io/anapa-beauty/?view=pier). С обеих сторон проходят полосатые парусники, а ближе к берегу гребцы ведут каяки вдоль пляжа. У перил можно застать фотографа за съёмкой. [Спуститесь на песок](https://wolfiejustfine.github.io/anapa-beauty/?view=shore), чтобы пройти по настилу мимо отдыхающих с книгами. [Посмотреть кадр с пляжа](preview/ANAPA-109-shore.jpg).
+
+| [У маяка](https://wolfiejustfine.github.io/anapa-beauty/?view=promenade) | [На городской улице](https://wolfiejustfine.github.io/anapa-beauty/?view=street) |
+| --- | --- |
+| [![Прогулка по набережной](preview/ANAPA-109-promenade.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=promenade) | [![Микроавтобус с досками для сёрфинга](preview/ANAPA-109-street.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=street) |
+
+У прохожих разный шаг. Они поворачиваются к собеседнику, жестикулируют и переводят взгляд. В потоке машин можно встретить седан, купе, универсал с чемоданами и микроавтобус с досками для сёрфинга. За рулём по-прежнему доступен [«Москвич-412»](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3).
 
 ## Свет и фактура Высокого берега · 1.0.8
 

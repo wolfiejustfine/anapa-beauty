@@ -1,7 +1,7 @@
 import { T, V, s, c, pi, tau, cream, gold, iron, Batch } from './kit.js'
 import { mapped } from './geography.js'
 import { activityLimits, site, level, axis, garden, rail, mix, clamp, rest } from './site.js'
-const profiles = [
+export const profiles = [
   ['#c97e53', '#332024', '#1568c1', '#e22e26', '#fff5dc'],
   ['#df986b', '#592b1c', '#f9f4e3', '#50b9c9', '#3876a2'],
   ['#b26845', '#2c1c18', '#39a6aa', '#ffc332', '#faf3dc'],
@@ -36,11 +36,22 @@ export function model(scene, solid, woman, index, outfit) {
   const [skin, hair, shirt, dress, shorts] = outfit ?? profiles[index % profiles.length],
     k = woman ? dress : shirt,
     scale = (woman ? 0.93 : 1) * (1 + 0.026 * s(index * 2))
+  const sunglasses = index % 4 === 0 || (woman ? index % 4 === 1 : index % 4 === 3)
   const group = new T.Group()
   scene.add(group)
   group.scale.setScalar(scale)
   const skirt = woman
-    ? solid(group, (b) =>
+    ? solid(group, (b) => {
+        if (index % 3 === 1)
+          shell(
+            b,
+            cream,
+            [
+              [0.561, 0.305, 0.286, 0.043],
+              [0.588, 0.298, 0.277, 0.042],
+            ],
+            0.066,
+          )
         shell(
           b,
           k,
@@ -52,8 +63,8 @@ export function model(scene, solid, woman, index, outfit) {
             [1.047, 0.139, 0.111],
           ],
           0.064,
-        ),
-      )
+        )
+      })
     : null
   const neck = new T.Group()
   neck.position.set(0, 1.479, 0)
@@ -76,11 +87,20 @@ export function model(scene, solid, woman, index, outfit) {
       0.0048,
     )
     b.ball(skin, 0, 1.579, 0.137, 0.018, 0.012, 0.014)
-    b.box(iron, 0, 1.635, 0.128, 0.209, 0.013, 0.013)
+    if (!woman && index % 4 === 2) {
+      b.ball(hair, 0, 1.513, 0.057, 0.08, 0.048, 0.067)
+      for (const side of [-1, 1]) {
+        b.rod(hair, [side * 0.096, 1.59, 0.04], [side * 0.053, 1.505, 0.094], 0.013, 0.028)
+        b.ball(hair, side * 0.025, 1.573, 0.133, 0.029, 0.008, 0.007, [0, side * 0.23, -side * 0.093])
+      }
+    }
+    if (sunglasses) b.box(iron, 0, 1.635, 0.128, 0.209, 0.013, 0.013)
     for (const j of [-1, 1]) {
-      b.ball('#282230', 0.056 * j, 1.623, 0.129, 0.048, 0.034, 0.016)
-      b.ball('#808d96', 0.052 * j, 1.635, 0.144, 0.016, 0.005, 0.004)
-      b.rod(iron, [j * 0.101, 1.634, 0.128], [j * 0.112, 1.632, 0], 0.006)
+      if (sunglasses) {
+        b.ball('#282230', 0.056 * j, 1.623, 0.129, 0.048, 0.034, 0.016)
+        b.ball('#808d96', 0.052 * j, 1.635, 0.144, 0.016, 0.005, 0.004)
+        b.rod(iron, [j * 0.101, 1.634, 0.128], [j * 0.112, 1.632, 0], 0.006)
+      }
       b.ball(skin, 0.111 * j, 1.605, 0.005, 0.019, 0.035, 0.022)
       if (woman) {
         b.ball(gold, 0.113 * j, 1.575, 0.01, 0.012)
@@ -99,7 +119,7 @@ export function model(scene, solid, woman, index, outfit) {
     }
     for (const j of [-1, 1]) {
       b.rod(hair, [j * 0.022, 1.666, 0.125], [j * 0.081, 1.663, 0.105], 0.006, 0.004)
-      b.ball('#e8f4fa', 0.042 * j, 1.632, 0.145, 0.007, 0.004, 0.002)
+      if (sunglasses) b.ball('#e8f4fa', 0.042 * j, 1.632, 0.145, 0.007, 0.004, 0.002)
       b.ball(hair, j * 0.105, 1.667, 0.021, 0.022, 0.054, 0.04, [0.32, 0, -0.1 * j])
     }
     if (woman && index % 3 === 2) {
@@ -148,6 +168,18 @@ export function model(scene, solid, woman, index, outfit) {
     }
   })
   head.position.y = -1.479
+  const eyes = sunglasses
+    ? null
+    : solid(neck, (b) => {
+        for (const j of [-1, 1]) {
+          b.ball('#fff4dd', j * 0.045, 0, 0.123, 0.021, 0.011, 0.009)
+          b.ball(index % 3 ? '#593829' : '#28727c', j * 0.044, 0, 0.131, 0.0095, 0.01, 0.004)
+          b.ball('#211c26', j * 0.044, 0, 0.134, 0.0056, 0.0065, 0.002)
+          b.ball(cream, j * 0.044 - 0.003, 0.004, 0.137, 0.0029, 0.0029, 0.001)
+          b.rod(hair, [j * 0.026, 0.008, 0.126], [j * 0.064, 0.011, 0.117], 0.0029)
+        }
+      })
+  if (eyes) eyes.position.y = 0.142
   const body = solid(group, (b) => {
     b.cyl(skin, 0, 1.463, 0, 0.065, 0.152, 0.056)
     if (woman) {
@@ -223,7 +255,7 @@ export function model(scene, solid, woman, index, outfit) {
           const a = j * 2.1243,
             y = 1.01 + ((j * 7) % 29) * 0.013
           for (let l = 0; l < 4; l++)
-            b.ball(
+            b.rock(
               '#ffe6ae',
               (0.196 + 0.014 * c((l * pi) / 2)) * c(a),
               y + 0.011 * s((l * pi) / 2),
@@ -241,7 +273,8 @@ export function model(scene, solid, woman, index, outfit) {
   for (const j of [-1, 1]) {
     const arm = solid(group, (b) => {
       b.ball(woman ? skin : k, 0, 0, 0, 0.067, 0.067, 0.075)
-      b.rod(skin, [0, 0, 0], [j * 0.061, -0.277, -0.046], 0.055, 0.043)
+      b.rod(skin, [0, 0, 0], [j * 0.039, -0.149, -0.026], 0.061, 0.057, 10)
+      b.rod(skin, [j * 0.039, -0.149, -0.026], [j * 0.061, -0.277, -0.046], 0.057, 0.042, 10)
       if (!woman) b.rod(k, [0, 0.02, 0], [j * 0.039, -0.148, -0.032], 0.079, 0.076)
       b.ball(skin, j * 0.061, -0.277, -0.046, 0.044)
       if (!woman) b.cyl(cream, j * 0.039, -0.145, -0.029, 0.076, 0.011, 0.078, 12, [0.19, 0, j * 0.22])
@@ -251,7 +284,8 @@ export function model(scene, solid, woman, index, outfit) {
     hinge.position.set(j * 0.061, -0.277, -0.046)
     forearms.push(hinge)
     const wrist = solid(hinge, (b) => {
-      b.rod(skin, [j * 0.061, -0.277, -0.046], [j * 0.059, -0.515, 0.037], 0.046, 0.027)
+      b.rod(skin, [j * 0.061, -0.277, -0.046], [j * 0.062, -0.35, -0.021], 0.044, 0.047, 10)
+      b.rod(skin, [j * 0.062, -0.35, -0.021], [j * 0.059, -0.515, 0.037], 0.047, 0.027, 10)
       b.ball(skin, j * 0.059, -0.565, 0.056, 0.031, 0.067, 0.041, [-0.33, 0, 0])
       b.ball(skin, j * 0.041, -0.549, 0.089, 0.014, 0.036, 0.015)
       if (j === 1) b.cyl(woman ? gold : iron, j * 0.06, -0.493, 0.03, 0.033, 0.025, 0.033, 10, [-0.3, 0, 0])
@@ -260,7 +294,8 @@ export function model(scene, solid, woman, index, outfit) {
     arm.position.set(j * (woman ? 0.155 : 0.212), 1.395, 0)
     arms.push(arm)
     const thigh = solid(group, (b) => {
-      b.rod(skin, [0, 0, 0], [0, -0.442, 0], 0.088, 0.053)
+      b.rod(skin, [0, 0, 0], [0, -0.196, 0], 0.089, 0.084, 12)
+      b.rod(skin, [0, -0.196, 0], [0, -0.442, 0], 0.084, 0.055, 12)
       if (!woman) {
         b.cyl(shorts, 0, -0.128, 0, 0.095, 0.346, 0.106)
         b.cyl('#d7ba94', 0, -0.29, 0, 0.097, 0.016)
@@ -293,6 +328,7 @@ export function model(scene, solid, woman, index, outfit) {
     arms,
     forearms,
     neck,
+    eyes,
     index,
     skirt,
     baseHem: skirt?.children[0].geometry.attributes.position.array.slice(),
@@ -352,32 +388,41 @@ export function placeLeg(L, hip, foot) {
   L.shoe.position.copy(foot)
   return knee
 }
-function pose(w, ds) {
+export function blink(w, t) {
+  if (w.eyes) {
+    const gap = 3.1 + 0.23 * (w.index % 6)
+    const phase = (t + w.index * 1.322) % gap
+    w.eyes.scale.y = 0.035 + 0.965 * T.MathUtils.smoothstep(Math.abs(phase - 0.1), 0.01, 0.094)
+  }
+}
+export function pose(w, ds, clock = 0) {
   const { group, scale, body, legs, arms } = w
   group.position.set(w.x, w.port ? grade(w.x) : level(w.z), w.z)
   group.rotation.y = w.yaw
-  w.phase += ds / (1.09 * scale)
-  const bob = 0.017 * c(w.phase * tau * 2 + pi)
+  blink(w, clock)
+  const stride = scale * (1.105 + 0.074 * s(w.index * 2.85 + 0.9) - (w.skirt ? 0.052 : 0))
+  w.phase += ds / stride
+  const beat = w.phase * tau
+  const bob = -0.018 * c(beat * 2) + 0.0035 * s(clock * 2.2 + w.index)
   let pelvis = 0.883 + bob
   const feet = []
-  body.rotation.y = 0.101 * s(w.phase * tau)
-  body.rotation.z = 0.023 * s(w.phase * tau + 1)
+  body.rotation.set(0.035 + 0.01 * c(2 * beat), -0.113 * c(beat - 0.11), 0.027 * s(beat - 0.47), 'YXZ')
   const inv = group.quaternion.clone().invert()
   const knees = []
   for (let i = 0; i < 2; i++) {
     const L = legs[i],
       u = (w.phase + 0.5 * i) % 1
     if (!L.anchor) {
-      L.anchor = stance(w, L, (u < 0.5 ? 0.25 - u : -0.25) * 0.97 * scale)
+      L.anchor = stance(w, L, (u < 0.5 ? 0.25 - u : -0.25 + s(pi * (u - 0.5)) * 0.22) * stride)
       L.old = u
     }
     if (L.old > 0.7 && u < 0.3) {
-      L.anchor.copy(L.next || stance(w, L, 0.24 * scale))
+      L.anchor.copy(L.next || stance(w, L, 0.25 * stride))
       L.next = null
       L.yaw = L.targetYaw
     }
     if (u >= 0.5 && !L.next) {
-      L.next = stance(w, L, (1.24 - u) * scale)
+      L.next = stance(w, L, (1.25 - u) * stride)
       L.targetYaw = w.yaw
     }
     L.old = u
@@ -385,7 +430,7 @@ function pose(w, ds) {
       f = swing * swing * (3 - 2 * swing)
     const foot = L.anchor.clone()
     if (L.next) foot.lerp(L.next, f)
-    foot.y += 0.117 * scale * s(pi * swing)
+    foot.y += (0.103 + 0.035 * c(pi * swing)) * scale * s(pi * swing)
     foot.sub(group.position).applyQuaternion(inv).divideScalar(scale)
     // Transfer weight over the supporting foot on slopes and during sidesteps.
     const lateral = foot.x - L.j * 0.098
@@ -393,10 +438,12 @@ function pose(w, ds) {
     pelvis = Math.min(pelvis, Math.max(0.765, foot.y + reach))
     feet.push({ foot, swing, f, u })
   }
-  body.position.y = pelvis - 0.898
-  const weight = -0.016 * s(w.phase * tau)
-  body.position.x = weight
-  w.neck.position.set(weight - 0.028 * s(w.phase * tau + 1), 1.479 + body.position.y, 0)
+  // Rotate about the waist, then attach shoulders and neck in that frame.
+  const weight = -0.024 * s(beat)
+  const hipCenter = V(weight, pelvis, 0)
+  body.position.set(0, -0.898, 0).applyQuaternion(body.quaternion).add(hipCenter)
+  const attach = (point, x, y) => point.set(x, y, 0).applyQuaternion(body.quaternion).add(body.position)
+  attach(w.neck.position, 0, 1.479)
   w.neck.rotation.y =
     0.24 * s(w.z * 0.36 + w.index * 4) + (w.skirt ? 0.13 : -0.13) * (0.5 + 0.5 * c(0.54 * w.z))
   w.neck.rotation.x = 0.021 * c(w.phase * tau * 2) + 0.034 * s(0.21 * w.z)
@@ -404,25 +451,26 @@ function pose(w, ds) {
   for (let i = 0; i < 2; i++) {
     const L = legs[i],
       { foot, swing, f, u } = feet[i]
-    const hip = V(L.j * 0.098, pelvis, 0)
+    const hip = V(weight + L.j * 0.098, pelvis + 0.008 * L.j * s(beat), -L.j * 0.019 * c(beat))
     knees.push(placeLeg(L, hip, foot))
     L.yaw ??= w.yaw
     L.shoe.rotation.set(
-      0.19 * s(swing * tau),
-      L.yaw - w.yaw + f * ((L.targetYaw ?? L.yaw) - L.yaw),
+      0.32 * s(swing * tau) * (1 - 0.43 * swing),
+      L.yaw - w.yaw + f * Math.atan2(s((L.targetYaw ?? L.yaw) - L.yaw), c((L.targetYaw ?? L.yaw) - L.yaw)),
       0,
       'YXZ',
     )
-    arms[i].rotation.x = 0.312 * c(u * tau) - 0.025
-    arms[i].rotation.z = L.j * (0.036 + 0.038 * s(u * tau + 0.4))
-    arms[i].position.x = weight + L.j * (w.skirt ? 0.154 : 0.209)
-    arms[i].position.z = -L.j * 0.019 * s(w.phase * tau)
-    w.forearms[i].rotation.x = -0.044 + 0.122 * c(u * tau - 0.52)
-    arms[i].position.y = 1.395 + body.position.y
+    const swingAngle = u * tau - 0.18
+    attach(arms[i].position, L.j * (w.skirt ? 0.156 : 0.208), 1.395)
+    arms[i].rotation.x = (0.285 + 0.052 * c(w.index * 2)) * c(swingAngle) + 0.046
+    arms[i].rotation.z = L.j * (0.051 + 0.035 * s(swingAngle + 0.5))
+    arms[i].rotation.y = -L.j * 0.104
+    w.forearms[i].rotation.x = -0.14 + 0.135 * c(swingAngle - 0.52)
   }
   if (w.skirt) {
     const attr = w.skirt.children[0].geometry.attributes.position
-    w.skirt.position.y = body.position.y
+    w.skirt.position.set(weight, pelvis - 0.898, 0)
+    w.skirt.rotation.y = 0.048 * c(beat)
     for (let j = 0; j < attr.count; j++) {
       let [x, y, z] = w.baseHem.subarray(j * 3, j * 3 + 3)
       const stretch = clamp((0.97 - y) / 0.42, 0, 1),
@@ -447,7 +495,9 @@ export function travelers(scene, solid) {
     phase: 0,
     dist: i * 28,
   }))
+  let clock = 0
   function update(dt, eye) {
+    clock += dt
     const central = isCentral(eye.x, eye.z),
       sample = central ? along : atDistance
     const here = eye.z < -104 ? nearWalk(eye.x, eye.z, central ? trail : harbor) : null
@@ -477,7 +527,7 @@ export function travelers(scene, solid) {
       w.z = q.z
       w.group.visible = true
       w.yaw = Math.atan2(w.side * (ahead.x - back.x), w.side * (ahead.z - back.z))
-      pose(w, ds < 0.56 ? ds : 0)
+      pose(w, ds < 0.56 ? ds : 0, clock)
     }
   }
   return { update, people }
@@ -570,15 +620,18 @@ export function walkers(scene, solid) {
       }
     for (const w of people) {
       w.yaw = Math.atan(w.slope) + (w.side > 0 ? 0 : pi)
-      pose(w, Math.hypot(w.x - w.oldX, w.z - w.oldZ))
+      pose(w, Math.hypot(w.x - w.oldX, w.z - w.oldZ), clock)
       const turn = Math.max(0, c(clock * 0.37 + w.index * 3.1)) ** 6
       w.neck.rotation.y -= turn * w.side * Math.sign(w.offset) * 0.65
       const near = eye && eye.y < 3 && Math.abs(eye.z - w.z) < 3
       if (near)
         w.neck.rotation.y += clamp((eye.x - w.x) * w.side, -0.5, 0.5) * (1 - Math.abs(eye.z - w.z) / 3)
       const gesture = turn * (w.skirt ? 0.5 + 0.5 * c(clock * 3) : 0.5 - 0.5 * c(clock * 3))
-      w.forearms[0].rotation.x -= 1.46 * gesture
-      w.arms[0].rotation.z -= 0.32 * gesture
+      const hand = w.offset * w.side < 0 ? 1 : 0
+      w.forearms[hand].rotation.x -= (1.17 + 0.24 * s(clock * 4.6)) * gesture
+      w.arms[hand].rotation.x -= 0.38 * gesture
+      w.arms[hand].rotation.z += (hand ? 1 : -1) * 0.233 * gesture
+      w.neck.rotation.x += 0.052 * gesture * s(clock * 5.2)
     }
   }
   return { update, people }

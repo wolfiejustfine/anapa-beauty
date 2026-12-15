@@ -65,7 +65,9 @@ export function drive(body, side, slot, count, driver) {
   const d = mapped ? 1.39 : 1.75
   if (!lanes.has(side)) lanes.set(side, [])
   const lane = lanes.get(side)
-  const origin = (side * length * (slot + 0.23)) / count
+  // Offset the streams so the first two vehicles do not arrive in lockstep.
+  const shift = mapped ? (side === 1 ? 0.698 : 0.45) : side === 1 ? 0.87 : 0.42
+  const origin = (side * length * (slot + shift)) / count
   let last = -1,
     rate = 1
   lane[slot] = wrap(origin)
@@ -108,6 +110,11 @@ export function drive(body, side, slot, count, driver) {
     body.rotation.set(-Math.atan(slope), Math.atan2(dir.x, dir.z), 0, 'YXZ')
   }
 }
+export const wave = (x, z, t) =>
+  (0.126 * s(0.59 * x + 0.23 * z - 1.52 * t) + 0.056 * s(1.13 * x - 0.49 * z - 1.83 * t)) *
+  (0.57 + 0.43 * air.gust.value) *
+  (1 - T.MathUtils.smoothstep(shore(z) - x, 30, 130))
+
 export function motorboat(scene, solid) {
   const cabin = solid(scene, (b) => {
     b.ball('#0d5572', 0, 0.19, 0, 1.22, 0.63, 3.54)
@@ -142,10 +149,6 @@ export function motorboat(scene, solid) {
   scene.add(foam)
   const m = new T.Matrix4(),
     v = V()
-  const wave = (x, z, t) =>
-    (0.126 * s(0.59 * x + 0.23 * z - 1.52 * t) + 0.056 * s(1.13 * x - 0.49 * z - 1.83 * t)) *
-    (0.57 + 0.43 * air.gust.value) *
-    (1 - T.MathUtils.smoothstep(shore(z) - x, 30, 130))
   const sweep = mapped ? 1.5 : 4
   const route = (z) => (mapped ? -72.6 : -30) + sweep * s(0.022 * z)
   return {

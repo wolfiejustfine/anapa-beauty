@@ -1,13 +1,16 @@
-import { drive, motorboat } from './transit.js'
+import { observers } from './pier-visitors.js'
+import { regatta } from './regatta.js'
+import { beachLife } from './beach-life.js'
+import { vehicle } from './traffic-models.js'
+import { drive, motorboat, wave } from './transit.js'
 import { Driver } from './drive.js'
 import { residents } from './residents.js'
 import { air } from './climate.js'
-import { shore, mooring } from './site.js'
+import { site, mooring } from './site.js'
 import { carLights } from './lights.js'
 import { mapped } from './geography.js'
 import { walkers, travelers } from './walkers.js'
-import { T, V, s, c, pi, tau, cream, gold, iron, stone, gloss, standard, Batch, col, surface } from './kit.js'
-import { site, level, axis, road, garden, rand, pick, clamp } from './site.js'
+import { T, V, s, c, pi, cream, gold, iron, Batch } from './kit.js'
 // Group parts of rigid moving objects into one draw per material.
 export function solid(host, fn) {
   const o = new T.Group()
@@ -114,11 +117,7 @@ function yacht(scene, x, z, size) {
     const height = (offset) => {
       const u = X + c(yaw) * offset,
         v = Z - s(yaw) * offset
-      return (
-        (0.126 * s(u * 0.59 + 0.23 * v - t * 1.52) + 0.056 * s(u * 1.13 - v * 0.49 - t * 1.83)) *
-        (0.57 + 0.43 * air.gust.value) *
-        (1 - T.MathUtils.smoothstep(shore(v) - u, 30, 130))
-      )
+      return wave(u, v, t)
     }
     const a = height(-1.83 * size),
       f = height(1.83 * size)
@@ -164,37 +163,8 @@ function gull(scene, i, sources, port = false) {
   }
 }
 function car(scene, k, side, slot, count, sources, driver) {
-  const body = solid(scene, (b) => {
-    b.ao(0, 0, 2.73, 5.6, 0.044)
-    b.box('#302633', 0, 0.474, 1.851, 0.73, 0.208, 0.052)
-    b.box('#f7eedb', 0, 0.488, -1.85, 0.54, 0.128, 0.043)
-    for (let i = 0; i < 4; i++) b.box(steel, 0, 0.444 + i * 0.049, 1.888, 0.65, 0.012, 0.014)
-    for (let j of [-1, 1]) {
-      b.box(k, j * 0.829, 1.062, 0.76, 0.201, 0.103, 0.155)
-      for (let f of [-1, 1]) b.box(steel, j * 0.877, 0.747, f * 0.545, 0.037, 0.053, 0.173)
-      b.box(steel, j * 0.868, 0.49, 0, 0.019, 0.036, 2.1)
-    }
-    if (slot % 3 === 1) {
-      b.box('#e2e8de', 0, 1.483, -0.213, 1.475, 0.105, 2.16)
-      for (let j of [-1, 1]) b.box(iron, j * 0.516, 1.586, -0.21, 0.055, 0.063, 1.93)
-    }
-    if (slot % 3 === 2) b.box(k, 0, 0.848, -1.452, 1.524, 0.134, 0.65)
-    b.box(k, 0, 0.556, 0, 1.735, 0.498, 3.65)
-    b.ball(k, 0, 0.77, 0, 0.907, 0.338, 1.93)
-    b.box('#354459', 0, 1.072, -0.144, 1.453, 0.571, 2.138)
-    b.box(k, 0, 1.39, -0.144, 1.565, 0.114, 2.29)
-    b.ball(k, 0, 1.408, -0.14, 0.774, 0.125, 1.14)
-    for (let j of [-1, 1]) {
-      b.box(cream, 0, 0.357, j * 1.842, 1.635, 0.125, 0.129)
-      for (let a of [-1, 1]) {
-        b.ball(iron, j * 0.834, 0.349, a * 1.187, 0.135, 0.328, 0.333)
-        b.ball(steel, j * 0.954, 0.349, a * 1.187, 0.029, 0.183, 0.183)
-        b.ball(a === 1 ? cream : '#e62223', j * 0.564, 0.634, a * 1.831, 0.169, 0.12, 0.064)
-      }
-      for (let z of [-1.193, -0.22, 0.897]) b.box(k, j * 0.723, 1.116, z, 0.067, 0.52, 0.064)
-    }
-  })
-
+  const kind = side === 0 ? (slot === 19 ? 1 : 3) : [0, 2, 1, 3, 2, 0][(slot + (side < 0 ? 2 : 0)) % 6]
+  const { body, roll } = vehicle(scene, solid, k, kind)
   sources.push(body.position)
   if (side === 0) {
     // Kerbside parking on the cross streets away from the pedestrian promenade.
@@ -207,10 +177,10 @@ function car(scene, k, side, slot, count, sources, driver) {
   const route = drive(body, side, slot, count, driver)
   return (t, dt, eye) => {
     route(t, dt, eye)
+    roll()
     lamps()
   }
 }
-const steel = '#dcdad4'
 export function activity(scene, audio) {
   const driver = mapped ? new Driver(new URLSearchParams(location.search).get('steering') !== 'route') : null
   let moves = site.boats.map((a) => yacht(scene, ...a))
@@ -222,13 +192,18 @@ export function activity(scene, audio) {
   const colors = ['#e84433', '#fbb621', '#37c3ed', '#439f99', '#ec7056', '#fff6db']
   for (const side of [-1, 1])
     for (let i = 0; i < 6; i++)
-      moves.push(car(scene, colors[(i + (side === 1 ? 2 : 0)) % 6], side, i, 6, cars, driver))
+      moves.push(car(scene, colors[(i + (side === 1 ? 0 : 2)) % 6], side, i, 6, cars, driver))
   if (mapped) for (const [i, x] of [19, 32].entries()) moves.push(car(scene, colors[i + 1], 0, x, 0, []))
   const crowd = walkers(scene, solid)
   crowd.driver = driver
   const local = residents(scene, solid)
   const visitors = mapped ? travelers(scene, solid) : null
-  crowd.port = visitors?.people || []
+  const beach = mapped ? beachLife(scene, solid) : null
+  const pier = mapped ? observers(scene, solid) : null
+  crowd.beach = beach
+  crowd.pier = pier
+  crowd.marine = regatta(scene, solid)
+  crowd.port = visitors ? [...visitors.people, ...beach.people, ...pier.people] : []
   crowd.riders = local.riders
   if (mapped) {
     fleet(scene, solid, moves)
@@ -245,6 +220,9 @@ export function activity(scene, audio) {
     crowd.step(t, dt, eye)
     crowd.update(dt, eye)
     visitors?.update(dt, eye)
+    beach?.update(t, dt, eye)
+    pier?.update(t, eye)
+    crowd.marine.update(t, eye)
   }
   advance.crowd = crowd
   return advance

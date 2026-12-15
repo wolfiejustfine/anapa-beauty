@@ -1,3 +1,4 @@
+import { shade, beachSide } from './explore.js'
 import { mapped } from './geography.js'
 import { rail, cliff, site, level } from './site.js'
 import { floor } from './district.js'
@@ -24,6 +25,16 @@ function ground(x, z) {
   return z < 0 && x > 934.9 && x < 2430 && grade(x) === quayY && inside(quay, x, z)
 }
 export function clearFooting(x, z) {
+  // Low furnishings are below the camera collision probes.
+  if (beachSide(x, z))
+    for (const [a, b, yaw, picnic] of shade) {
+      const dx = x - a,
+        dz = z - b
+      if (Math.abs(dx) > 2.4 || Math.abs(dz) > 2.4) continue
+      const u = dx * Math.cos(yaw) - dz * Math.sin(yaw)
+      const v = dx * Math.sin(yaw) + dz * Math.cos(yaw)
+      if (u > -1.68 && u < 0.91 && Math.abs(v) < (picnic ? 1.39 : 1.55)) return false
+    }
   const y = level(z) + floor(x, z)
   return (
     Math.hypot(x, z) > 2.85 &&

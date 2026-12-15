@@ -1,3 +1,4 @@
+import { parasol, picnicSpots } from './beach-gear.js'
 import { T, c, s, pi, cream, gold, iron, texture, surface } from './kit.js'
 import { seeded, mix, pick, rand, clamp } from './site.js'
 import { hotelPool, centralBlocks, river, bridge, pier, aquapark, coast } from './central-data.js'
@@ -301,17 +302,8 @@ function beach(b) {
       b.local(x, quayY, z, yaw, () => {
         const k = pick(['#f89332', '#2096a1', '#3476b3', '#e75835'])
         if (nearest(x, z, beachAccess).dist < 3.68) return
-        shade.push([x, z])
-        b.cyl(cream, 0, 1.13, 0, 0.043, 2.4)
-        b.cyl(k, 0, 2.4, 0, 1.94, 0.701, 0.054, 12)
-        b.cyl(cream, 0, 2.61, 0, 0.932, 0.39, 0.034, 12)
-        b.ball(brass, 0, 2.82, 0, 0.073)
-        if (x > 2000 && x < 2300)
-          for (let i = 0; i < 12; i++) {
-            const a = ((i + 0.5) * pi) / 6
-            b.box(i % 2 ? cream : k, 1.85 * s(a), 1.999, 1.85 * c(a), 1.005, 0.126, 0.032, a)
-          }
-        b.ao(0, 0, 5, 4, 0.026)
+        shade.push([x, z, yaw, false])
+        parasol(b, k)
         for (let q of [-1, 1]) {
           b.box('#fff7e6', -0.55, 0.241, q, 1.85, 0.099, 0.691)
           b.box(k, -0.912, 0.299, q, 1.12, 0.032, 0.64)
@@ -356,6 +348,7 @@ export function centralLand(scene, b) {
     terrace(b)
     bridgeAndPier(b)
     beach(b)
+    picnicSpots(b)
     slides(b)
     detail(b)
     hotelGarden(b)

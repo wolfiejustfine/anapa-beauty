@@ -305,6 +305,7 @@ export function plantPort(b) {
   beach(b)
   hedges(b)
   dock(b)
+  pierVisitors.length = 0
   passengers(b)
 }
 
@@ -342,6 +343,7 @@ function hedges(b) {
   }
 }
 
+export const pierVisitors = []
 export function passengers(b, rows = null, height = quayY) {
   // Keep the centre of the deck open and place onlookers by the rail.
   for (const [x, z, u, v, count] of rows ?? [
@@ -371,6 +373,7 @@ export function passengers(b, rows = null, height = quayY) {
           side = i % 2 ? 1.26 : -1.26
         px = q.u + c(ang) * side
         pz = q.v - s(ang) * side
+        pierVisitors.push({ x: px, z: pz, yaw: ang + Math.sign(side) * (pi / 2 + 0.24 * s(i * 7.8)) })
       }
       b.local(
         px,
@@ -381,6 +384,7 @@ export function passengers(b, rows = null, height = quayY) {
           const skin = pick(['#c8865d', '#e9b181', '#ffcb95']),
             shirt = pick(['#f23829', '#117e8a', '#f7a523', '#376da8', cream])
           b.ao(0, 0, 1.65, 1.69)
+          if (onPier) return
           for (let side of [-1, 1]) {
             b.rod(skin, [side * 0.087, 0.86, 0], [side * 0.115, 0.06, side * 0.174], 0.078, 0.048)
             b.ball(cream, side * 0.115, 0.048, side * 0.174, 0.084, 0.066, 0.136)

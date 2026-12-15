@@ -17,3 +17,35 @@ export function nearest(x, z, path) {
   }
   return { ...best, length, remaining: length - best.at }
 }
+
+// Constant speed along two parallel legs joined by semicircles. Yaw faces local +Z.
+export function stroll(path, at) {
+  const { PI: pi, sin: s, cos: c } = Math
+  const [[x, z], [u, v], from, to, offset, r] = path
+  const angle = Math.atan2(v - z, u - x),
+    L = to - from,
+    turn = r * pi
+  const length = 2 * (L + turn)
+  const t = ((at % length) + length) % length
+  let a, b, d
+  if (t < L) {
+    a = t
+    b = -r
+    d = 0
+  } else if (t < L + turn) {
+    d = (t - L) / r
+    a = L + r * s(d)
+    b = -r * c(d)
+  } else if (t < 2 * L + turn) {
+    d = pi
+    a = 2 * L + turn - t
+    b = r
+  } else {
+    d = pi + (t - 2 * L - turn) / r
+    a = r * s(d)
+    b = -r * c(d)
+  }
+  a += from
+  b += offset
+  return { x: x + a * c(angle) - b * s(angle), z: z + a * s(angle) + b * c(angle), yaw: pi / 2 - angle - d }
+}
