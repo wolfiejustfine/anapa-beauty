@@ -1,7 +1,7 @@
 import { Driver, parking } from '../src/drive.js'
 import { lanePose, roadLength } from '../src/transit.js'
 import { mapped } from '../src/geography.js'
-import { blocked } from '../src/flight.js'
+import { blocked, boomLimit } from '../src/flight.js'
 import { walkable } from '../src/walk.js'
 
 export function checkDrive() {
@@ -25,6 +25,7 @@ export function checkDrive() {
       const eye = car.camera(false),
         chase = car.camera(true)
       verify(!blocked(eye), 'eye')
+      verify(boomLimit({ x: car.x, y: 1.18, z: car.z }, chase) >= 0.999, 'chase line')
       verify(!blocked(chase) && Math.hypot(chase.x - car.x, chase.z - car.z) > 3, 'chase')
       verify(Math.abs(car.offset) <= 0.341 && car.speed <= 11.01 && car.speed >= -3.01, 'limits')
       streets.add(car.street)

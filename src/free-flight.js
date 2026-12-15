@@ -18,6 +18,11 @@ export const viewpoints = [
     'Закат над морем',
     { target: [-98, 5, -12], angle: 0.73, distance: 83, elevation: 0.095, fov: 56 },
   ],
+  [
+    'surf',
+    'У кромки воды',
+    { target: [shore(-12) - 4, site.sea + 5, -12], angle: -0.5, distance: 49, elevation: 0.33, fov: 41 },
+  ],
   ['sea', 'Со стороны моря', { ...tower, angle: -1.67, distance: 76, elevation: 0.213, fov: 34 }],
   ...(mapped
     ? [
@@ -122,7 +127,10 @@ export class FreeFlight {
         a[axis] = b[axis]
         return
       }
-      if (k < 1) a[axis] += amount * Math.max(0, k - 0.01 / Math.abs(amount))
+      if (k < 1) {
+        b[axis] = a[axis] + amount * Math.max(0, k - 0.01 / Math.abs(amount))
+        if (b.y >= flightFloor(b.x, b.z) && !blocked(b)) a[axis] = b[axis]
+      }
       this.limit = 'Препятствие'
     }
     this['v' + axis] = 0

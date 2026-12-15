@@ -40,6 +40,8 @@ export function lightFacade(material) {
        float dx=mod(wallLight.x+3.1,6.2)-3.1;
        float r=dx/(.48+.38*h);
        float wash=exp(-r*r)/(1.+.092*h*h);
+       float runoff=.5+.5*sin(wallLight.x*3.1+sin(wallLight.x*8.6));
+       outgoingLight*=1.-wallLight.z*(.16+.14*runoff)*exp(-h*1.65);
        outgoingLight+=lamps*wallLight.z*diffuseColor.rgb*
          (vec3(.69,.30,.081)*wash+vec3(.085,.044,.024)*exp(-h*.17));
        #include <opaque_fragment>`,
@@ -69,6 +71,9 @@ windows.onBeforeCompile = (shader) => {
  float on=smoothstep(.03,.38,lamps-.47*room)*step(.31,room);
  float folds=.5+.5*cos(pane.x*76.+room*4.);
  float curtain=smoothstep(.1,.42,abs(pane.x-.5))*(.32+.34*folds);
+ float sky=smoothstep(.22,.96,pane.y+.15*pane.x+.18*(room-.5));
+ float streak=1.-smoothstep(.0,.11,abs(pane.y-.33*pane.x-.43-.24*room));
+ totalEmissiveRadiance+=(1.-lamps)*vec3(.088,.169,.246)*(.14+.8*sky+.22*streak)*(.55+.45*room);
  float interior=(.54+.53*pane.y)*(1.-curtain);
  totalEmissiveRadiance+=on*mix(vec3(1.,.36,.083),vec3(1.,.8,.47),room*room)*(.36+.83*room)*interior;
  `,

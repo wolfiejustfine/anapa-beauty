@@ -71,7 +71,9 @@ cafeRoom('')
 if (mapped) buildLand(scene, b)
 buildClearance(b)
 b.finish()
-const updateFoliage = foliageDetail(scene)
+const updateVisibility = foliageDetail(scene, sun)
+// Archive and overhead views render with their own cameras.
+scene.onBeforeRender = (_, __, view) => updateVisibility(view, q)
 const audio = sound()
 const animate = activity(scene, audio)
 const light = illumination(scene, camera, optics),
@@ -199,7 +201,6 @@ renderer.setAnimationLoop((t) => {
   last = t
   time.value += dt
   nav.frame(t, dt)
-  updateFoliage(camera, q)
   sky.state.height = camera.position.y
   sky.frame(elapsed)
   if (mapped) {

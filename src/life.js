@@ -2,7 +2,7 @@ import { drive, motorboat } from './transit.js'
 import { Driver } from './drive.js'
 import { residents } from './residents.js'
 import { air } from './climate.js'
-import { shore } from './site.js'
+import { shore, mooring } from './site.js'
 import { carLights } from './lights.js'
 import { mapped } from './geography.js'
 import { walkers, travelers } from './walkers.js'
@@ -14,37 +14,55 @@ export function solid(host, fn) {
   host.add(o)
   const b = new Batch(o)
   fn(b)
-  const pos = [],
-    nor = [],
-    colors = [],
-    idx = []
+  // Allocate the final vertex streams once. Transform shared source geometry
+  // directly instead of cloning every shoe, wheel, limb and item of clothing.
+  let count = 0,
+    total = 0
+  for (const { geo, items, mat } of b.parts.values()) {
+    if (mat.transparent) continue
+    count += geo.attributes.position.count * items.length
+    total += (geo.index || geo.attributes.position).count * items.length
+  }
+  const pos = new Float32Array(count * 3),
+    nor = new Float32Array(count * 3),
+    colors = new Float32Array(count * 3)
+  const indices = count < 65535 ? new Uint16Array(total) : new Uint32Array(total)
+  const normalMatrix = new T.Matrix3(),
+    v = V()
+  let offset = 0,
+    index = 0
   for (const { geo, items, mat } of b.parts.values()) {
     if (mat.transparent) {
-      for (let [m] of items) {
-        let sh = new T.Mesh(geo, mat)
+      for (const [m] of items) {
+        const sh = new T.Mesh(geo, mat)
         sh.applyMatrix4(m)
         o.add(sh)
       }
       continue
     }
+    const { position, normal } = geo.attributes
     for (const [m, color] of items) {
-      const g = geo.clone().applyMatrix4(m),
-        offset = pos.length / 3
-      pos.push(...g.attributes.position.array)
-      nor.push(...g.attributes.normal.array)
-      for (let i = 0; i < g.attributes.position.count; i++) colors.push(color.r, color.g, color.b)
-      if (g.index) for (let i of g.index.array) idx.push(i + offset)
-      else for (let i = 0; i < g.attributes.position.count; i++) idx.push(i + offset)
+      normalMatrix.getNormalMatrix(m)
+      for (let i = 0; i < position.count; i++) {
+        const j = (offset + i) * 3
+        v.fromBufferAttribute(position, i).applyMatrix4(m).toArray(pos, j)
+        v.fromBufferAttribute(normal, i).applyNormalMatrix(normalMatrix).toArray(nor, j)
+        color.toArray(colors, j)
+      }
+      if (geo.index) {
+        const list = geo.index.array
+        for (let i = 0; i < list.length; i++) indices[index++] = offset + list[i]
+      } else {
+        for (let i = 0; i < position.count; i++) indices[index++] = offset + i
+      }
+      offset += position.count
     }
   }
-  let geometry = new T.BufferGeometry()
-  for (const [k, v] of [
-    ['position', pos],
-    ['normal', nor],
-    ['color', colors],
-  ])
-    geometry.setAttribute(k, new T.Float32BufferAttribute(v, 3))
-  geometry.setIndex(idx)
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.BufferAttribute(pos, 3))
+  geometry.setAttribute('normal', new T.BufferAttribute(nor, 3))
+  geometry.setAttribute('color', new T.BufferAttribute(colors, 3))
+  geometry.setIndex(new T.BufferAttribute(indices, 1))
   let mesh = new T.Mesh(geometry, moving)
   mesh.castShadow = mesh.receiveShadow = true
   o.add(mesh)
@@ -89,8 +107,8 @@ function yacht(scene, x, z, size) {
   })
   o.scale.setScalar(size)
   return (t) => {
-    const X = x + 1.9 * s(0.091 * t),
-      Z = z + 1.1 * s(0.061 * t),
+    const X = x + mooring.x * s(0.091 * t),
+      Z = z + mooring.z * s(0.061 * t),
       yaw = -0.47 + 0.12 * s(0.07 * t)
     // The hull averages the two long waves of the offshore water mesh.
     const height = (offset) => {

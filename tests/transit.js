@@ -1,4 +1,4 @@
-import { site, rail, shore, level, activityLimits } from '../src/site.js'
+import { site, rail, shore, level, activityLimits, mooring } from '../src/site.js'
 import { V } from '../src/kit.js'
 export function checkTransit() {
   const crowd = window.crowd,
@@ -36,7 +36,12 @@ export function checkTransit() {
     for (let i = 0; i < cars.length; i++)
       for (let j = 0; j < i; j++) carGap = Math.min(carGap, cars[i].distanceTo(cars[j]))
     seaGap = Math.min(seaGap, shore(vessel.z) - vessel.x)
-    for (const [x, z] of site.boats) sailGap = Math.min(sailGap, Math.hypot(x - vessel.x, z - vessel.z))
+    // Minimum over the entire swing of the mooring, even on a later pass.
+    for (const [x, z] of site.boats) {
+      const dx = Math.max(0, Math.abs(x - vessel.x) - mooring.x)
+      const dz = Math.max(0, Math.abs(z - vessel.z) - mooring.z)
+      sailGap = Math.min(sailGap, Math.hypot(dx, dz))
+    }
     for (const p of [...cars, vessel, ...birds])
       if (!Number.isFinite(p.lengthSq())) throw Error('Nonfinite pose')
   }

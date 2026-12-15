@@ -96,7 +96,8 @@ export function strata(scene, b, tide) {
     add(cliff(z) + 0.39, level(z) - 0.056, u)
     for (let j = 0; j < bands; j++) {
       let t = tones[j],
-        shade = 0.925 + 0.085 * c(z * 0.56 + j * 0.5) + 0.058 * s(z * 4.44)
+        fault = Math.pow(Math.max(0, c(z * 1.26 + j * 0.097 + 0.69 * s(z * 1.08))), 10),
+        shade = 0.955 - 0.21 * fault + 0.085 * c(z * 0.56 + j * 0.5) + 0.058 * s(z * 4.44)
       const y = (f) => level(z) - 0.093 + site.sea * f + tilt * Math.sin(Math.PI * f)
       for (const [a, ox, light] of [
         [0, 0.071, 0.41],
@@ -107,6 +108,7 @@ export function strata(scene, b, tide) {
         let f = mix(heights[j], heights[j + 1], a) / heights[bands]
         add(
           cross(z, f) +
+            0.36 * fault * s(pi * f) +
             ox * (1.17 + 0.54 * c(j * 1.44 + z * 0.59)) +
             0.041 * s(5 * z + j) +
             0.096 * s(j * 3.71 + z * 0.47),

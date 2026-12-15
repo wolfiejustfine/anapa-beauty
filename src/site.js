@@ -33,7 +33,7 @@ export const site = {
   ],
   boats: [
     [-78, -79, 1.32],
-    [-4.1, -48, 0.78],
+    [-9, -48, 0.78],
   ],
 }
 if (mapped) {
@@ -57,9 +57,10 @@ if (mapped) {
   ]
   site.boats = [
     [-103, -96, 1.36],
-    [-59.2, -48, 1.2],
+    [-63.2, -48, 1.2],
   ]
 }
+export const mooring = { x: 1.9, z: 1.1 }
 export const towerExtension = mapped ? 21 - 14.06 : 0
 export const spireHeight = 14.06 + towerExtension + 3.35 * (mapped ? 1.15 : 1)
 export const clamp = (a, b, c) => Math.min(c, Math.max(a, b)),

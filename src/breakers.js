@@ -1,4 +1,4 @@
-import { T, s, c } from './kit.js'
+import { T, s, c, time } from './kit.js'
 import { site, shore } from './site.js'
 
 // Shore-relative metres keep even a winding coast within a narrow texture.
@@ -58,6 +58,7 @@ export function wetLimestone(map) {
     specular: 0x35231b,
   })
   stone.onBeforeCompile = (shader) => {
+    shader.uniforms.seconds = time
     shader.uniforms.seaLevel = { value: site.sea }
     shader.vertexShader =
       'varying vec3 rock;\n' +
@@ -68,11 +69,15 @@ export function wetLimestone(map) {
       vMapUv = (rock.xz + rock.y * vec2(.37,1.8)) * .85;`,
       )
     shader.fragmentShader =
-      'varying vec3 rock;uniform float seaLevel;\n' +
+      'varying vec3 rock;uniform float seaLevel,seconds;\n' +
       shader.fragmentShader.replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-      float top = smoothstep(.04,.64,rock.y-seaLevel+.065*sin(dot(rock.xz,vec2(8.,4.))));
+      float tide=.077*sin(1.94*seconds+rock.z*.85)+.039*sin(rock.x*3.+rock.z*1.7);
+      float height=rock.y-seaLevel+.065*sin(dot(rock.xz,vec2(8.,4.)))-tide;
+      float top=smoothstep(.055,.65,height);
+      float moss=1.-smoothstep(.02,.19,abs(height-.13));
+      diffuseColor.rgb*=mix(vec3(1.),vec3(.57,.79,.51),.83*moss);
       diffuseColor.rgb *= mix(vec3(.38,.47,.59),vec3(1.34,1.27,1.23),top);`,
       )
   }

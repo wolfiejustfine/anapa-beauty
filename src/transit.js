@@ -134,7 +134,8 @@ export function motorboat(scene, solid) {
     (0.126 * s(0.59 * x + 0.23 * z - 1.52 * t) + 0.056 * s(1.13 * x - 0.49 * z - 1.83 * t)) *
     (0.57 + 0.43 * air.gust.value) *
     (1 - T.MathUtils.smoothstep(shore(z) - x, 30, 130))
-  const route = (z) => (mapped ? -65.6 + 1.5 * s(0.022 * z) : -30 + 4 * s(0.022 * z))
+  const sweep = mapped ? 1.5 : 4
+  const route = (z) => (mapped ? -72.6 : -30) + sweep * s(0.022 * z)
   return {
     position: cabin.position,
     update(t) {
@@ -143,7 +144,7 @@ export function motorboat(scene, solid) {
       cabin.position.set(x, site.sea + 0.03 + wave(x, z, t) * 0.68, z)
       cabin.rotation.set(
         -0.039 + 0.018 * s(2.42 * t),
-        Math.atan(0.088 * c(0.022 * z)),
+        Math.atan(0.022 * sweep * c(0.022 * z)),
         0.032 * s(1.83 * t),
         'YXZ',
       )

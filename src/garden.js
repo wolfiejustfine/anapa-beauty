@@ -1,3 +1,4 @@
+import { staticVisibility } from './visibility.js'
 import { T, V, s, c, pi, tau, cream, gold, iron, stone, gloss, standard, Batch, col, time } from './kit.js'
 import { seeded, site, level, axis, road, rail, cliff, garden, rand, pick, clamp } from './site.js'
 import { mapped, occupied } from './geography.js'
@@ -11,8 +12,25 @@ const nearPath = (x, z) =>
     (z > 6 && z < 52 && Math.min(nearest(x, z, alley).dist, nearest(x, z, sidewalk).dist) < 8))
 const bark = '#8b5636',
   herbs = ['#427129', '#66932c', '#789425', '#3c6519', '#99b32a']
+// A mipmapped pair of skew projections hides seams at the top and sides of each crown.
+let grainSeed = 5729
+const grain = new T.DataTexture(
+  Uint8Array.from({ length: 128 * 128 }, () => {
+    grainSeed = (Math.imul(grainSeed, 1664525) + 1013904223) >>> 0
+    return grainSeed >>> 24
+  }),
+  128,
+  128,
+  T.RedFormat,
+)
+grain.generateMipmaps = true
+grain.minFilter = T.LinearMipmapLinearFilter
+grain.magFilter = T.LinearFilter
+grain.wrapS = grain.wrapT = T.RepeatWrapping
+grain.needsUpdate = true
 const leaves = new T.MeshLambertMaterial({ vertexColors: true })
 leaves.onBeforeCompile = (shader) => {
+  shader.uniforms.freckles = { value: grain }
   shader.uniforms.seconds = time
   shader.uniforms.gust = air.gust
   shader.uniforms.solar = air.solar
@@ -28,14 +46,17 @@ leaves.onBeforeCompile = (shader) => {
  transformed.x+=(.028*gust)*position.y*sin(seconds*1.35+instanceMatrix[3].x*1.7+instanceMatrix[3].z); `,
     )
   shader.fragmentShader =
-    'varying vec3 vLeaf;uniform vec3 solar;uniform float night,cover;\n' +
+    'varying vec3 vLeaf;uniform sampler2D freckles;uniform vec3 solar;uniform float night,cover;\n' +
     shader.fragmentShader
       .replace(
         '#include <color_fragment>',
         `
  #include <color_fragment>
- float dapple=sin(vLeaf.x*44.+vLeaf.y*20.)*cos(vLeaf.z*53.);
- diffuseColor.rgb*=1.+.18*dapple;`,
+ vec3 leaf=vLeaf*.27;
+ float mottling=texture2D(freckles,leaf.xy+leaf.z*vec2(.54,-.53)).r;
+ float detail=texture2D(freckles,leaf.yz*2.7+leaf.x*vec2(-1.3,1.42)+mottling*.009).r;
+ float dapple=mottling+detail-1.;
+ diffuseColor.rgb*=vec3(.98+.14*vLeaf.y,1.+.09*vLeaf.y,.97)*(1.+.54*dapple);`,
       )
       .replace(
         '#include <opaque_fragment>',
@@ -68,61 +89,19 @@ const tuft = foliageGeo(1),
   leaf = foliageGeo(0),
   bush = foliageGeo(3)
 
-// Sprays are an extra layer over solid crowns. Keep the underlying silhouettes
-// at all distances, and skip individual needles below a few screen pixels.
-export function foliageDetail(scene) {
-  const layers = scene.children
-    .filter((o) => o.isInstancedMesh && (o.geometry === sprig || o.geometry === needles))
-    .map((mesh) => {
-      const m = mesh.instanceMatrix,
-        tint = mesh.instanceColor
-      m.setUsage(T.DynamicDrawUsage)
-      tint.setUsage(T.DynamicDrawUsage)
-      const source = m.array.slice(),
-        colors = tint.array.slice()
-      const sizes = new Float32Array(mesh.count)
-      for (let i = 0; i < sizes.length; i++) {
-        const k = i * 16
-        sizes[i] = Math.hypot(source[k], source[k + 1], source[k + 2])
-      }
-      return { mesh, source, colors, sizes }
-    })
-  const prev = V()
-  let lastScale = -1
-  return (camera, quality) => {
-    const scale = camera.projectionMatrix.elements[5] * (quality === 0 ? 34 : quality === 1 ? 61 : 94)
-    if (Math.abs(scale - lastScale) < lastScale * 0.06 && prev.distanceToSquared(camera.position) < 16) return
-    prev.copy(camera.position)
-    lastScale = scale
-    for (const { mesh, source, colors, sizes } of layers) {
-      const m = mesh.instanceMatrix,
-        tint = mesh.instanceColor
-      let n = 0
-      for (let i = 0; i < sizes.length; i++) {
-        const k = i * 16
-        const dx = source[k + 12] - prev.x,
-          dy = source[k + 13] - prev.y,
-          dz = source[k + 14] - prev.z
-        const range = 12 + scale * sizes[i]
-        if (dx * dx + dy * dy + dz * dz > range * range) continue
-        for (let j = 0; j < 16; j++) m.array[n * 16 + j] = source[k + j]
-        for (let j = 0; j < 3; j++) tint.array[n * 3 + j] = colors[i * 3 + j]
-        n++
-      }
-      mesh.count = n
-      for (const attr of [m, tint]) {
-        attr.clearUpdateRanges()
-        if (n) attr.addUpdateRange(0, n * attr.itemSize)
-        attr.needsUpdate = true
-      }
-    }
-  }
+export function foliageDetail(scene, sun) {
+  return staticVisibility(
+    scene,
+    (g) => g === sprig || g === needles,
+    sun,
+    (g) => (g === tuft ? leaf : g === bush ? tuft : null),
+  )
 }
 export const crown = (b, x, y, z, w, h, d, color, geo = tuft) => {
   const yaw = rand(0, tau)
   if ((w > 1.15 || geo === leaf) && Math.abs(z) < 84 && x < 77) {
     b.add(sprig, color, x, y, z, w, h, d, yaw, velvet)
-    if (w > 1.67 && x < 45) {
+    if (w > 1.43 && x < 90) {
       for (let j = 0; j < 7; j++) {
         const a = yaw + j * 2.4,
           r = j > 4 ? 0.52 : 0.83

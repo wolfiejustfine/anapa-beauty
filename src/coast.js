@@ -2,6 +2,7 @@ import { atmosphere, cloudVolume } from './atmosphere.js'
 import { meadow } from './botany.js'
 import { air } from './climate.js'
 import { wetStone } from './lights.js'
+import { asphalt, walkway } from './surfaces.js'
 import { strata } from './strata.js'
 import { tidalZone } from './breakers.js'
 import { T, V, s, c, pi, tau, texture, surface, strip, col, time } from './kit.js'
@@ -53,7 +54,7 @@ function swell(scene, water) {
       1250, 440, 240, 135, 90, 68, 54, 46, 40, 35, 30, 26, 23, 20, 18, 16, 14, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2,
       1, 0, -1, -2, -3, -5, -9, -18, -32, -48,
     ]
-  if (mapped)
+  if (mapped) {
     rows.push(
       -52,
       -60,
@@ -75,14 +76,22 @@ function swell(scene, water) {
       -3300,
       -4500,
     )
-  const n = rows.length
-  for (let z = mapped ? -2030 : -1200; z <= 1200; z += Math.abs(z) < (mapped ? 382 : 200) ? 0.62 : 4) {
-    const edge = shore(z)
+  } else {
+    // The artistic shoreline bends away in the distance. Cover the full sky dome
+    // from every flight pose, even past the ends of the modelled cliff.
+    rows.push(-84, -320, -1500)
+  }
+  const n = rows.length,
+    end = mapped ? 1200 : 1400
+  for (let z = mapped ? -2030 : -1400; z <= end; z += Math.abs(z) < (mapped ? 382 : 200) ? 0.62 : 4) {
+    const edge = shore(z),
+      fade = mapped ? 0 : T.MathUtils.smoothstep(Math.abs(z), 460, 485)
     for (let i = 0; i < n; i++) {
       const k = pos.length / 3,
         depth = rows[i]
-      pos.push(edge - depth, site.sea, z)
-      uv.push(mapped && depth < -32 ? 28 : depth, z)
+      pos.push(!mapped && i === 0 ? Math.min(-1350, edge - depth) : edge - depth, site.sea, z)
+      const local = depth < (mapped ? -32 : -48) ? 28 : depth
+      uv.push(local + fade * (Math.max(local, 90) - local), z)
       if (i && k >= n) idx.push(k - n - 1, k - 1, k - n, k - n, k - 1, k)
     }
   }
@@ -188,7 +197,13 @@ function oceans(scene, tide) {
  float lip=abs(wash-.46-.23*sin(1.94*clock+p.y*.85+3.*u));
  float rim=1.-smoothstep(.018,.147,lip);
  float swirl=(1.-smoothstep(.015,.39,abs(wash-.08)))*(.74+.63*cells);
- surf+=activeBank*(swirl+rim*(.31+.84*cells)*smoothstep(.27,.57,irregular));
+ float backwash=wash-.73-.22*sin(1.94*clock+p.y*.85+3.*u-1.42);
+ float veil=(1.-smoothstep(.04,.48,abs(backwash)))*smoothstep(.4,.67,irregular);
+ float lace=1.-smoothstep(.009,.058,abs(lacing-.44+.11*(u-.5)));
+ float spindrift=smoothstep(.57,.84,v)*smoothstep(.31,.83,breaker)*shallow;
+ surf+=activeBank*(swirl+rim*(.31+.84*cells)*smoothstep(.27,.57,irregular)+veil*(.12+.67*lace));
+ surf+=spindrift*(.31+.33*gust)+lace*shallow*(.16+.2*gust)*smoothstep(.35,.68,chop);
+ hue+=vec3(-.018,.081,.034)*shallow*(1.-night)*(1.-.7*overcast);
  hue*=1.-activeBank*.38*(1.-smoothstep(-.25,.84,bank));
  hue+=vec3(.08,.14,.12)*shallow*cells*(1.-night);
  hue+=vec3(.12,.17,.22)*swell*(.18+.31*(u-.5))*(1.-night);
@@ -199,6 +214,7 @@ function oceans(scene, tide) {
  vec2 viewXZ=dir.xz/max(length(dir.xz),.0001);
  vec2 lightXZ=normalize(mix(solar.xz,lunar.xz,smoothstep(.35,.8,night))+vec2(.0001));
  vec2 across=vec2(dot(p,vec2(lightXZ.y,-lightXZ.x)),dot(p,lightXZ));
+ across+=vec2(.34*swell+.82*(u-.5),.17*swell+.53*(v-.5)+.19*sin(p.y*2.+t));
  float px=length(fwidth(p));
  float facet=texture2D(field,(across*vec2(.61,2.4)+vec2(-.37*t,1.3*t)+chop*2.7)/256.,-.86).r;
  float wave=texture2D(field,(across*vec2(.174,.54)+vec2(.19*t,.37*t)+chop*1.4)/256.,-1.).r;
@@ -217,7 +233,7 @@ function oceans(scene, tide) {
  float gold=pathLight(dot(viewXZ,normalize(solar.xz)),spread,facets,flecks,broad,edgeLight);
  float silver=pathLight(dot(viewXZ,normalize(lunar.xz)),spread*.88,facets,flecks,broad,edgeLight);
  hue+=wet*(sunTint*sunVisible*gold+vec3(.61,.79,1.)*night*.76*silver)*smoothstep(.5,8.,dep);
- hue+=vec3(.8,.87,1.)*wet*sunVisible*(.235*facets+.095*flecks);
+ hue+=vec3(.8,.87,1.)*wet*sunVisible*(.164*facets+.082*flecks)*(.5+v);
  hue=mix(hue,tone(mist),1.-exp(-dist*dist*pow(density*max(haze,overcast),2.)));
  hue=max(hue,vec3(.012,.029,.064));
  gl_FragColor=vec4(pow(hue,vec3(2.2)),1.);
@@ -274,10 +290,21 @@ export function paving() {
         g.stroke()
       }
     }
+    // Four samples per fleck preserve the seed for the rest of the promenade.
+    const image = g.getImageData(0, 0, n, n),
+      pixels = image.data
     for (let i = 0; i < 200000; i++) {
-      g.fillStyle = i % 2 ? '#ffffff23' : '#4c18221b'
-      g.fillRect(rand(-768, 768), rand(-768, 768), rand(1, 4), rand(1, 3))
+      const x = Math.floor(rand(0, n)),
+        y = Math.floor(rand(0, n)),
+        w = Math.floor(rand(1, 4)),
+        h = Math.floor(rand(1, 3))
+      for (let j = y; j < Math.min(n, y + h); j++)
+        for (let k = x; k < Math.min(n, x + w); k++) {
+          const a = 4 * (n * j + k)
+          for (let l = 0; l < 3; l++) pixels[a + l] += i % 2 ? 13 : -16
+        }
     }
+    g.putImageData(image, 0, 0)
   })
   return new T.MeshPhongMaterial({
     map: tile,
@@ -290,7 +317,7 @@ export function paving() {
 export function coast(scene, b) {
   const tide = tidalZone()
   oceans(scene, tide)
-  if (mapped) sideStreets(b)
+  if (mapped) sideStreets(b, asphalt, walkway)
   strip(scene, (z) => [cliff(z) - 0.094, 520, level(z) - 0.064], meadow(), mapped ? -200 : -470, 470, 0.25)
   strip(
     scene,

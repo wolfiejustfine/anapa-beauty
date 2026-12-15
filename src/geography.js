@@ -81,7 +81,7 @@ export function occupied(x, z) {
     return (x - a - t * u) ** 2 + (z - b - t * v) ** 2 < (w + 1.15) ** 2
   })
 }
-export function sideStreets(b) {
+export function sideStreets(b, asphalt, walkway) {
   for (const { p, width, id } of roads) {
     const main = width > 4
     for (let j = 1; j < p.length; j++) {
@@ -89,7 +89,8 @@ export function sideStreets(b) {
         [a, d] = p[j],
         len = Math.hypot(a - x, d - z),
         angle = Math.atan2(z - d, a - x)
-      if (main) b.box('#dec1a1', (x + a) / 2, -0.057, (z + d) / 2, len + 0.04, 0.033, width + 2.4, angle)
+      if (main)
+        b.box('#dec1a1', (x + a) / 2, -0.057, (z + d) / 2, len + 0.04, 0.033, width + 2.4, angle, walkway)
       b.box(
         main ? '#716876' : width > 2 ? '#c5ad93' : '#e5cdaa',
         (x + a) / 2,
@@ -99,6 +100,7 @@ export function sideStreets(b) {
         0.052,
         width,
         angle,
+        main ? asphalt : walkway,
       )
     }
   }

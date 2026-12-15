@@ -237,7 +237,8 @@ export class Driver {
     }
     for (const d of [5, 4, 3.2]) {
       b.set(this.x - d * s(yaw), 1.85, this.z - d * c(yaw))
-      if (!blocked(b)) return { x: b.x, z: b.z, y: b.y, yaw: yaw - pi, pitch: -0.16, fov: 66 }
+      if (boomLimit(a, b) >= 0.999 && !blocked(b))
+        return { x: b.x, z: b.z, y: b.y, yaw: yaw - pi, pitch: -Math.atan2(b.y - 0.98, d + 2.5), fov: 66 }
     }
     return this.camera(false)
   }

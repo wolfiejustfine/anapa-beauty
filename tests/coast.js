@@ -1,14 +1,23 @@
 import { T } from '../src/kit.js'
-import { shore } from '../src/site.js'
+import { shore, site, mooring } from '../src/site.js'
 import { tidalZone, outcrop } from '../src/breakers.js'
 import { foliageDetail } from '../src/garden.js'
 import { sprig } from '../src/botany.js'
+import { staticVisibility } from '../src/visibility.js'
 
 // Small, isolated fixtures. Do not advance time or edit the live scene.
 export function checkCoast() {
   const failures = []
   const verify = (ok, name) => {
     if (!ok) failures.push(name)
+  }
+  // Offshore boulders reach 6.4 + 2.16 metres. Include the whole hull and both
+  // axes of drift, regardless of the relative phase of the two oscillations.
+  for (const [x, z, size] of site.boats) {
+    const radius = 2.38 * size
+    for (let dz = -mooring.z - radius; dz <= mooring.z + radius; dz += 0.05) {
+      verify(shore(z + dz) - x - mooring.x - radius > 8.56, 'hull clearance at ' + z)
+    }
   }
   const { texture, record } = tidalZone()
   const { width, data } = texture.image
@@ -47,5 +56,43 @@ export function checkCoast() {
   }
   mesh.dispose()
   mesh.material.dispose()
+  const city = new T.Scene(),
+    boxes = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshBasicMaterial(), 150)
+  for (let i = 0; i < 150; i++) {
+    const z = i < 75 ? -40 : 40
+    boxes.setMatrixAt(i, new T.Matrix4().makeTranslation(i % 75 === 0 ? 0 : 14, 0, z))
+    boxes.setColorAt(i, new T.Color(i < 75 ? 0xff0000 : 0x00ff00))
+  }
+  city.add(boxes)
+  const filter = staticVisibility(city, () => false)
+  filter(camera, 1)
+  verify(boxes.count === 75 && boxes.instanceColor.array[0] === 1, 'front')
+  camera.rotation.y = Math.PI
+  filter(camera, 1)
+  verify(boxes.count === 75 && boxes.instanceColor.array[1] === 1, 'turn')
+  camera.fov = 17
+  camera.updateProjectionMatrix()
+  filter(camera, 1)
+  verify(boxes.count === 1 && boxes.instanceMatrix.array[14] === 40, 'zoom')
+  const top = new T.OrthographicCamera(-60, 60, 60, -60, 0.1, 200)
+  top.position.y = 100
+  top.rotation.x = -Math.PI / 2
+  filter(top, 1)
+  verify(boxes.count === 150, 'plan')
+  filter(camera, 1)
+  verify(boxes.count === 1 && boxes.instanceColor.array[1] === 1, 'return')
+  boxes.castShadow = true
+  const sun = new T.DirectionalLight()
+  sun.position.set(0, 20, -40)
+  sun.target.position.z = -40
+  sun.updateMatrixWorld()
+  sun.target.updateMatrixWorld()
+  // Restore the original buffers before using this fixture with a light.
+  filter(top, 1)
+  staticVisibility(city, () => false, sun)(camera, 1)
+  verify(boxes.count === 2, 'offscreen shadow')
+  boxes.dispose()
+  boxes.geometry.dispose()
+  boxes.material.dispose()
   return { pass: failures.length === 0, failures }
 }

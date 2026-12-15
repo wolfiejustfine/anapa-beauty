@@ -5,6 +5,7 @@ import { hotelId, sideHeight } from './krepost.js'
 import { seasideHotel } from './hotel.js'
 import { mapped, blocks, cafeCanopy } from './geography.js'
 import { plaster, facade } from './details.js'
+import { roofTiles } from './surfaces.js'
 import { windows, lightFacade } from './lights.js'
 import { resort, grounds } from './resort.js'
 import { coral } from './geography.js'
@@ -157,21 +158,29 @@ function hip(b, points, h, tint, detail) {
   const u = start.clone().lerp(end, drop),
     v = end.clone().lerp(start, drop)
   u.y = v.y = h + Math.min(width * 0.19, 2.55)
-  const vertices = []
-  function facet(A, B, C) {
+  const vertices = [],
+    uv = []
+  function facet(A, B, C, edgeA = A, edgeB = B) {
     const normal = B.clone().sub(A).cross(C.clone().sub(A))
-    for (const p of normal.y > 0 ? [A, B, C] : [C, B, A]) vertices.push(...p.toArray())
+    const along = edgeB.clone().sub(edgeA).normalize()
+    const slope = normal.clone().normalize().cross(along)
+    if (slope.y < 0) slope.negate()
+    for (const p of normal.y > 0 ? [A, B, C] : [C, B, A]) {
+      vertices.push(...p.toArray())
+      uv.push(p.dot(along) / 3.12, p.dot(slope) / 2.96)
+    }
   }
   facet(a, e, u)
   facet(c, d, v)
   facet(a, c, u)
-  facet(u, c, v)
+  facet(u, c, v, a, c)
   facet(e, d, v)
-  facet(e, v, u)
+  facet(e, v, u, e, d)
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geo.computeVertexNormals()
-  b.add(geo, tint, 0, 0, 0, 1, 1, 1)
+  b.add(geo, tint, 0, 0, 0, 1, 1, 1, 0, roofTiles)
   if (!detail) return
   const trim = col(tint).multiplyScalar(1.38)
   for (const [A, B] of [
@@ -325,6 +334,30 @@ export function town(scene, b) {
                 for (const dir of [-1, 1]) {
                   b.box(iron, X, y - 0.26, 0.83 * dir, 2.44, 0.075, 0.09)
                   b.box('#518047', X, y - 0.47, 0.83 * dir, 2.09, 0.29, 0.26)
+                  if (detailed && dir === 1) {
+                    b.box('#a25138', X, y - 0.58, 0.935, 2.1, 0.19, 0.23)
+                    for (let k = -3; k <= 3; k++) {
+                      const offset = 0.055 * s(k * 12.7 + f + i)
+                      b.rock(
+                        k % 2 ? '#729337' : '#48732c',
+                        X + k * 0.289,
+                        y - 0.36 + offset,
+                        0.985,
+                        0.217,
+                        0.151,
+                        0.167,
+                      )
+                      b.rock(
+                        ['#fa3952', '#ffb9ab', '#ffecbb'][(i + f + j) % 3],
+                        X + k * 0.289 + 0.04,
+                        y - 0.26 + offset,
+                        1.05,
+                        0.121,
+                        0.113,
+                        0.123,
+                      )
+                    }
+                  }
                   for (let q = -4; q <= 4; q++)
                     b.box(iron, X + q * 0.29, y - 0.68, 0.83 * dir, 0.043, 0.79, 0.055)
                 }

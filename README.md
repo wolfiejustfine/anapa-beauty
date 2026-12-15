@@ -2,9 +2,21 @@
 
 Создано Аланом Кодзаевым · Anapa AI Lab
 
-**[Открыть Anapa Beauty](https://wolfiejustfine.github.io/anapa-beauty/)** · [Скачать релиз 0.9.8](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v0.9.8/Anapa-Beauty.html)
+**[Открыть Anapa Beauty](https://wolfiejustfine.github.io/anapa-beauty/)** · [Скачать релиз 0.9.9](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v0.9.9/Anapa-Beauty.html)
 
-Прототип 0.9.8 для браузера с WebGL 2. Пройдите от бирюзового велосипеда вдоль перил до маяка, сверните к гостинице и найдите жёлтый кабриолет. Миниатюра, прогулка, поездки и свободная камера используют одну сцену.
+Прототип 0.9.9 для браузера с WebGL 2. Пройдите от бирюзового велосипеда вдоль перил до маяка, сверните к гостинице и найдите жёлтый кабриолет. Миниатюра, прогулка, поездки и свободная камера используют одну сцену.
+
+## Высокий берег вблизи · 0.9.9
+
+[![Маяк и набережная с высоты](preview/ANAPA-099-coast.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=miniature)
+
+В меню свободного полёта выберите [«У кромки воды»](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=surf). С этой точки видны слои известняка, мокрые камни и отступающая пена. Клавиши **E** и **Q** меняют высоту.
+
+[![Прибой у подножия обрыва](preview/ANAPA-099-surf.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=surf)
+
+| [Пройти к маяку](https://wolfiejustfine.github.io/anapa-beauty/?view=promenade) | [Поехать на кабриолете](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) |
+| --- | --- |
+| [![Прогулка вдоль цветников](preview/ANAPA-099-walk.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=promenade) | [![Вид из-за кабриолета](preview/ANAPA-099-drive.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) |
 
 ## Свет и море · 0.9.8
 

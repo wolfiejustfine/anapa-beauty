@@ -52,18 +52,28 @@ function fan(n, kind) {
         u = V(x * d, h, z * d)
       base = u.clone().multiplyScalar(0.82)
       mid = u.clone().multiplyScalar(1.015)
-      tip = u.clone().multiplyScalar(1.11 + 0.17 * rnd())
+      tip = u.clone().multiplyScalar(1.055 + 0.124 * rnd())
       tip.y += 0.09
-      w = 0.08 + rnd() * 0.081
+      w = 0.057 + rnd() * 0.068
       l = 0.68 + 0.28 * h + 0.36 * rnd()
     }
     const left = mid.clone().addScaledVector(side, w),
       right = mid.clone().addScaledVector(side, -w)
     mid.y += w * 0.69
     tri(base, left, mid, l)
-    tri(mid, left, tip, l)
     tri(base, mid, right, l * 0.86)
-    tri(right, mid, tip, l * 0.92)
+    if (kind === 'flower') {
+      const a = tip.clone().addScaledVector(side, w * 0.64),
+        b = tip.clone().addScaledVector(side, -w * 0.64)
+      tip.y += w * 0.29
+      tri(mid, left, a, l)
+      tri(mid, a, tip, l * 1.09)
+      tri(mid, tip, b, l)
+      tri(mid, b, right, l * 0.92)
+    } else {
+      tri(mid, left, tip, l)
+      tri(right, mid, tip, l * 0.92)
+    }
   }
   const g = new T.BufferGeometry()
   for (const [name, data] of [
