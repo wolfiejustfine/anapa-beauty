@@ -1,6 +1,7 @@
 import { T, V, s, c, pi, tau, texture, cream, gloss, iron, gold, stone } from './kit.js'
 import { site, rand, towerExtension } from './site.js'
 import { mapped } from './geography.js'
+import { mineral } from './mineral.js'
 import { fresnel } from './details.js'
 import { air } from './climate.js'
 export function lighthouse(b) {
@@ -11,12 +12,12 @@ export function lighthouse(b) {
       for (let j = -1; j < 6; j++) {
         const x = ((j + (i % 2) * 0.5) * n) / 6,
           y = i * 64
-        g.fillStyle = 'rgba(142,112,99,' + rand(0.035, 0.22) + ')'
+        g.fillStyle = 'rgba(190,163,148,' + rand(0.025, 0.31) + ')'
         g.fillRect(x, y, n / 6, 64)
-        g.strokeStyle = '#82665991'
-        g.lineWidth = 2.3
+        g.strokeStyle = '#715452b0'
+        g.lineWidth = 2.95
         g.strokeRect(x, y, n / 6, 64)
-        g.strokeStyle = '#ffffffe0'
+        g.strokeStyle = '#ffffffce'
         g.strokeRect(x + 1.5, y + 1.5, n / 6 - 2, 62)
       }
     for (let i = 0; i < 41000; i++) {
@@ -24,12 +25,13 @@ export function lighthouse(b) {
       g.fillRect(rand(0, n), rand(0, n), rand(1, 6), rand(1, 3))
     }
   })
-  plaster.repeat.set(mapped ? 7 : 5, mapped ? 1.22 : 0.91)
+  plaster.repeat.set(mapped ? 7 : 5, mapped ? 1.04 : 0.81)
   const wall = new T.MeshPhongMaterial({
     map: plaster,
-    bumpMap: plaster,
-    bumpScale: 0.079,
-    specular: 0x090604,
+    bumpMap: mineral(plaster, { seed: 387, joint: 199, grain: 29, chips: 3.9 }),
+    bumpScale: 0.038,
+    flatShading: true,
+    specular: 0x14100b,
   })
   wall.onBeforeCompile = (shader) => {
     shader.uniforms.lamps = air.lamps
@@ -37,7 +39,13 @@ export function lighthouse(b) {
       'varying vec3 towerP;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\n towerP=(instanceMatrix*vec4(position,1.)).xyz;',
+        `#include <begin_vertex>
+         towerP=(instanceMatrix*vec4(position,1.)).xyz;
+         // A pilaster spans just a fraction of the circumference.
+         if (length(instanceMatrix[0].xyz)<1.) {
+            vMapUv.x=uv.x*.18;
+            vBumpMapUv.x=vMapUv.x;
+         }`,
       )
     shader.fragmentShader =
       'varying vec3 towerP; uniform float lamps;\n' +
@@ -79,12 +87,14 @@ export function lighthouse(b) {
       b.ao(0, 0, 12, 12, 0.028)
       // Raised octagonal plinth, pilasters and blind recessed bays of the seaward elevation.
       const light = '#fff8e9',
-        dark = '#292933',
+        dark = '#363946',
         h0 = 3.92,
         H = 11.41 + towerExtension,
         course = (H - h0) / 5
-      band('#90765c', -0.08, 0.37, 4.14)
+      band('#90765c', -0.08, 0.37, 4.14, 4.14, wall)
+      band(stone, 0.29, 0.095, 4.09, 4.02)
       band(light, 0.29, h0 - 0.47, 4.0, 3.98, wall)
+      band('#e6c6a5', h0 - 0.41, 0.062, 4.036)
       band(stone, h0 - 0.22, 0.13, 4.085)
       band(light, h0 - 0.09, 0.09, 4.1, 3.96)
       for (let j = 0; j < 5; j++) {
@@ -97,7 +107,7 @@ export function lighthouse(b) {
             const z = (r - 0.018) * Math.cos(pi / 8)
             for (const sign of [-1, 1]) {
               const x = sign * (r - 0.018) * 0.315
-              b.box(k, x, y + course / 2, z, 0.49, course - 0.012, 0.235, [-0.0115, 0, 0])
+              b.box(k, x, y + course / 2, z, 0.49, course - 0.012, 0.235, [-0.0115, 0, 0], wall)
               b.box(
                 k,
                 x - sign * 0.24,
@@ -127,6 +137,7 @@ export function lighthouse(b) {
               b.box('#1e2331', 0, mid, d + 0.092, 0.28, 1.02, 0.054)
               b.ball('#1e2331', 0, mid + 0.481, d + 0.088, 0.14, 0.176, 0.039)
               b.box('#916847', 0, mid, d + 0.122, 0.133, 0.874, 0.021, 0, slit)
+              b.box('#dcc3a2', 0, mid - 0.635, d + 0.076, 0.625, 0.065, 0.336)
               b.box(gold, 0, mid + 0.1, d + 0.143, 0.285, 0.031, 0.026)
               b.box(k, 0, mid - 0.6, d + 0.045, 0.573, 0.101, 0.31)
             }
@@ -152,7 +163,7 @@ export function lighthouse(b) {
       band(cream, 1.31, 0.1, 2.49)
       const course = 2 + towerExtension / 5
       for (let i = 0; i < 5; i++) {
-        let k = i % 2 ? '#fff5e7' : '#343341',
+        let k = i % 2 ? '#fff5e7' : '#383b49',
           r = 2.39 - i * 0.108
         band(k, 1.41 + i * course, course, r, r - 0.108, wall)
         for (let a = 0; a < 4; a++)

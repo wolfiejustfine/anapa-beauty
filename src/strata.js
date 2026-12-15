@@ -2,6 +2,7 @@ import { T, s, c, pi, col, surface, texture } from './kit.js'
 import { clamp, cliff, level, shore, site, mix, rail } from './site.js'
 import { mapped } from './geography.js'
 import { noise as baseNoise } from './details.js'
+import { mineral } from './mineral.js'
 import { outcrop, wetLimestone } from './breakers.js'
 import { tuft, reed, sprig, velvet } from './botany.js'
 // Correlated faults, beds and eroded ledges. Each seam is shared with the next layer.
@@ -38,8 +39,8 @@ function limestone() {
   })
   return new T.MeshPhongMaterial({
     map: topo,
-    bumpMap: topo,
-    bumpScale: 0.091,
+    bumpMap: mineral(topo, { seed: 31, joint: 211, grain: 41, chips: 5.1 }),
+    bumpScale: 0.071,
     specular: 0x100b06,
     vertexColors: true,
     side: T.DoubleSide,
@@ -97,21 +98,27 @@ export function strata(scene, b, tide) {
     for (let j = 0; j < bands; j++) {
       let t = tones[j],
         fault = Math.pow(Math.max(0, c(z * 1.26 + j * 0.097 + 0.69 * s(z * 1.08))), 10),
-        shade = 0.955 - 0.21 * fault + 0.085 * c(z * 0.56 + j * 0.5) + 0.058 * s(z * 4.44)
+        shade =
+          0.86 -
+          0.43 * fault +
+          0.105 * c(z * 0.56 + j * 0.5) +
+          0.085 * s(z * 4.44) -
+          0.18 * Math.max(0, c(z * 0.75 + 0.42 * s(z * 1.27) + j * 0.086)) ** 3
       const y = (f) => level(z) - 0.093 + site.sea * f + tilt * Math.sin(Math.PI * f)
       for (const [a, ox, light] of [
-        [0, 0.071, 0.41],
+        [0, 0.071, 0.28],
         [0.1, -0.145, 1.17],
         [0.82, -0.126, 1.04],
-        [0.98, 0.012, 0.7],
+        [0.98, 0.012, 0.52],
       ]) {
         let f = mix(heights[j], heights[j + 1], a) / heights[bands]
         add(
           cross(z, f) +
-            0.36 * fault * s(pi * f) +
-            ox * (1.17 + 0.54 * c(j * 1.44 + z * 0.59)) +
-            0.041 * s(5 * z + j) +
-            0.096 * s(j * 3.71 + z * 0.47),
+            0.61 * fault * s(pi * f) +
+            ox * (0.88 + 0.53 * c(j * 1.44 + z * 0.59) + 0.28 * s(z * 1.89)) +
+            0.082 * s(5 * z + j) +
+            0.115 * s(j * 3.71 + z * 0.47) +
+            0.15 * s(z * 2.7 + 0.22 * j) * s(pi * f),
           y(f) +
             Math.sin(Math.PI * f) *
               (0.087 * s(z * 1.23 + j * 0.62) + 0.12 * c(z + j * 0.21) + 0.032 * s(z * 4.2 + f * 11)),

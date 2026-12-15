@@ -43,8 +43,8 @@ Object.assign(sun.shadow.camera, { left: -29, right: 29, top: 21, bottom: -19, n
 if (mapped) Object.assign(sun.shadow.camera, { left: -37, right: 37, top: 28, bottom: -18, far: 145 })
 sun.shadow.camera.updateProjectionMatrix()
 sun.shadow.mapSize.set(3072, 3072)
-sun.shadow.normalBias = 0.011
-sun.shadow.bias = -0.000085
+sun.shadow.normalBias = 0.014
+sun.shadow.bias = -0.000052
 const fill = new T.HemisphereLight(0xb6cbff, 0xffc7aa, 1.99)
 scene.add(sun, sun.target, fill)
 const params = new URLSearchParams(location.search)
@@ -215,7 +215,7 @@ renderer.setAnimationLoop((t) => {
   sky.state.height = camera.position.y
   sky.frame(elapsed)
   nav.windshield?.update(dt, animate.crowd.driver, camera.position)
-  if (mapped) {
+  {
     const pose = featured ? { ...featured, mode: 'free' } : nav.pose,
       focus = pose.mode === 'flight' ? camera.position : pose,
       weight = mapped
@@ -225,14 +225,21 @@ renderer.setAnimationLoop((t) => {
             T.MathUtils.smoothstep(focus.z, 21, 44),
           )
         : 0
+    // Keep fine railing shadows near the walker. Cover the whole cliff and
+    // the buildings behind it when the camera rises above the promenade.
     const wide = (pose.mode === 'mini' && pose.z < -200) || (pose.mode === 'free' && camera.position.y > 24)
-    if (sun.shadow.camera.right !== (wide ? 128 : 37)) {
-      Object.assign(
-        sun.shadow.camera,
-        wide
-          ? { left: -128, right: 128, top: 98, bottom: -98, near: -124, far: 240 }
-          : { left: -37, right: 37, top: 28, bottom: -18, near: 0.1, far: 145 },
-      )
+    const overview = camera.position.y > 16 && (pose.mode === 'mini' || pose.mode === 'flight')
+    const extent = wide ? 128 : overview ? (mapped ? 78 : 56) : mapped ? 32 : 27
+    if (sun.shadow.camera.right !== extent) {
+      const height = wide ? 98 : overview ? 46 : 23
+      Object.assign(sun.shadow.camera, {
+        left: -extent,
+        right: extent,
+        top: height + 4,
+        bottom: 4 - height,
+        near: wide ? -124 : overview ? -54 : 0.1,
+        far: wide ? 240 : 145,
+      })
       sun.shadow.camera.updateProjectionMatrix()
     }
     sun.target.position.set(focus.x * weight, focus.z < -200 ? grade(focus.x) : 0, focus.z * weight)

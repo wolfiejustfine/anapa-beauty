@@ -48,7 +48,7 @@ export const atmosphere = `
  uniform float skyDetail,windTravel;
  float vaporAt(vec3 p){
    return texture(vapor,p*vec3(.263,.66,.263)).r
-    +.24*(texture(vapor,p.zxy*vec3(.89,.84,1.22)).r-.51);
+    +.34*(texture(vapor,p.zxy*vec3(.89,.84,1.22)).r-.51);
  }
  vec3 cumulus(vec3 sky,vec3 d,float glare){
    if(d.y<.014)return sky;
@@ -84,7 +84,7 @@ export const atmosphere = `
      scatter+=trans*weight*tint;
      trans*=1.-weight;
    }
-   return mix(sky,scatter+sky*trans,smoothstep(.05,.24,d.y)*.96);
+   return mix(sky,scatter+sky*trans,smoothstep(.023,.16,d.y)*.96);
  }
  void main(){
    vec3 d=normalize(P);
@@ -118,7 +118,7 @@ export const atmosphere = `
    vec2 q=d.xz/max(.055,d.y+.034);
    float wisps=fractal(q*vec2(1.7,4.3)+vec2(.014*clock,.33*fractal(q*2.7)));
    float veil=smoothstep(.56,.82,wisps)*smoothstep(.01,.17,d.y);
-   sky=mix(sky,tone(cloudTone)+sun*halo*solarHue*.24,veil*.54);
+   sky=mix(sky,tone(cloudTone)+sun*halo*solarHue*.24,veil*.36);
    sky=cumulus(sky,d,halo*sun);
    sky=mix(sky,tone(mist)*(.77+.25*wisps),overcast*.58);
    sky=mix(sky,tone(mist),min(.96,haze*(1.-.52*smoothstep(0.,.74,d.y))+overcast*.26*(1.-smoothstep(.01,.22,d.y))));

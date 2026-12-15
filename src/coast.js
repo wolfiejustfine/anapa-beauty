@@ -1,3 +1,4 @@
+import { mineral } from './mineral.js'
 import { atmosphere, cloudVolume } from './atmosphere.js'
 import { meadow } from './botany.js'
 import { air } from './climate.js'
@@ -174,8 +175,8 @@ function oceans(scene, tide) {
  float depth=${mapped ? 'mix(shore,60.*texture2D(surfField,(p+vec2(112.,1210.))/vec2(3584.,1792.)).r,smoothstep(199.,204.,-p.y))' : 'shore'};
  float dep=depth+(irregular-.53)*4.+.39*swell+v-.64;
  float reef=fractal(p*.97+v*.54);
- vec3 hue=mix(vec3(.016,.265,.36),vec3(.076,.77,.71),smoothstep(.30,.73,reef));
- hue=mix(hue,vec3(.025,.335,.60),smoothstep(4.,22.,dep));
+ vec3 hue=mix(vec3(.016,.265,.36),vec3(.07,.69,.66),smoothstep(.30,.73,reef));
+ hue=mix(hue,vec3(.026,.385,.593),smoothstep(4.,22.,dep));
  hue=mix(hue,vec3(.023,.22,.46),smoothstep(15.,60.,dep));
  float ripple=u*.54+v*.46+rain*(squall-.44)*.67;
  hue=mix(hue,tone(deep)*(.96+.29*(1.-smoothstep(1.,15.,dep))),clamp(night+.68*overcast+.49*sunset,0.,1.));
@@ -226,14 +227,18 @@ function oceans(scene, tide) {
  vec3 horizonHue=mix(mix(vec3(.53,.71,.93),tone(horizon),max(sunset,night)),tone(mist),overcast);
  float edgeLight=exp(-abs(dir.y)*12.);
  hue=mix(hue,horizonHue,smoothstep(178.,1120.,dist)*.82);
- hue=mix(hue,tone(middle),edgeLight*.21);
+ hue=mix(hue,tone(middle),edgeLight*.31);
+ hue+=vec3(.11,.073,.035)*daylight*wet*edgeLight;
  float facets=smoothstep(.62,.85,facet+.19*(chop-.45))*(1.-smoothstep(.46,2.3,px));
  float flecks=smoothstep(.62,.89,wave+.3*(grain-.48)+.09*swell);
  float broad=smoothstep(.53,.85,grain+.44*(wave-.5));
  float gold=pathLight(dot(viewXZ,normalize(solar.xz)),spread,facets,flecks,broad,edgeLight);
  float silver=pathLight(dot(viewXZ,normalize(lunar.xz)),spread*.88,facets,flecks,broad,edgeLight);
  hue+=wet*(sunTint*sunVisible*gold+vec3(.61,.79,1.)*night*.76*silver)*smoothstep(.5,8.,dep);
- hue+=vec3(.8,.87,1.)*wet*sunVisible*(.164*facets+.082*flecks)*(.5+v);
+ // Short wavelets catch the light beyond the centre of the solar path.
+ float glint=smoothstep(.77,.96,facet+.29*(grain-.5)+.19*(wave-.5));
+ float shine=.37+.63*pow(max(0.,dot(viewXZ,lightXZ)),2.);
+ hue+=wet*sunVisible*shine*(sunTint*glint*(.48+.85*flecks)+vec3(.74,.87,1.)*(.225*facets+.14*flecks))*(.5+v);
  hue=mix(hue,tone(mist),1.-exp(-dist*dist*pow(density*max(haze,overcast),2.)));
  hue=max(hue,vec3(.012,.029,.064));
  gl_FragColor=vec4(pow(hue,vec3(2.2)),1.);
@@ -243,24 +248,24 @@ function oceans(scene, tide) {
 }
 export function paving() {
   let tile = texture(1536, (g, n) => {
-    g.fillStyle = '#a7695a'
+    g.fillStyle = '#92594e'
     g.fillRect(0, 0, n, n)
     const fill = (base, offset = 0) => {
-      let l = rand(-5, 5) + offset
+      let l = rand(-9, 9) + offset
       g.fillStyle = 'rgb(' + base.map((k) => k + l).join(',') + ')'
     }
     for (let j = 0; j < 40; j++)
       for (let i = -1; i < 20; i++) {
         let x = ((i + (j % 2) * 0.5) * n) / 20,
           y = (j * n) / 40
-        fill([229, 151, 129], rand(-12, 12))
-        g.fillRect(x + 1.6, y + 1.6, n / 20 - 2.6, n / 40 - 2.6)
+        fill([231, 154, 131], rand(-12, 12))
+        g.fillRect(x + 1.95, y + 1.95, n / 20 - 3.9, n / 40 - 3.9)
         g.fillStyle = '#ffe2c08e'
         g.fillRect(x + 1, y + 1, n / 20 - 2, 1.9)
         g.fillRect(x + 1, y + 1, 1.4, n / 40 - 2)
       }
     g.translate(n / 2, n / 2)
-    g.lineWidth = 2
+    g.lineWidth = 3.25
     g.lineJoin = 'round'
     for (let i = 0; i < 15; i++) {
       let r = i * 48.5,
@@ -274,20 +279,23 @@ export function paving() {
         g.arc(0, 0, r, b, a, true)
         g.closePath()
         fill(
-          [8, 9, 13].includes(i)
-            ? [207, 103, 91]
-            : [10, 12, 14].includes(i)
-              ? [255, 211, 167]
-              : [247, 179, 150],
+          [8, 9, 10, 14].includes(i)
+            ? [211, 121, 105]
+            : [7, 11].includes(i)
+              ? [255, 204, 157]
+              : [248, 179, 143],
           rand(-12, 12),
         )
         g.fill()
-        g.strokeStyle = '#a86c59'
+        g.strokeStyle = '#a36950'
         g.stroke()
         g.beginPath()
-        g.arc(0, 0, R - 2.4, a, b)
-        g.strokeStyle = '#ffe9c3aa'
+        g.arc(0, 0, R - 3.5, a, b)
+        g.lineTo((r + 2) * c(b), (r + 2) * s(b))
+        g.strokeStyle = '#ffedcaac'
+        g.lineWidth = 2.7
         g.stroke()
+        g.lineWidth = 3.25
       }
     }
     // Four samples per fleck preserve the seed for the rest of the promenade.
@@ -308,10 +316,10 @@ export function paving() {
   })
   return new T.MeshPhongMaterial({
     map: tile,
-    bumpMap: tile,
-    bumpScale: 0.038,
-    specular: 0x130b04,
-    shininess: 6,
+    bumpMap: mineral(tile, { seed: 831, joint: 191, grain: 23, chips: 3.3 }),
+    bumpScale: 0.019,
+    specular: 0x241709,
+    shininess: 12,
   })
 }
 export function coast(scene, b) {

@@ -43,7 +43,7 @@ const keys = [
     0x07549b,
   ],
   [16, 0xffedc9, 3.88, 0xb3d3ff, 0xffdabd, 1.98, 0xece9e5, 0x1e71df, 0x72bcff, 0xffe6ce, 0xfffaf5, 0x084f95],
-  [18, 0xffd593, 4.95, 0xb1cdff, 0xffc1a1, 2.08, 0xffe2d0, 0x206bdb, 0x72b5ff, 0xffdfca, 0xffebe0, 0x094282],
+  [18, 0xffd593, 5.5, 0xaccaff, 0xffc5ac, 1.86, 0xffe9db, 0x206bdb, 0x72b5ff, 0xffdfca, 0xffebe0, 0x094282],
   [
     19.25, 0xffae65, 3.8, 0xacb9ff, 0xffac83, 1.53, 0xffb389, 0x414ba3, 0xc685a4, 0xffb148, 0xffb36e,
     0x334278,
@@ -99,7 +99,7 @@ export function climate(params, scene, sun, fill) {
   }
   const tmp = col(0),
     temp = col(0),
-    base = mapped ? 0.00152 : 0.00265
+    base = mapped ? 0.00123 : 0.00218
   const current = forecast(state.weather, state.phase)
   const color = (key, tone, amount) => u[key].value.lerp(temp.set(tone), amount)
   let transition = null,

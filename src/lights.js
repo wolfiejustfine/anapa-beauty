@@ -19,6 +19,8 @@ export const globe = new T.MeshPhongMaterial({
   specular: 0xffffff,
 })
 export const windows = gloss.clone()
+windows.specular.set(0x688597)
+windows.shininess = 94
 // Wash light anchored to each wall. Project onto its horizontal tangent so
 // the spacing remains constant on rotated and irregular building footprints.
 export function lightFacade(material) {
@@ -31,7 +33,14 @@ export function lightFacade(material) {
         `#include <begin_vertex>
       vec3 wp=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
       vec3 wn=normalize(mat3(modelMatrix*instanceMatrix)*normal);
-      wallLight=vec3(dot(wp.xz,vec2(wn.z,-wn.x)),wp.y,1.-abs(wn.y));`,
+      wallLight=vec3(dot(wp.xz,vec2(wn.z,-wn.x)),wp.y,1.-abs(wn.y));
+      // World-scale stippling, even on buildings with irregular footprints.
+      if(wallLight.z>.5){
+        vMapUv=wallLight.xy/2.36;
+        #ifdef USE_BUMPMAP
+        vBumpMapUv=vMapUv;
+        #endif
+      }`,
       )
     shader.fragmentShader =
       'varying vec3 wallLight;uniform float lamps;\n' +
@@ -70,11 +79,25 @@ windows.onBeforeCompile = (shader) => {
       `
  #include <emissivemap_fragment>
  float on=smoothstep(.03,.38,lamps-.47*room)*step(.31,room);
+ float daylightPane=1.-lamps;
+ vec2 edge=min(pane,1.-pane);
+ float recess=smoothstep(.005,.086,min(edge.x,.67*edge.y));
+ // Fresnel reflection of sky above the darker interior. The projected
+ // horizon slides across the glazing as the observer changes elevation.
+ vec3 ray=reflect(-normalize(vViewPosition),normal);
+ float upDir=(vec4(ray,0.)*viewMatrix).y;
+ float grazing=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);
+ float reflection=smoothstep(-.28,.32,upDir+.46*(pane.y-.5));
  float folds=.5+.5*cos(pane.x*76.+room*4.);
  float curtain=smoothstep(.1,.42,abs(pane.x-.5))*(.32+.34*folds);
  float sky=smoothstep(.22,.96,pane.y+.15*pane.x+.18*(room-.5));
  float streak=1.-smoothstep(.0,.11,abs(pane.y-.33*pane.x-.43-.24*room));
- totalEmissiveRadiance+=(1.-lamps)*vec3(.088,.169,.246)*(.14+.8*sky+.22*streak)*(.55+.45*room);
+ float drapes=curtain*(.12+.88*step(.33,room))*(.72+.28*pane.y);
+ diffuseColor.rgb*=mix(1.,.36+.49*room,daylightPane)*(.45+.55*recess);
+ vec3 outside=mix(vec3(.021,.039,.053),vec3(.16,.33,.51),reflection);
+ totalEmissiveRadiance+=daylightPane*recess*(
+ outside*(.28+.47*sky+.76*grazing+.32*streak)*(.63+.37*room)+vec3(.36,.25,.16)*drapes);
+
  float interior=(.54+.53*pane.y)*(1.-curtain);
  totalEmissiveRadiance+=on*mix(vec3(1.,.36,.083),vec3(1.,.8,.47),room*room)*(.36+.83*room)*interior;
  `,
@@ -274,7 +297,7 @@ export function illumination(scene, camera, { lens, rings, slit }) {
     const flash = Math.max(0, Math.cos(phase - bearing)) ** 46
     const glow = power * (0.75 + 0.55 * flash)
     globe.emissive.set(0xffe6c6).lerp(warm, power)
-    globe.emissiveIntensity = 0.39 + 1.55 * power
+    globe.emissiveIntensity = 0.32 + 1.62 * power
     lampHalos.opacity = power * 0.58
     lens.emissiveIntensity = 0.79 + glow * 4.8
     rings.emissiveIntensity = 0.48 + glow * 3.4
@@ -282,8 +305,8 @@ export function illumination(scene, camera, { lens, rings, slit }) {
     headlight.opacity = power
     tailLight.opacity = power
     headPool.opacity = 0.44 * power
-    beacon.opacity = 0.41 + glow * 1.11
-    reflections.opacity = 0.36 + glow * 0.56
+    beacon.opacity = 0.54 + glow * 1.11
+    reflections.opacity = 0.48 + glow * 0.56
     lantern.intensity = glow * 8.6
     sweep(power, phase)
     const priority = (p) => dist(p) * (porch.includes(p) ? 0.24 : 1)

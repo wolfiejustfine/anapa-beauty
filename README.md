@@ -4,7 +4,19 @@
 
 [![Анапа. Красиво · «Москвич-412» у Анапского маяка](preview/anapa-krasivo.jpg)](https://wolfiejustfine.github.io/anapa-beauty/)
 
-**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.0.7](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.0.7/Anapa-Krasivo.html)
+**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.0.8](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.0.8/Anapa-Krasivo.html)
+
+## Свет и фактура Высокого берега · 1.0.8
+
+**[Сравнить до и после](https://wolfiejustfine.github.io/anapa-beauty/preview/compare-108.html)** · [У маяка](https://wolfiejustfine.github.io/anapa-beauty/?view=promenade) · [С высоты](https://wolfiejustfine.github.io/anapa-beauty/?view=miniature)
+
+| [По карте](https://wolfiejustfine.github.io/anapa-beauty/?view=promenade) | [По концепту](https://wolfiejustfine.github.io/anapa-beauty/?layout=art&view=miniature) |
+| --- | --- |
+| ![Фонари и цветники на набережной](preview/ANAPA-108-geo-promenade-after.jpg) | ![Маяк и дом смотрителя с высоты](preview/ANAPA-108-art-miniature-after.jpg) |
+
+На прогулке присмотритесь к швам между плитками, фактуре камня на маяке и отражениям в окнах. С высоты видны изгибы ветвей, подсвеченные кроны сосен, слои известняка и блики на волнах. В основной планировке сохранены контуры зданий и положение дорог. Для композиции, близкой к рисункам, выберите **Настройки → Планировка → По концепту**.
+
+В сравнении доступны четыре пары кадров из 3D-сцены. В каждой паре совпадают положение камеры, освещение по времени суток и настройки графики. Сдвигайте границу мышью, пальцем или стрелками и нажмите **Открыть в 3D**, чтобы продолжить прогулку с выбранного ракурса.
 
 ## Свой маршрут · 1.0.7
 

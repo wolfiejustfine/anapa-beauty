@@ -51,9 +51,9 @@ function sprays() {
       r = Math.sqrt(1 - h * h),
       u = V(r * c(a), h, r * s(a))
     const right = V(-s(a), 0, c(a)),
-      base = u.clone().multiplyScalar(0.78),
-      tip = u.clone().multiplyScalar(1 + noise() * 0.22)
-    tip.y += 0.099
+      base = u.clone().multiplyScalar(0.74),
+      tip = u.clone().multiplyScalar(1.055 + noise() * 0.236)
+    tip.y += 0.127
     let n = u.clone()
     n.y += 0.24
     n.normalize()
@@ -61,17 +61,17 @@ function sprays() {
       const mid = base
         .clone()
         .lerp(tip, 0.57)
-        .addScaledVector(right, (j - 1) * 0.132)
-      const top = tip.clone().addScaledVector(right, (j - 1) * 0.237)
+        .addScaledVector(right, (j - 1) * 0.142)
+      const top = tip.clone().addScaledVector(right, (j - 1) * 0.261)
       top.y += 0.086 * noise()
-      const f = 0.59 + 0.28 * h + 0.25 * noise()
+      const f = 0.71 + 0.34 * h + 0.32 * noise()
       for (let [p, v] of [
         [base, 0.32],
-        [mid.clone().addScaledVector(right, 0.082), f],
+        [mid.clone().addScaledVector(right, 0.115), f],
         [top, f * 1.52],
         [base, 0.32],
         [top, f * 1.52],
-        [mid.clone().addScaledVector(right, -0.082), f],
+        [mid.clone().addScaledVector(right, -0.115), f],
       ]) {
         pts.push(...p.toArray())
         rgb.push(v * (1 + h * 0.22), v, v * 0.79)

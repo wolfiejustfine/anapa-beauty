@@ -20,7 +20,7 @@ const gravel = paint(
   512,
   959,
   (g, n, r) => {
-    g.fillStyle = '#dedddf'
+    g.fillStyle = '#dedee3'
     g.fillRect(0, 0, n, n)
     for (let i = 0; i < 7000; i++) {
       g.fillStyle = i % 3 ? '#443e481e' : '#ffedd675'
@@ -85,11 +85,13 @@ function streetSurface(map, road) {
         road
           ? `
       float tyre=abs(abs(crossRoad-street.z*.5)-.69);
-      diffuseColor.rgb*=1.24-.13*exp(-tyre*tyre*11.)-.24*exp(-margin*4.);
+      float patina=texture2D(map,vMapUv*.094).r-.72;
+      float wear=texture2D(map,vMapUv*.21+vec2(.34,.09)).g-.72;
+      diffuseColor.rgb*=1.19+.38*patina+.21*wear-.156*exp(-tyre*tyre*11.)-.3*exp(-max(0.,margin)*4.);
       float aa=max(.009,fwidth(street.y));
       float dash=1.-smoothstep(.75,.85,abs(mod(street.x+2.5,5.)-2.5));
       float paint=(1.-smoothstep(.037-aa,.037+aa,crossRoad))*dash*(1.-smoothstep(.065,.25,aa));
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.85,.65,.36),paint*.63);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.85,.65,.36),paint*clamp(.65+.67*wear,.34,.83));
       `
           : `
       diffuseColor.rgb*=1.14;
@@ -119,14 +121,14 @@ const tiles = paint(
         const x = (n * i) / 12,
           y = (n * j) / 8
         const light = g.createLinearGradient(x, 0, x + n / 12, 0)
-        light.addColorStop(0, '#a48a7a')
+        light.addColorStop(0, '#8c6354')
         light.addColorStop(0.24, '#e1d0bc')
         light.addColorStop(0.57, '#fff9ec')
         light.addColorStop(1, '#c7aea2')
         g.fillStyle = light
         g.globalAlpha = 0.73 + 0.27 * r()
         g.fillRect(x + 0.9, y + 0.7, n / 12 - 1.7, n / 8 - 3.1)
-        g.fillStyle = '#fff9e885'
+        g.fillStyle = '#fff9e8bc'
         g.fillRect(x + 2, y + n / 8 - 5, n / 12 - 5, 2)
       }
   },

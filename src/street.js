@@ -2,13 +2,31 @@ import { lamps as kerbLamps } from './wet-road.js'
 import { T, V, s, c, pi, tau, cream, gold, iron, stone, gloss, standard, Batch, texture } from './kit.js'
 import { mapped } from './geography.js'
 import { site, level, axis, rail, garden, rest, rand, pick, clamp } from './site.js'
-const bronze = '#a86d3e',
+const bronze = '#c08751',
   wood = '#db8032'
 import { globe } from './lights.js'
 import { resortSeats, parkLights } from './district.js'
 function lantern(b, x, z, a, detail) {
   b.local(x, level(z), z, a, () => {
     b.ao(0, 0, 0.8, 0.8)
+    if (detail) {
+      b.cyl(iron, 0, 0.064, 0, 0.204, 0.128, 0.187, 8, pi / 8, gloss)
+      b.cyl(bronze, 0, 0.147, 0, 0.181, 0.036, 0.152, 12, 0, gloss)
+      for (let j = 0; j < 10; j++) {
+        const a = (tau * j) / 10
+        b.rod(
+          iron,
+          [0.133 * c(a), 0.18, 0.133 * s(a)],
+          [0.117 * c(a), 0.65, 0.117 * s(a)],
+          0.016,
+          0.016,
+          5,
+          gloss,
+        )
+      }
+      b.ball(iron, 0, 2.785, 0, 0.094, 0.142, 0.094, 0, gloss)
+      b.cyl(bronze, 0, 2.68, 0, 0.082, 0.026, 0.084, 12, 0, gloss)
+    }
     b.cyl(iron, 0, 1.77, 0, 0.069, 3.54, 0.044, 12, 0, gloss)
     b.cyl(iron, 0, 0.38, 0, 0.14, 0.76, 0.117, 8)
     b.cyl(iron, 0, 0.85, 0, 0.123, 0.23, 0.073, 12)
@@ -36,7 +54,7 @@ function lantern(b, x, z, a, detail) {
       }
     }
     for (let j of [-1, 0, 1]) {
-      const u = j * 0.355,
+      const u = j * 0.427,
         y = j ? 3.29 : 3.54
       if (j) {
         if (detail) {
@@ -46,7 +64,7 @@ function lantern(b, x, z, a, detail) {
               [0, 3.1, 0],
               [0.12 * j, 3.17, 0],
               [0.22 * j, 2.98, 0],
-              [0.33 * j, 3, 0],
+              [0.37 * j, 3, 0],
               [u, 3.14, 0],
             ],
             0.025,
@@ -54,6 +72,10 @@ function lantern(b, x, z, a, detail) {
           )
           b.hoop(iron, 0.126 * j, 3.077, 0, 0.055, 0.057, 0.014, 0, 14)
         } else b.rod(iron, [0, 3, 0], [u, 3.13, 0], 0.025)
+      }
+      if (detail) {
+        b.cyl(bronze, u, y - 0.22, 0, 0.074, 0.024, 0.083, 12, 0, gloss)
+        b.cyl(iron, u, y - 0.152, 0, 0.118, 0.023, 0.104, 16, 0, gloss)
       }
       b.cyl(iron, u, y - 0.21, 0, 0.051, 0.123, 0.105, 12, 0, gloss)
       b.cyl(bronze, u, y - 0.159, 0, 0.115, 0.029)
@@ -92,7 +114,7 @@ function fences(b, sea) {
       continue
     b.local(x, y, z, angle, () => {
       const post = sea ? iron : stone
-      b.box(post, 0, 0.63, 0, sea ? 0.099 : 0.22, 1.23, sea ? 0.099 : 0.22)
+      b.box(post, 0, 0.63, 0, sea ? 0.099 : 0.22, 1.23, sea ? 0.099 : 0.22, 0, sea ? gloss : standard)
       b.box(post, 0, 1.19, 0, sea ? 0.145 : 0.29, 0.074, sea ? 0.145 : 0.29)
       if (near)
         b.ball(post, 0, 1.306, 0, sea ? 0.074 : 0.096, sea ? 0.074 : 0.109, sea ? 0.074 : 0.096, 0, gloss)
@@ -159,6 +181,11 @@ const oak = new T.MeshPhongMaterial({
 function bench(b, [x, z]) {
   b.local(x, level(z), z, -pi / 2, () => {
     b.ao(0, 0, 2.86, 1.19)
+    for (let x of [-0.91, 0.91])
+      for (let z of [0.317, -0.272]) {
+        b.ao(x, z, 0.39, 0.26)
+        b.cyl(iron, x, 0.041, z, 0.069, 0.075, 0.05, 10, 0, gloss)
+      }
     for (let i = 0; i < 6; i++)
       b.box(
         pick([wood, '#e79347', '#cf6927']),
@@ -255,7 +282,8 @@ export function street(scene, b) {
         const z = side * (102 + n * 12)
         if (z < 55 && z > -185) lantern(b, rail(z) + 0.18, z, 0.12, false)
       }
-  for (let z of site.lamps) if (!mapped || z < 55) lantern(b, rail(z) + 0.18, z, 0.12, Math.abs(z) < 32)
+  for (let z of site.lamps)
+    if (!mapped || z < 55) lantern(b, rail(z) + 0.18, z, mapped ? -0.22 : 0.12, Math.abs(z) < 32)
   if (mapped) for (const [x, z] of parkLights) lantern(b, x, z, 0, false)
   lantern(b, ...site.lamp, -0.7, true)
   bench(b, site.bench)

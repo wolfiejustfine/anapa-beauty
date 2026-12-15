@@ -51,7 +51,7 @@ export function finish(renderer, scene, camera) {
  occl+=max(0.,dot(norm,d)/(len+.0001)-.127)*max(0.,1.-len/size);
  dir=mat2(-.737,.675,-.675,-.737)*dir;
  }
- return max(.54,1.-occl*.126);
+ return max(.48,1.-occl*.157);
  }
  void main(){
  vec3 rgb=texture2D(beauty,v).rgb;
@@ -65,7 +65,7 @@ export function finish(renderer, scene, camera) {
  }
  rgb/=13.;
  }
- rgb*=mix(1.,pow(ao(),1.53),exp(-pow(zAt(v)*density,2.)));
+ rgb*=mix(1.,pow(ao(),1.62),exp(-pow(zAt(v)*density,2.)));
  // Scatter only the brightest sunlit details into the neighbouring pixels.
  float sun=(1.-night)*(1.-overcast);
  vec3 warmth=vec3(0.);
@@ -80,9 +80,11 @@ export function finish(renderer, scene, camera) {
  rgb=pow(max(rgb,vec3(0.)),vec3(.988,1.008,1.018));
  rgb=mix(vec3(dot(rgb,vec3(.26,.64,.1))),rgb,1.075);
  float light=dot(rgb,vec3(.26,.64,.1));
- rgb+=vec3(.003,.003,.008)*(1.-light);
+ rgb+=vec3(.002,.003,.007)*(1.-light);
+ // Warm highlights above a cool sky fill, with a gentle toe in the shade.
+ rgb*=1.+sun*.22*(smoothstep(.085,.51,light)-.54);
  rgb+=vec3(.075,.03,.004)*light;
- rgb+=sun*rgb*(1.-rgb)*vec3(.23,.115,.085);
+ rgb+=sun*rgb*(1.-rgb)*vec3(.21,.14,.105);
  rgb*=1.-.225*dot(v-.5,v-.5);
  gl_FragColor=vec4(rgb,1.);
  #include <colorspace_fragment>

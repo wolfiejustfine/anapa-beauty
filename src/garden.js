@@ -1,9 +1,26 @@
 import { staticVisibility } from './visibility.js'
-import { T, V, s, c, pi, tau, cream, gold, iron, stone, gloss, standard, Batch, col, time } from './kit.js'
+import {
+  T,
+  V,
+  s,
+  c,
+  pi,
+  tau,
+  cream,
+  gold,
+  iron,
+  stone,
+  gloss,
+  standard,
+  Batch,
+  col,
+  time,
+  texture,
+} from './kit.js'
 import { seeded, site, level, axis, road, rail, cliff, garden, rand, pick, clamp } from './site.js'
 import { mapped, occupied } from './geography.js'
 import { needles, noise, barkMat } from './details.js'
-import { grasses, velvet, bloom, sprig } from './botany.js'
+import { grasses, velvet, bloom, sprig, whorl, petals, distantPlant } from './botany.js'
 import { air } from './climate.js'
 import { alley, sidewalk, nearest } from './district.js'
 const nearPath = (x, z) =>
@@ -11,7 +28,7 @@ const nearPath = (x, z) =>
   ((z > -32 && z < 43 && Math.abs(x - 76) < 10) ||
     (z > 6 && z < 52 && Math.min(nearest(x, z, alley).dist, nearest(x, z, sidewalk).dist) < 8))
 const bark = '#8b5636',
-  herbs = ['#427129', '#66932c', '#789425', '#3c6519', '#99b32a']
+  herbs = ['#266936', '#497d24', '#71921c', '#305917', '#80a623']
 // A mipmapped pair of skew projections hides seams at the top and sides of each crown.
 let grainSeed = 5729
 const grain = new T.DataTexture(
@@ -28,35 +45,66 @@ grain.minFilter = T.LinearMipmapLinearFilter
 grain.magFilter = T.LinearFilter
 grain.wrapS = grain.wrapT = T.RepeatWrapping
 grain.needsUpdate = true
+// Layer sunlit tips over recesses. Project the same seamless pattern onto
+// every irregular crown at a scale set by the plant's dimensions in metres.
+const tips = texture(256, (g, n) => {
+  const rand = () => (grainSeed = (Math.imul(grainSeed, 1664525) + 1013904223) >>> 0) / 4294967296
+  g.fillStyle = '#414141'
+  g.fillRect(0, 0, n, n)
+  for (let i = 0; i < 680; i++) {
+    const x = rand() * n,
+      y = rand() * n,
+      v = rand()
+    for (let k = 0; k < 8; k++) {
+      const a = k * 2.4 + i,
+        r = rand() * 9,
+        w = 1.6 + rand() * 2.9
+      const l = 42 + v * 113 + rand() * 89
+      g.fillStyle = 'rgb(' + l + ',' + l + ',' + l + ')'
+      const u = (x + r * c(a) + n) % n,
+        t = (y + r * s(a) + n) % n
+      for (let j = 0; j <= (u < 8 || u > n - 8 ? 1 : 0); j++)
+        for (let m = 0; m <= (t < 8 || t > n - 8 ? 1 : 0); m++) {
+          g.beginPath()
+          g.ellipse(u + (u < 8 ? n : -n) * j, t + (t < 8 ? n : -n) * m, w, w * 0.48, a, 0, tau)
+          g.fill()
+        }
+    }
+  }
+})
+tips.colorSpace = T.NoColorSpace
 const leaves = new T.MeshLambertMaterial({ vertexColors: true })
 leaves.onBeforeCompile = (shader) => {
   shader.uniforms.freckles = { value: grain }
+  shader.uniforms.tips = { value: tips }
   shader.uniforms.seconds = time
   shader.uniforms.gust = air.gust
   shader.uniforms.solar = air.solar
   shader.uniforms.night = air.night
   shader.uniforms.cover = air.overcast
   shader.vertexShader =
-    'uniform float seconds, gust; varying vec3 vLeaf;\n' +
+    'uniform float seconds, gust; varying vec3 vLeaf,foliage;\n' +
     shader.vertexShader.replace(
       '#include <begin_vertex>',
       `
  vec3 transformed=position;
  vLeaf=position;
+ foliage=position*vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)) + .061*instanceMatrix[3].xyz;
  transformed.x+=(.028*gust)*position.y*sin(seconds*1.35+instanceMatrix[3].x*1.7+instanceMatrix[3].z); `,
     )
   shader.fragmentShader =
-    'varying vec3 vLeaf;uniform sampler2D freckles;uniform vec3 solar;uniform float night,cover;\n' +
+    'varying vec3 vLeaf,foliage;uniform sampler2D freckles,tips;uniform vec3 solar;uniform float night,cover;\n' +
     shader.fragmentShader
       .replace(
         '#include <color_fragment>',
         `
  #include <color_fragment>
- vec3 leaf=vLeaf*.27;
- float mottling=texture2D(freckles,leaf.xy+leaf.z*vec2(.54,-.53)).r;
- float detail=texture2D(freckles,leaf.yz*2.7+leaf.x*vec2(-1.3,1.42)+mottling*.009).r;
- float dapple=mottling+detail-1.;
- diffuseColor.rgb*=vec3(.98+.14*vLeaf.y,1.+.09*vLeaf.y,.97)*(1.+.54*dapple);`,
+ vec2 canopy=foliage.xy+foliage.z*vec2(.64,-.79);
+ float mottling=texture2D(freckles,canopy*.043).r-.5;
+ float tufts=texture2D(tips,canopy*.30+mottling*.016,-.38).r-.56;
+ float detail=texture2D(tips,(foliage.zy+foliage.x*vec2(-.72,.39))*.68,-.46).r-.56;
+ float dapple=clamp(.76*mottling+tufts+.77*detail,-.68,.78);
+ diffuseColor.rgb*=vec3(.85+.17*vLeaf.y+.22*dapple,1.+.08*vLeaf.y,1.04)*(1.+.92*dapple);`,
       )
       .replace(
         '#include <opaque_fragment>',
@@ -64,8 +112,8 @@ leaves.onBeforeCompile = (shader) => {
       vec3 sunRay=normalize(mat3(viewMatrix)*solar);
       float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.);
       float light=smoothstep(-.4,.74,dot(sunRay,normal));
-      float wrap=(1.-night)*(1.-cover)*(.24+.76*light)*(.7+.3*dapple);
-      outgoingLight+=wrap*diffuseColor.rgb*vec3(1.52,1.01,.26)*(.23+.94*edge);
+      float wrap=(1.-night)*(1.-cover)*(.235+.765*light)*(.76+.63*dapple);
+      outgoingLight+=wrap*diffuseColor.rgb*vec3(1.66,1.26,.28)*(.26+1.24*edge);
       #include <opaque_fragment>`,
       )
 }
@@ -85,6 +133,9 @@ function foliageGeo(k) {
   g.setAttribute('color', new T.Float32BufferAttribute(C, 3))
   return g
 }
+const sprays = leaves.clone()
+sprays.side = T.DoubleSide
+sprays.onBeforeCompile = leaves.onBeforeCompile
 const tuft = foliageGeo(1),
   leaf = foliageGeo(0),
   bush = foliageGeo(3)
@@ -94,7 +145,7 @@ export function foliageDetail(scene, sun) {
     scene,
     (g) => g === sprig || g === needles,
     sun,
-    (g) => (g === tuft ? leaf : g === bush ? tuft : null),
+    (g) => (g === tuft ? leaf : g === bush ? tuft : distantPlant(g)),
   )
 }
 export const crown = (b, x, y, z, w, h, d, color, geo = tuft) => {
@@ -116,8 +167,8 @@ export const crown = (b, x, y, z, w, h, d, color, geo = tuft) => {
   if (geo === tuft && w > 0.26 && w < 0.62 && h > 0.21 && Math.abs(z) < 5 && y > 5.2)
     b.add(sprig, color, x, y, z, w * 1.04, h * 1.08, d * 1.04, yaw, velvet)
   b.add(geo, color, x, y, z, w, h, d, yaw, leaves)
-  if ((geo === tuft && w < 0.65 && Math.abs(z) < 42) || (geo === bush && Math.abs(z) < 45))
-    b.add(needles, color, x, y, z, w, h, d, yaw, leaves)
+  if ((geo === tuft && w < 0.65 && Math.abs(z) < 42) || (geo === bush && Math.abs(z) < 45 && h < 3 * w))
+    b.add(needles, color, x, y, z, w, Math.min(h, 1.8 * w), d, yaw, sprays)
 }
 function pine(b, x, z, h) {
   x = Math.max(garden(z) + 0.74, x)
@@ -154,25 +205,37 @@ function pine(b, x, z, h) {
           X = r * c(a) - (coastal ? 3.5 : 0),
           Z = r * s(a),
           start = trunk[j > 8 ? 3 : 2]
-        const arm = [X * 0.5 - (coastal ? 1.39 : 0.25), y - 1.11, Z * 0.5]
+        const arm = [
+          X * 0.5 - (coastal ? 1.39 : 0.25) + 0.23 * s(j),
+          y - 1.24 + 0.37 * c(j * 4),
+          Z * 0.5 + 0.31 * c(j),
+        ]
         b.rod(bark, start, arm, 0.143, 0.09, 9, barkMat)
         b.rod(bark, arm, [X, y, Z], 0.093, 0.037, 8, barkMat)
-        for (let u of [-1, 1]) b.rod('#996141', arm, [X + 0.69 * u, y - 0.041, Z - 0.42 * u], 0.06, 0.021)
-        const color = pick(['#668327', '#698723', '#839929', '#6a9126', '#628223'])
+        for (let u of [-1, 1]) {
+          const fork = [
+            0.31 * arm[0] + 0.69 * X + 0.42 * u,
+            y - 0.74 + 0.13 * u * c(j),
+            0.25 * arm[2] + 0.75 * Z - 0.26 * u,
+          ]
+          b.rod('#996141', arm, fork, 0.065, 0.044, 6, barkMat)
+          b.rod(bark, fork, [X + 0.69 * u, y - 0.041, Z - 0.42 * u], 0.045, 0.019, 6, barkMat)
+        }
+        const color = pick(['#476c24', '#517824', '#75962a', '#558824', '#537320'])
         crown(b, X, y, Z, 1.49, 0.674, 1.34, color, bush)
         for (let k = 0; k < 27; k++) {
           let t = k * 2.399,
             r1 = Math.sqrt(rand()) * 1.67,
-            size = rand(0.23, 0.59)
+            size = rand(0.21, 0.565)
           crown(
             b,
             X + r1 * c(t),
             y + 0.59 - r1 * 0.29 + rand(-0.15, 0.22),
             Z + r1 * s(t),
             size,
-            size * 0.89,
+            size * (0.85 + 0.22 * c(t * 1.7)),
             size,
-            pick([color, '#9baf26', '#82a01c', '#b2b528']),
+            pick([color, '#8eaa1d', '#769816', '#afbc2a']),
           )
         }
       }
@@ -195,7 +258,7 @@ function spire(b, x, z, h) {
       f * 0.661,
       h * rand(0.073, 0.17),
       f * 0.71,
-      pick(['#487322', '#426822', '#68811a', '#31582b']),
+      pick(['#2d6027', '#275828', '#51721b', '#164f2d']),
       leaf,
     )
   }
@@ -205,20 +268,20 @@ function flower(b, x, y, z, k, lavender = false) {
     for (let j = 0; j < 25; j++) {
       const u = rand(-0.18, 0.18),
         v = rand(-0.17, 0.17),
-        h = rand(0.21, 0.57)
+        h = rand(0.186, 0.605)
       b.rod('#4d762f', [x, y, z], [x + u, y + h, z + v], 0.007, 0.004, 4)
       for (let i = 0; i < 4; i++)
         b.add(
-          bloom,
-          pick(['#8848b2', '#b75ad3', '#eb9dff', '#ac6ceb']),
+          whorl,
+          pick(['#7032ad', '#b046cd', '#df91fd', '#9656f0']),
           x + u * (1 + i * 0.068),
-          y + h + i * 0.042,
+          y + h + i * 0.055,
           z + v * (1 + i * 0.068),
-          0.041 - i * 0.004,
-          0.062,
-          0.04 - i * 0.004,
+          0.052 - i * 0.007,
+          0.087,
+          0.051 - i * 0.007,
           [v * 2, i * 2.4, -u * 2],
-          velvet,
+          petals,
         )
     }
     return
@@ -229,7 +292,7 @@ function flower(b, x, y, z, k, lavender = false) {
       X = x + c(a) * r,
       Z = z + s(a) * r,
       Y = y + 0.177 - r * 0.63 + rand(-0.023, 0.018)
-    b.add(bloom, k, X, Y, Z, 0.106, 0.066, 0.109, [0.44 * c(a), a, 0.53 * s(a)], velvet)
+    b.add(bloom, k, X, Y, Z, 0.113, 0.088, 0.116, [0.52 * c(a), a, 0.63 * s(a)], petals)
     b.rock('#ffd04c', X, Y + 0.049, Z, 0.023, 0.024, 0.021)
   }
 }
@@ -324,14 +387,17 @@ export function gardenLife(scene, b) {
       }
       let k = pick(['#fb2440', '#f54559', '#ff87a2', '#ffec93', '#fffced'])
       for (let i = 0; i < 10; i++)
-        b.rock(
+        b.add(
+          bloom,
           k,
           x + rand(-0.6, 0.24),
           y + 0.21 + h * 0.75 + rand(-0.13, 0.22),
           z + rand(-0.26, 0.26),
-          0.086,
-          0.092,
-          0.084,
+          0.138,
+          0.13,
+          0.136,
+          [0.42 * c(i), i, 0.95 + 0.34 * s(i)],
+          petals,
         )
     }
   }
@@ -348,14 +414,17 @@ export function gardenLife(scene, b) {
     const h = rand(0.41, 1.6)
     crown(b, x, h * 0.49, z, 0.824, h * 0.72, 0.82, pick(herbs), bush)
     for (let k = 0; k < 8; k++)
-      b.rock(
+      b.add(
+        bloom,
         pick(['#ff3851', '#fffdd6', '#ffdb39']),
         x + rand(-0.51, 0.51),
         h + rand(-0.08, 0.26),
         z + rand(-0.51, 0.51),
-        0.112,
-        0.105,
-        0.118,
+        0.152,
+        0.145,
+        0.158,
+        [0.66, k * 2.4, 0.84],
+        petals,
       )
   }
   for (let j = 0; j < 390; j++) {
@@ -373,14 +442,17 @@ export function gardenLife(scene, b) {
     crown(b, x, level(z) + 0.44 * h, z, h * 1.4, h, h * 1.36, pick(herbs))
     if (j % 3 === 0)
       for (let k = 0; k < 8; k++)
-        b.rock(
+        b.add(
+          bloom,
           pick(['#ff3e73', '#fb8fa5', '#fff8c7']),
           x + rand(-0.48, 0.46),
           level(z) + 1.4 * h + rand(-0.12, 0.12),
           z + rand(-0.45, 0.43),
-          0.103,
-          0.121,
-          0.113,
+          0.139,
+          0.126,
+          0.145,
+          [0.68, k * 2.4, 0.62],
+          petals,
         )
   }
   if (mapped) {
@@ -490,7 +562,14 @@ export function gardenLife(scene, b) {
       crown(b, X, 0.348, Z, 0.32, 0.282, 0.374, pick(herbs))
       b.add(sprig, j % 3 ? '#659334' : '#41903b', X, 0.37, Z, 0.34, 0.305, 0.38, a, velvet)
       if (j % 2 === 0)
-        flower(b, X, 0.586, Z, pick(['#ed1136', '#ff3038', '#ff4161']), Math.abs(Z - z) > 1.24 || j % 7 === 0)
+        flower(
+          b,
+          X,
+          0.641 + 0.086 * s(a * 3 + Z),
+          Z,
+          pick(['#da0626', '#ff2032', '#fd3561']),
+          Math.abs(Z - z) > 1.24 || j % 7 === 0,
+        )
     }
   }
 }

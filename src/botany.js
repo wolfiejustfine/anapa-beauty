@@ -5,14 +5,14 @@ import { time } from './kit.js'
 let state = 441
 const rnd = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296
 // Folded blades and petals have different normals and brightness on either side of the crease.
-function fan(n, kind) {
+function fan(n, kind, distant = false) {
   const p = [],
     t = [],
     norm = []
   function tri(a, b, c, light) {
     const u = b.clone().sub(a).cross(c.clone().sub(a)).normalize()
     if (u.y < 0) u.negate()
-    u.y += 0.74
+    u.y += kind === 'leaf' ? 0.43 : 0.74
     u.normalize()
     for (const [v, k] of [
       [a, light * 0.55],
@@ -54,8 +54,25 @@ function fan(n, kind) {
       mid = u.clone().multiplyScalar(1.015)
       tip = u.clone().multiplyScalar(1.055 + 0.124 * rnd())
       tip.y += 0.09
-      w = 0.057 + rnd() * 0.068
-      l = 0.68 + 0.28 * h + 0.36 * rnd()
+      w = 0.076 + rnd() * 0.086
+      l = 0.78 + 0.39 * h + 0.43 * rnd()
+    }
+    if (distant) {
+      if (kind === 'grass') {
+        tri(
+          base.clone().addScaledVector(side, -w * 1.52),
+          base.clone().addScaledVector(side, w * 1.52),
+          tip,
+          l,
+        )
+      } else {
+        const a = tip.clone().addScaledVector(side, 0.36)
+        const b = tip.clone().addScaledVector(side, -0.36)
+        tip.y += 0.21
+        tri(base, a, tip, l)
+        tri(base, tip, b, l * 1.12)
+      }
+      continue
     }
     const left = mid.clone().addScaledVector(side, w),
       right = mid.clone().addScaledVector(side, -w)
@@ -87,7 +104,32 @@ function fan(n, kind) {
 export const bloom = fan(12, 'flower'),
   sprig = fan(53, 'leaf')
 export const tuft = fan(17, 'grass')
+// A single lavender whorl spans only a few pixels. Five petals leave room
+// for the taller, staggered flower spikes without advancing the meadow seed.
+const meadowSeed = state
+export const whorl = fan(5, 'flower')
+const distantFlower = fan(6, 'flower', true)
+const distantGrass = fan(10, 'grass', true)
+export function distantPlant(g) {
+  if (g === bloom || g === whorl) return distantFlower
+  if (g === tuft) return distantGrass
+  return null
+}
+state = meadowSeed
 export const velvet = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
+export const petals = velvet.clone()
+petals.onBeforeCompile = (shader) => {
+  shader.uniforms.lightLevel = air.daylight
+  shader.fragmentShader =
+    'uniform float lightLevel;\n' +
+    shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+  // Sunlight transmitted through thin petals, including their shaded backs.
+  outgoingLight+=diffuseColor.rgb*lightLevel*(.19+.23*abs(normal.y));
+  #include <opaque_fragment>`,
+    )
+}
 export const reed = velvet.clone()
 reed.onBeforeCompile = (shader) => {
   shader.uniforms.seconds = time

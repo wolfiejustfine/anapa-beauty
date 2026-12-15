@@ -66,6 +66,14 @@ function villa(b, x, z, w, d, floors, color, detail, cottage = false) {
           b.box(trim, i * (l / 2 - 0.138), h / 2, r + 0.035, 0.236, h, 0.127)
           for (let a of [0.44, h - 0.51]) b.box(stone, i * (l / 2 - 0.138), a, r + 0.043, 0.313, 0.191, 0.197)
         }
+        if (Math.abs(z) < 35) {
+          b.box('#c2976a', 0, h - 0.065, R - 0.016, L, 0.075, 0.081)
+          b.box(cream, 0, h - 0.012, R + 0.016, L, 0.048, 0.057)
+          for (let side of [-1, 1]) {
+            const u = side * (l / 2 - 0.138)
+            for (let y = 0.82; y < h - 0.53; y += 0.48) b.box(stone, u, y, r + 0.081, 0.246, 0.028, 0.064)
+          }
+        }
         if (Math.abs(z) < 35)
           for (let x = -l / 2 + 0.24; x < l / 2; x += 0.42)
             b.box(trim, x, h - 0.219, r + 0.154, 0.124, 0.24, 0.25, [-0.4, 0, 0])
@@ -82,7 +90,7 @@ function villa(b, x, z, w, d, floors, color, detail, cottage = false) {
                 b.box('#56321e', 0, 1.46, 0.17, 1.17, 2.64, 0.073)
                 for (let a of [-1, 1]) {
                   b.box('#a25933', a * 0.265, 0.87, 0.23, 0.432, 1, 0.05)
-                  b.box(glass, a * 0.265, 2.01, 0.23, 0.432, 0.935, 0.05)
+                  b.box(glass, a * 0.265, 2.01, 0.23, 0.432, 0.935, 0.05, 0, windows)
                   b.rod(umber, [a * 0.91, 1.98, 0.14], [a * 0.91, 2.89, 1.18], 0.063)
                   b.box(terra, a * 0.56, 3, 0.71, 1.27, 0.14, 1.64, [0, 0, -a * 0.322])
                   b.box(umber, a * 0.56, 2.927, 1.491, 1.294, 0.126, 0.112, [0, 0, -a * 0.322])
@@ -300,6 +308,16 @@ export function town(scene, b) {
           }
           if (id === '223519457' && L > 6 && (Math.sin(edge) < -0.8 || Math.cos(edge) > 0.8))
             coastalCanopy(b, L, H)
+          if (detailed && L > 2.6) {
+            b.box(cream, 0, H - 0.265, 0, L + 0.29, 0.096, 0.43)
+            b.box('#b59174', 0, H - 0.364, 0, L + 0.15, 0.065, 0.29)
+            const steps = Math.ceil(L / 0.61)
+            for (let k = 0; k < steps; k++) {
+              const u = ((k + 0.5) / steps - 0.5) * L
+              b.box(trim, u, H - 0.331, 0.143, 0.129, 0.229, 0.173, [-0.39, 0, 0])
+            }
+            for (let y = 0.81; y < H - 0.44; y += 0.51) b.box('#c9a881', -L * 0.5, y, 0, 0.298, 0.03, 0.334)
+          }
           b.box(umber, 0, H - 0.1, 0, L + 0.38, 0.21, 0.56)
           b.box(tint, 0, H + (p.length === 4 ? 0.03 : 0.27), 0, L + 0.25, 0.17, 0.51)
           b.box(stone, 0, 0.24, 0, L + 0.14, 0.51, 0.19)
@@ -329,6 +347,13 @@ export function town(scene, b) {
               b.box(cream, X, y, 0, 0.077, 1.82, 0.31)
               b.box(cream, X, y + 0.39, 0, 1.52, 0.077, 0.32)
               b.box(stone, X, y - 0.94, 0, 1.74, 0.12, 0.43)
+              if (detailed) {
+                b.box(cream, X, y + 1.013, 0.14, 1.88, 0.072, 0.191)
+                for (let side of [-1, 1]) {
+                  b.box('#ffe2b7', X + 0.763 * side, y, 0.117, 0.072, 1.87, 0.082)
+                  b.box(cream, X + 0.629 * side, y - 0.988, 0.111, 0.138, 0.212, 0.157, [-0.28, 0, 0])
+                }
+              }
               if (f > 0 && i % 3 === 1 && L > 8) {
                 b.box(cream, X, y - 1.11, 0, 2.48, 0.21, 1.84)
                 for (const dir of [-1, 1]) {
