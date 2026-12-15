@@ -31,6 +31,13 @@ export function checkRoam() {
   }
   drive([], 60)
   verify(car.speed === 0 && car.meters === 0, 'no automatic acceleration')
+  car.leave(p)
+  walk(p, 'ArrowUp', 38, car)
+  walk(p, 'ArrowRight', 52, car)
+  verify(p.x > 46.5 && p.z > -26.7, 'cross under canopy in front of parked car')
+  verify(!clearFooting(46.58, -25.66), 'solid tree trunk')
+  walk(p, 'ArrowLeft', 33, car)
+  verify(car.board(p), 'return from opposite sidewalk')
   drive(['ArrowDown'], 30)
   verify(car.x < 41 && car.speed < 0, 'reverse from parking')
   drive(['Space'], 12)

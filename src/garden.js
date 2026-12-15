@@ -262,8 +262,11 @@ export function gardenLife(scene, b) {
         const h = Math.max(nearPath(x, z) ? 7.95 : 0, rand(2.4, 9)),
           r = Math.min(rand(1.45, 3.8), 0.54 * (x - Math.max(garden(z), garden(z - 4), garden(z + 4))))
         const b = target(x, z)
-        b.cyl(bark, x, h * 0.33, z, 0.18, h * 0.71, 0.139, 9, 0, barkMat)
-        crown(b, x, h * 0.73, z, r, h * 0.4, r, pick(herbs), bush)
+        // Keep the entire crown above a pedestrian's head, including the
+        // lower leaf clusters and the clearance margin used by the camera.
+        const lift = Math.max(0, 2.24 - 0.3 * h)
+        b.cyl(bark, x, h * 0.33 + lift / 2, z, 0.18, h * 0.71 + lift, 0.139, 9, 0, barkMat)
+        crown(b, x, h * 0.73 + lift, z, r, h * 0.4, r, pick(herbs), bush)
         b.ao(x, z, r * 3, r * 3, -0.05)
       }
     }
@@ -524,7 +527,7 @@ export function park(b) {
       const x = rand(-7, 70),
         z = rand(-185, -140)
       if ((x > 60 && z < -157) || (x > 21 && x < 43 && z < -159) || (x > 63 && z > -152)) continue
-      const h = rand(5.5, 10.4),
+      const h = Math.max(6.6, rand(5.5, 10.4)),
         r = rand(1.65, 3.8)
       b.cyl(bark, x, h * 0.33, z, 0.219, h * 0.71, 0.148, 9, 0, barkMat)
       crown(b, x, h * 0.73, z, r, h * 0.37, r, pick(herbs), bush)
