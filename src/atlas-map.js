@@ -149,7 +149,8 @@ export function mapView(box, onSelect) {
     paint()
   }
   function frame() {
-    if (path) fit([...path.points, ...(path.foot?.points || []), selected.pin, path.start], 76)
+    if (path?.legs) fit([...path.points, path.start], 84)
+    else if (path) fit([...path.points, ...(path.foot?.points || []), selected.pin, path.start], 76)
     else if (selected) fit([selected.pin], 100)
     else if (items.length) fit(items.map((o) => o.place.pin))
     else home()
@@ -203,7 +204,9 @@ export function mapView(box, onSelect) {
     const startPin = marks.querySelector('.routeStart')
     if (startPin) {
       const point = position(path.start)
-      const [a, b] = position(selected.pin)
+      const [a, b] = position(
+        path.legs ? path.legs[Math.min(path.count, items.length - 1)].place.walk : selected.pin,
+      )
       startPin.hidden = Math.hypot(point[0] - a, point[1] - b) < 30
       if (!startPin.hidden) {
         pos(startPin, point)
@@ -215,21 +218,68 @@ export function mapView(box, onSelect) {
       pos(player, point)
       taken.push([...point, 12, 12])
     }
-    for (const { place, button } of items) {
-      const [x, y] = position(place.pin),
-        active = place === selected
-      const visible =
-        active || (!selected && x > 19 && x < w - 19 && y > 19 && y < h - 19 && !hit(x, y, 20, 20))
-      button.hidden = !visible
-      if (!visible) continue
-      pos(button, [x, y])
-      taken.push([x, y, 19, 19])
-      button.classList.toggle('selected', active)
-      const label = button.lastElementChild
-      const half = place.short.length * 3.7 + 8
-      label.hidden = x < half || x > w - half || y > h - 50 || hit(x, y + 33, half, 10)
-      if (!label.hidden) taken.push([x, y + 33, half, 10])
-    }
+    if (path?.legs) {
+      const offset = [
+        [0, 0],
+        [0, -43],
+        [43, 0],
+        [-43, 0],
+        [0, 43],
+        [34, -34],
+        [-34, -34],
+        [34, 34],
+        [-34, 34],
+        [0, -82],
+        [80, 0],
+        [-80, 0],
+        [0, 82],
+      ]
+      for (const { place, button } of items) {
+        const [u, v] = position(place.walk)
+        button.hidden = u < 0 || u > w || v < 0 || v > h
+        if (button.hidden) continue
+        const [dx, dy] =
+          offset.find(
+            ([dx, dy]) =>
+              u + dx >= 18 &&
+              u + dx <= w - 18 &&
+              v + dy >= 18 &&
+              v + dy <= h - 18 &&
+              !hit(u + dx, v + dy, 17, 17),
+          ) || offset[0]
+        const x = u + dx,
+          y = v + dy
+        pos(button, [x, y])
+        const line = button.firstElementChild
+        line.style.width = Math.hypot(dx, dy) + 'px'
+        line.style.transform = 'rotate(' + Math.atan2(-dy, -dx) + 'rad)'
+        taken.push([x, y, 18, 18])
+      }
+      for (const { place, button } of items) {
+        if (button.hidden) continue
+        const x = parseFloat(button.style.left),
+          y = parseFloat(button.style.top) + 31,
+          half = place.short.length * 3.65 + 9
+        const label = button.lastElementChild
+        label.hidden = x < half || x > w - half || y > h - 21 || hit(x, y, half, 10)
+        if (!label.hidden) taken.push([x, y, half, 10])
+      }
+    } else
+      for (const { place, button } of items) {
+        const [x, y] = position(place.pin),
+          active = place === selected
+        const visible =
+          active || (!selected && x > 19 && x < w - 19 && y > 19 && y < h - 19 && !hit(x, y, 20, 20))
+        button.hidden = !visible
+        if (!visible) continue
+        pos(button, [x, y])
+        taken.push([x, y, 19, 19])
+        button.classList.toggle('selected', active)
+        const label = button.lastElementChild
+        const half = place.short.length * 3.7 + 8
+        label.hidden = x < half || x > w - half || y > h - 50 || hit(x, y + 33, half, 10)
+        if (!label.hidden) taken.push([x, y + 33, half, 10])
+      }
     for (const el of marks.querySelectorAll('.districtName')) {
       const [x, y] = position(districtNames[el.dataset.n])
       el.hidden = scale > 1.8 || x < 65 || x > w - 65 || y < 12 || y > h - 34 || hit(x, y, 66, 10)
@@ -239,7 +289,7 @@ export function mapView(box, onSelect) {
     scaleLabel.style.width = n * scale + 'px'
     scaleLabel.textContent = metres(n)
   }
-  function show(list, where, focus, journey, reset) {
+  function show(list, where, focus, journey, reset, chosen = []) {
     pose = where
     selected = focus
     path = journey
@@ -260,15 +310,26 @@ export function mapView(box, onSelect) {
           .map(([, , name], i) => `<span class="districtName" data-n="${i}">${name}</span>`)
           .join(''),
       )
-    items = list.map((place) => {
+    items = list.map((place, index) => {
       const button = document.createElement('button')
       button.dataset.spot = place.key
       button.className = 'atlasPin ' + place.group
       button.setAttribute('aria-label', place.title)
       button.title = place.title
       button.innerHTML = symbol(place.symbol || place.group) + '<span>' + place.short + '</span>'
+      if (path?.legs) {
+        button.classList.add('walkPin')
+        button.classList.toggle('walkPast', index < path.count)
+        button.classList.toggle('walkNext', index === path.count)
+        button.innerHTML = '<i></i><b>' + (index + 1) + '</b><span>' + place.short + '</span>'
+        button.setAttribute('aria-label', index + 1 + ' · ' + place.title)
+      } else if (chosen.includes(place.key)) {
+        button.classList.add('inWalk')
+        button.innerHTML = '<b>' + (chosen.indexOf(place.key) + 1) + '</b><span>' + place.short + '</span>'
+      }
       button.onclick = () => {
-        if (place === selected) fit([place.pin], 85)
+        if (path?.legs) fit([place.walk], 92)
+        else if (place === selected) fit([place.pin], 85)
         else onSelect(place)
       }
       marks.append(button)
@@ -280,12 +341,23 @@ export function mapView(box, onSelect) {
         `<polyline class="${kind}" points="${points.map((p) => p.join(',')).join(' ')}"/>`
       const start = path.points[0]
       const walk = path.foot?.points
-      ink.innerHTML =
-        line(path.points, 'routeBorder') +
-        line(path.points, 'mainLine') +
-        (path.approach > 3 ? line([path.start, start], 'walkLine') : '') +
-        (walk ? line([path.points.at(-1), ...walk], 'walkLine') : '')
-      if (!path.here) {
+      if (path.legs) {
+        const tracks = path.legs.map((l) => l.points)
+        ink.innerHTML =
+          tracks.map((points) => line(points, 'routeBorder')).join('') +
+          tracks.map((points, i) => line(points, i < path.count ? 'walkDone' : 'walkFuture')).join('')
+        const current = path.legs[path.count]
+        if (current)
+          ink.innerHTML +=
+            line(current.points, 'mainLine') +
+            (current.approach > 3 ? line([current.start, current.points[0]], 'walkLine') : '')
+      } else
+        ink.innerHTML =
+          line(path.points, 'routeBorder') +
+          line(path.points, 'mainLine') +
+          (path.approach > 3 ? line([path.start, start], 'walkLine') : '') +
+          (walk ? line([path.points.at(-1), ...walk], 'walkLine') : '')
+      if (path.legs ? !path.finished && pose.mode !== 'walk' : !path.here) {
         const marker = document.createElement('span')
         marker.className = 'routeStart'
         marker.title = path.origin
@@ -350,7 +422,8 @@ export function mapView(box, onSelect) {
   box.querySelector('#fitMap').onclick = frame
   box.querySelector('#myLocation').onclick = home
   new ResizeObserver(() => {
-    if (pose && box.clientWidth) selected || items.length < destinations.length ? frame() : home()
+    if (pose && box.clientWidth) path || selected || items.length < destinations.length ? frame() : home()
   }).observe(box)
+  show.centerOn = (point) => fit([point], 95)
   return show
 }

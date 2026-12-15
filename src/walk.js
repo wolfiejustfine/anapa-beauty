@@ -1,5 +1,5 @@
 import { roam } from './roam.js'
-import { southLimit, rail, garden, level, site, clamp, rest } from './site.js'
+import { walkingSpeed, southLimit, rail, garden, level, site, clamp, rest } from './site.js'
 import { exploreStep } from './explore.js'
 import { blocked } from './flight.js'
 import { northLimit, districtStep, floor } from './district.js'
@@ -53,7 +53,8 @@ export class Walker {
       x = (k('KeyD') || k('ArrowRight')) - (k('KeyA') || k('ArrowLeft')) + this.ax,
       z = (k('KeyS') || k('ArrowDown')) - (k('KeyW') || k('ArrowUp')) + this.az
     let speed =
-        (k('ShiftLeft') || k('ShiftRight') || this.stickRun ? 4.7 : 2.05) / Math.max(1, Math.hypot(x, z)),
+        (k('ShiftLeft') || k('ShiftRight') || this.stickRun ? 4.7 : walkingSpeed) /
+        Math.max(1, Math.hypot(x, z)),
       a = Math.cos(p.yaw),
       b = Math.sin(p.yaw),
       f = 1 - Math.exp(-dt * 12)

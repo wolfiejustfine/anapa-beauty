@@ -76,6 +76,7 @@ export function axis(z) {
     2.7 * Math.sin(z * 0.116) * clamp((Math.abs(z) - 18) / 16, 0, 1)
   )
 }
+export const walkingSpeed = 2.05
 // The southern promenade narrows between the sea railing and the old cemetery.
 export const southLimit = mapped ? 274 : 108
 export const activityLimits = mapped ? [-181, 351] : [-120, 120]

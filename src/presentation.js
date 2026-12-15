@@ -382,7 +382,7 @@ export function presentation(params, canvas, nav, ui) {
   else if (
     !clean &&
     (!view || view === 'start') &&
-    !['map', 'album', 'tour', 'visit', 'archive', 'spot'].some((k) => params.has(k))
+    !['map', 'route', 'album', 'tour', 'visit', 'archive', 'spot'].some((k) => params.has(k))
   )
     display('start')
   return {

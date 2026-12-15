@@ -1,3 +1,4 @@
+import { createWalkPlan } from './walk-plan.js'
 import { postcards } from './postcards.js'
 import { travelMap } from './atlas.js'
 import { itinerary, direction, currentMode } from './directions.js'
@@ -336,12 +337,34 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
     },
     (spot) => atlas(spot),
   )
-  function setJourney(journey, spot) {
-    trip = { journey, points: journey.points, photo: spot }
+  const plan = createWalkPlan()
+  let lastSave = 0
+  function saveWalk(force = true) {
+    if (trip?.custom && !plan.complete) plan.remember(nav.walkCheckpoint(), force)
+  }
+  window.addEventListener('pagehide', () => saveWalk())
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) saveWalk()
+  })
+  function startWalk() {
+    if (!plan.next) return false
+    const leg = itinerary(nav.pose, plan.next, 'walk')
+    if (!leg) return false
+    if (plan.checkpoint) {
+      if (!nav.resumeWalk(plan.checkpoint)) return false
+    } else if (!nav.travel(leg)) return false
+    challengeMode(false)
+    setJourney(itinerary(nav.pose, plan.next, 'walk'), null, true)
+    saveWalk()
+    return true
+  }
+  function setJourney(journey, spot, custom = false) {
+    const continuing = custom && trip?.custom
+    trip = { journey, points: journey.points, photo: spot, custom }
     stage = 1
     lastHint = ''
     quiz.reset(false)
-    toggleMini(true)
+    toggleMini(!continuing || !mini.hidden)
   }
   const atlas = travelMap(
     nav,
@@ -356,6 +379,7 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
     () => el('endTrip').click(),
     toggleMini,
     album,
+    { plan, startWalk, saveWalk },
   )
   el('chart').onclick = atlas
   mini.onclick = () => (trip && !trip.journey ? open() : atlas())
@@ -553,6 +577,7 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
   toggleMini(false)
   if (
     params.get('album') === '1' &&
+    !params.has('route') &&
     !params.has('tour') &&
     !params.has('map') &&
     !hud.hidden &&
@@ -565,12 +590,12 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
   }
   if (
     nav.pose.mode !== 'free' &&
-    params.get('map') === '1' &&
+    (params.get('map') === '1' || params.get('route') === '1') &&
     !hud.hidden &&
     !nav.room &&
     !params.has('tour')
   )
-    atlas()
+    atlas(params.get('route') === '1' ? 'route' : null)
   if (mapped && params.get('archive') === '1' && !hud.hidden && !nav.room && !params.has('tour')) {
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
@@ -641,7 +666,28 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
     }
     if (hint.hidden !== !trip) hint.hidden = !trip
     hud.classList.toggle('guiding', !!trip?.journey)
-    if (trip?.journey) {
+    if (trip?.custom && (pose.driving || pose.riding)) {
+      // A personal walk is paused on switching to transport. Keep the last pedestrian position.
+      el('endTrip').click()
+      return
+    }
+    let guidance
+    if (trip?.custom && !plan.complete && !ui.busy()) {
+      if (performance.now() - lastSave > 800) {
+        lastSave = performance.now()
+        saveWalk(false)
+      }
+      guidance = direction(pose, trip.journey)
+      if (guidance.arrived) {
+        guidance = null
+        plan.arrive(nav.walkCheckpoint())
+        if (plan.next) setJourney(itinerary(pose, plan.next, 'walk'), null, true)
+        else toggleMini(false)
+      }
+    }
+    if (trip?.custom && plan.complete) {
+      if (lastHint !== 'Прогулка завершена ✓') hint.textContent = lastHint = 'Прогулка завершена ✓'
+    } else if (trip?.journey) {
       const active = trip.journey
       const next = currentMode(pose)
       if (active.mode !== next) {
@@ -652,18 +698,20 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
           return
         }
       }
-      const step = direction(pose, trip.journey)
+      const step = guidance || direction(pose, trip.journey)
       if (step.off && trip.journey.mode === 'car') {
         const fresh = itinerary(pose, trip.journey.place, 'car')
         if (fresh && fresh.approach < 4) setJourney(fresh, trip.photo)
       }
       const tip = el('carTip')
       trip.photoReady = !!trip.photo && step.arrived && !trip.journey.foot
-      const msg = trip.photoReady
-        ? 'Снять открытку · ' + trip.photo.title
-        : pose.driving && tip.classList.contains('blocked')
-          ? tip.textContent
-          : step.label
+      const msg = trip.custom
+        ? plan.count + 1 + '/' + plan.size + ' · ' + step.label
+        : trip.photoReady
+          ? 'Снять открытку · ' + trip.photo.title
+          : pose.driving && tip.classList.contains('blocked')
+            ? tip.textContent
+            : step.label
       if (msg !== lastHint) hint.textContent = lastHint = msg
     } else if (trip?.district) {
       if (stage === 1 && (!trip.cycle || pose.riding) && arrived(nearest(pose.x, pose.z, trip.points))) {

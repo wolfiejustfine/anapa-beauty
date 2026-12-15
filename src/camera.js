@@ -69,6 +69,7 @@ import { moskvich } from './moskvich.js'
 import { FreeFlight, viewpoint } from './free-flight.js'
 import { followCamera } from './follow-camera.js'
 import { Walker, resolve, walkable } from './walk.js'
+import { clearFooting, openGround } from './roam.js'
 export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorTexture) {
   const mobileFactor = () => clamp((1.38 - camera.aspect) / 0.92, 0, 1)
   let following = false,
@@ -1133,6 +1134,23 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
       apply(p)
       ui.show(mode)
       canvas.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 280 })
+    },
+    walkCheckpoint() {
+      if (mode !== 'walk' || room || seating || car?.active || bike.riding) return null
+      const { x, z, yaw, pitch } = p
+      return { x, z, yaw, pitch }
+    },
+    resumeWalk(point) {
+      // Recheck the surface against the current scene, including the stairs and pier.
+      const { x, z, yaw, pitch } = point
+      const [u, v] = walkable(x, z)
+      if (!openGround(x, z) && (Math.hypot(u - x, v - z) > 0.05 || !clearFooting(x, z))) return false
+      this.resetOverview()
+      p = { ...start(), x, z, yaw, pitch, y: level(z) + floor(x, z) + site.eye }
+      mode = 'walk'
+      apply(p)
+      ui.show(mode)
+      return true
     },
     travel(journey) {
       const { here, mode: vehicle, points } = journey
