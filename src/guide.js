@@ -1,3 +1,4 @@
+import { postcards } from './postcards.js'
 import { travelMap } from './atlas.js'
 import { itinerary, direction, currentMode } from './directions.js'
 import { makeTrail, trail } from './trail.js'
@@ -324,8 +325,19 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
   for (const b of tools.children) {
     if (b.id !== 'person') b.append(b.getAttribute('aria-label'))
   }
-  function setJourney(journey) {
-    trip = { journey, points: journey.points }
+  const album = postcards(
+    nav,
+    camera,
+    photo,
+    () => {
+      pending = false
+      challengeMode(false)
+      el('endTrip').click()
+    },
+    (spot) => atlas(spot),
+  )
+  function setJourney(journey, spot) {
+    trip = { journey, points: journey.points, photo: spot }
     stage = 1
     lastHint = ''
     quiz.reset(false)
@@ -336,17 +348,22 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
     ui,
     open,
     () => trip,
-    (journey) => {
+    (journey, spot) => {
       if (!nav.travel(journey)) return false
-      setJourney(itinerary(nav.pose, journey.place, journey.mode))
+      setJourney(itinerary(nav.pose, journey.place, journey.mode), spot)
       return true
     },
     () => el('endTrip').click(),
     toggleMini,
+    album,
   )
   el('chart').onclick = atlas
   mini.onclick = () => (trip && !trip.journey ? open() : atlas())
   hint.onclick = () => {
+    if (trip?.photoReady) {
+      album.shoot(trip.photo)
+      return
+    }
     if (!trip?.quiz || !quiz.open()) mini.onclick()
   }
   el('fold').onclick = () => dialog.close()
@@ -432,7 +449,12 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
     el('zoom').oninput()
   }
   el('photo').onclick = () => photo(true)
-  el('leave').onclick = () => photo(false)
+  function leavePhoto() {
+    pending = false
+    if (album.shooting) album.exit()
+    else photo(false)
+  }
+  el('leave').onclick = leavePhoto
   el('zoom').oninput = () => {
     camera.zoom = Number(el('zoom').value)
     camera.updateProjectionMatrix()
@@ -445,6 +467,12 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
   window.addEventListener(
     'keydown',
     (e) => {
+      if (album.shooting && e.code === 'Space' && !e.target.closest?.('button,input')) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        if (!e.repeat) snap.click()
+        return
+      }
       if (
         shooting &&
         (e.code === 'Escape' ||
@@ -453,7 +481,10 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
           (e.code === 'KeyE' && nav.pose.mode !== 'free'))
       ) {
         e.stopImmediatePropagation()
-        if (e.code === 'Escape') photo(false)
+        if (e.code === 'Escape') {
+          e.preventDefault()
+          leavePhoto()
+        }
       }
     },
     true,
@@ -465,6 +496,10 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
   }
   function save() {
     pending = false
+    if (album.shooting) {
+      album.capture(canvas)
+      return
+    }
     const copy = document.createElement('canvas'),
       g = copy.getContext('2d')
     if (challenge && !done && !nav.room) {
@@ -516,6 +551,14 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
     }, 'image/png')
   }
   toggleMini(false)
+  if (
+    params.get('album') === '1' &&
+    !params.has('tour') &&
+    !params.has('map') &&
+    !hud.hidden &&
+    nav.pose.mode === 'mini'
+  )
+    album.open()
   if (mapped && !hud.hidden && nav.pose.mode === 'mini') {
     const r = outings.find((o) => o.key === params.get('tour'))
     if (r) dialog.querySelector(`[data-outing="${r.key}"]`).click()
@@ -551,6 +594,7 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
     el('guide').querySelector('[data-trip="3"]').click()
   }
   return () => {
+    if (album.shooting) album.frame()
     if (pending) save()
     const pose = nav.pose
     if (mapped && pose.mode === 'mini') {
@@ -602,7 +646,7 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
       const next = currentMode(pose)
       if (active.mode !== next) {
         const replacement = itinerary(pose, active.place, next)
-        if (replacement) setJourney(replacement)
+        if (replacement) setJourney(replacement, trip.photo)
         else {
           el('endTrip').click()
           return
@@ -611,10 +655,15 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
       const step = direction(pose, trip.journey)
       if (step.off && trip.journey.mode === 'car') {
         const fresh = itinerary(pose, trip.journey.place, 'car')
-        if (fresh && fresh.approach < 4) setJourney(fresh)
+        if (fresh && fresh.approach < 4) setJourney(fresh, trip.photo)
       }
       const tip = el('carTip')
-      const msg = pose.driving && tip.classList.contains('blocked') ? tip.textContent : step.label
+      trip.photoReady = !!trip.photo && step.arrived && !trip.journey.foot
+      const msg = trip.photoReady
+        ? 'Снять открытку · ' + trip.photo.title
+        : pose.driving && tip.classList.contains('blocked')
+          ? tip.textContent
+          : step.label
       if (msg !== lastHint) hint.textContent = lastHint = msg
     } else if (trip?.district) {
       if (stage === 1 && (!trip.cycle || pose.riding) && arrived(nearest(pose.x, pose.z, trip.points))) {

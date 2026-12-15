@@ -190,7 +190,8 @@ export const destinations = mapped
 for (const p of destinations) {
   p.title ??= stops[p.story].title
   p.pin ??= p.walk
-  p.picture = globalThis.anapaViews?.[p.key] || './photos/views/' + p.key + '.jpg'
+  const view = mapped ? p.key : 'art-' + p.key
+  p.picture = globalThis.anapaViews?.[view] || './photos/views/' + view + '.jpg'
   if (!mapped) {
     delete p.car
     delete p.story

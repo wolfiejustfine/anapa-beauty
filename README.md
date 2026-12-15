@@ -4,7 +4,26 @@
 
 [![Анапа. Красиво · «Москвич-412» у Анапского маяка](preview/anapa-krasivo.jpg)](https://wolfiejustfine.github.io/anapa-beauty/)
 
-**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.0.5](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.0.5/Anapa-Krasivo.html)
+**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.0.6](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.0.6/Anapa-Krasivo.html)
+
+## Открытки из Анапы · 1.0.6
+
+**[Открыть альбом](https://wolfiejustfine.github.io/anapa-beauty/?album=1)** · [Серия по концепту](https://wolfiejustfine.github.io/anapa-beauty/?layout=art&album=1)
+
+[![Шесть мест для съёмки от маяка до Центрального пирса](preview/ANAPA-106-album.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?album=1)
+
+На стартовом экране выберите **Другие режимы → Открытки из Анапы**. Во время прогулки откройте **Меню → Карта и маршруты** и в списке мест нажмите **Открытки из Анапы**.
+
+1. Нажмите на изображение, чтобы оказаться у точки съёмки. Кнопка **Карта** под изображением позволит пройти или проехать к ней по подсказкам. У цели нажмите **Снять открытку**.
+2. Поверните камеру мышью или пальцем. Для точной композиции попробуйте сетку и приближение. Если потеряли ориентир, нажмите **Вернуть ракурс**.
+3. Когда появится «В кадре», нажмите **Снять**. Посмотрите результат, переснимите или выберите **Сохранить в альбом**. На открытке останутся ваш кадр из 3D-сцены, подпись, номер и дата съёмки.
+4. Соберите всю серию и нажмите **Открыть плакат**. Открытки и общий плакат можно скачать в JPG. Обычный фоторежим по-прежнему снимает в PNG.
+
+| Открытка у маяка | Плакат из шести снимков |
+| --- | --- |
+| ![Просмотр перед сохранением](preview/ANAPA-106-lighthouse.jpg) | ![Плакат с открытками](preview/ANAPA-106-poster.jpg) |
+
+**Где хранятся снимки.** В этом браузере, в локальной базе IndexedDB. У планировки «По карте» шесть карточек, у «По концепту» три. У сайта и автономного HTML могут быть разные альбомы. Если хранилище недоступно, игра предупредит об этом. Скачайте важные кадры до закрытия вкладки или очистки данных браузера.
 
 ## Карта Анапы · 1.0.5
 

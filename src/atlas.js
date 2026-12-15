@@ -19,7 +19,7 @@ function photoLink(item) {
     : ''
 }
 
-export function travelMap(nav, ui, openPlan, getTrip, launch, end, toggle) {
+export function travelMap(nav, ui, openPlan, getTrip, launch, end, toggle, album) {
   const el = (id) => document.getElementById(id)
   const dialog = document.createElement('dialog')
   dialog.id = 'atlas'
@@ -38,6 +38,7 @@ export function travelMap(nav, ui, openPlan, getTrip, launch, end, toggle) {
    <div class="atlasFooter">
     <button id="cancelJourney" hidden>Завершить маршрут</button>
     <button id="toggleCompass" hidden></button>
+    <button id="openAlbum">${symbol('photo')}Открытки из Анапы${symbol('next')}</button>
     <button id="morePlan">${symbol('map')}Маршруты и подробный план${symbol('next')}</button>
    </div>
  </section>
@@ -48,7 +49,9 @@ export function travelMap(nav, ui, openPlan, getTrip, launch, end, toggle) {
     list = el('spotList'),
     card = el('atlasCard'),
     directory = el('atlasDirectory')
-  let group = 'all',
+  let viaAlbum,
+    photoSpot,
+    group = 'all',
     place,
     mode,
     pose,
@@ -93,6 +96,9 @@ export function travelMap(nav, ui, openPlan, getTrip, launch, end, toggle) {
     if (e.key === 'Enter') list.querySelector('button')?.click()
   }
   function overview() {
+    viaAlbum = false
+    photoSpot = null
+    el('openAlbum').hidden = false
     place = null
     card.hidden = true
     directory.hidden = false
@@ -101,6 +107,7 @@ export function travelMap(nav, ui, openPlan, getTrip, launch, end, toggle) {
     list.scrollTop = old
   }
   function select(item) {
+    el('openAlbum').hidden = true
     place = item
     const active = currentMode(pose)
     mode = place[active] ? active : 'walk'
@@ -121,8 +128,14 @@ export function travelMap(nav, ui, openPlan, getTrip, launch, end, toggle) {
      </div>
      <div id="routePreview" aria-live="polite"></div>
      <button id="goRoute" class="sunAction"></button>
-     <button id="goThere">Переместиться сюда</button>`
+     <button id="goThere">${photoSpot ? 'К точке съёмки' : 'Переместиться сюда'}</button>`
+    if (viaAlbum) el('backList').lastChild.textContent = 'К альбому'
     el('backList').onclick = () => {
+      if (viaAlbum) {
+        dialog.close()
+        album.open()
+        return
+      }
       overview()
       el('closeAtlas').focus({ preventScroll: true })
     }
@@ -130,8 +143,7 @@ export function travelMap(nav, ui, openPlan, getTrip, launch, end, toggle) {
       el('moreStory').onclick = () => {
         dialog.close()
         ui.story(place.story, () => {
-          open()
-          select(item)
+          open(photoSpot, item)
         })
       }
     if (el('oldPhotos')) el('oldPhotos').onclick = ui.showArchive
@@ -143,17 +155,23 @@ export function travelMap(nav, ui, openPlan, getTrip, launch, end, toggle) {
     el('goRoute').onclick = () => {
       if (!preview) return
       if (atGoal()) {
-        end()
         dialog.close()
+        if (photoSpot) album.shoot(photoSpot)
+        else end()
         return
       }
-      if (!launch(preview)) {
+      if (!launch(preview, photoSpot)) {
         el('routePreview').textContent = 'Сейчас выезд занят. Попробуйте ещё раз.'
         return
       }
       dialog.close()
     }
     el('goThere').onclick = () => {
+      if (photoSpot) {
+        dialog.close()
+        album.shoot(photoSpot)
+        return
+      }
       end()
       nav.jump(place.key)
       dialog.close()
@@ -164,6 +182,7 @@ export function travelMap(nav, ui, openPlan, getTrip, launch, end, toggle) {
   }
   function route() {
     preview = itinerary(pose, place, mode)
+    if (photoSpot) el('goThere').hidden = preview && atGoal()
     for (const b of card.querySelectorAll('[data-ride]'))
       b.setAttribute('aria-pressed', String(b.dataset.ride === mode))
     const help = el('routePreview'),
@@ -189,7 +208,7 @@ export function travelMap(nav, ui, openPlan, getTrip, launch, end, toggle) {
       if (preview.here) btn.textContent = 'Вести отсюда'
       if (atGoal()) {
         help.textContent = 'Вы уже на месте.'
-        btn.textContent = 'Вернуться в город'
+        btn.textContent = photoSpot ? 'Снять открытку' : 'Вернуться в город'
       }
     } else {
       btn.textContent = 'Нет маршрута'
@@ -197,7 +216,7 @@ export function travelMap(nav, ui, openPlan, getTrip, launch, end, toggle) {
     }
     show([place], pose, place, preview, 'fit')
   }
-  function open() {
+  function open(spot, restore) {
     nav.clear()
     nav.stopPick()
     pose = nav.pose
@@ -209,7 +228,11 @@ export function travelMap(nav, ui, openPlan, getTrip, launch, end, toggle) {
     mini.hidden = pose.mode !== 'walk'
     mini.textContent = el('compass').hidden ? 'Показать мини-карту' : 'Скрыть мини-карту'
     dialog.showModal()
-    if (trip?.journey) select(trip.journey.place)
+    viaAlbum = !!spot?.place
+    photoSpot = viaAlbum ? spot : restore ? null : trip?.photo
+    if (photoSpot) select(photoSpot.place)
+    else if (restore) select(restore)
+    else if (trip?.journey) select(trip.journey.place)
     else {
       overview()
       list.scrollTop = 0
@@ -222,6 +245,11 @@ export function travelMap(nav, ui, openPlan, getTrip, launch, end, toggle) {
   el('cancelJourney').onclick = () => {
     end()
     dialog.close()
+  }
+  el('openAlbum').onclick = () => {
+    const fromMap = dialog.open
+    dialog.close()
+    album.open(fromMap ? () => open() : null)
   }
   el('morePlan').onclick = () => {
     dialog.close()

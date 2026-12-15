@@ -4,6 +4,7 @@ import { story } from './stories.js'
 import { mapped } from './geography.js'
 import { skyPanel } from './sky-panel.js'
 const paths = {
+  photo: 'M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   play: 'M7 4L20 12 7 20Z',
   pause: 'M8 5v14M16 5v14',
   next: 'M9 5l7 7-7 7',
@@ -109,7 +110,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
   }
   el('settings').onclick = () => {
     open(
-      `<small>Анапа. Красиво · 1.0.5</small><h2>Настройки</h2>
+      `<small>Анапа. Красиво · 1.0.6</small><h2>Настройки</h2>
       <section class="settingsBody">
         <label class="layout">Планировка<select id="layout"><option value="art">По концепту</option><option value="geo">По карте</option></select></label><label>Графика<select id="quality"><option value="0">Экономичная</option><option value="1">Стандартная</option><option value="2">Высокая</option></select></label>${mode === 'mini' ? '<button id="home">Исходный ракурс</button>' : ''}
         <p>При смене планировки город откроется в исходном ракурсе.</p>
@@ -148,6 +149,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
     },
     busy: () =>
       el('atlas')?.open ||
+      el('album')?.open ||
       el('actions').open ||
       dlg.open ||
       weather.open() ||
