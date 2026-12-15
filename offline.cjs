@@ -16,6 +16,15 @@ for (const name of ['light2007', 'shore2007']) {
   if (!code.includes(rel)) throw Error('Missing archive entry ' + rel)
   code = code.replaceAll(rel, 'data:image/jpeg;base64,' + fs.readFileSync(root + rel).toString('base64'))
 }
+const views = Object.fromEntries(
+  fs
+    .readdirSync(root + 'photos/views')
+    .filter((n) => n.endsWith('.jpg'))
+    .map((n) => [
+      n.slice(0, -4),
+      'data:image/jpeg;base64,' + fs.readFileSync(root + 'photos/views/' + n).toString('base64'),
+    ]),
+)
 const outer = read('index.html')
   .replace('<link rel="stylesheet" href="./style.css" />', () => '<style>' + read('style.css') + '</style>')
   .replace(
@@ -24,6 +33,9 @@ const outer = read('index.html')
       '<script>/*! Map data (geo layout) (c) OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright. Derived database in src/map-data.js, src/harbor-data.js, src/central-data.js and src/antique-data.js.\nThree.js r180\n' +
       read('vendor/THREE-LICENSE.txt') +
       '*/\n' +
+      'window.anapaViews=' +
+      JSON.stringify(views) +
+      ';' +
       code.replace(/<\/script/gi, '<\\/script') +
       '</script>',
   )

@@ -1114,6 +1114,56 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
       select(false)
       home()
     },
+    jump(key) {
+      this.resetOverview()
+      if (key === 'terrace') {
+        p = { ...start(), x: axis(31), z: 31 }
+        mode = 'walk'
+        enter('terrace')
+        return
+      }
+      const target =
+        key === 'bike'
+          ? approach()
+          : key === 'sea'
+            ? { ...start(), x: rail(15) + 1.18, z: 15, yaw: 0.93, pitch: 0.045 }
+            : locations.get(key)
+      p = { ...start(), ...target }
+      mode = 'walk'
+      apply(p)
+      ui.show(mode)
+      canvas.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 280 })
+    },
+    travel(journey) {
+      const { here, mode: vehicle, points } = journey
+      clear()
+      if (!here) {
+        this.jump(vehicle === 'car' ? 'car' : vehicle === 'bike' ? 'bike' : 'promenade')
+      }
+      if (seating) {
+        p = { ...seating.from }
+        seating = null
+        rig.reset()
+      }
+      if (vehicle === 'car') {
+        car.manual = true
+        if (!here) {
+          if (!car.board(p)) return false
+          if (points.at(-1)[0] < car.x && points[1][0] < car.x) car.turn(p)
+        }
+        car.place(p)
+        ui.driving(car)
+      } else if (vehicle === 'bike' && !here) {
+        if (!bike.board(p, traffic)) return false
+        if (points.at(-1)[1] > bike.z) bike.yaw += pi
+        bike.place(p)
+      } else if (vehicle === 'walk' && here) {
+        if (car?.active) useCar()
+        if (bike.riding) mount()
+        if (bike.riding) return false
+      }
+      return true
+    },
     parked() {
       if (!mapped || mode !== 'mini') return
       harborOverview({ ...m, target: [43, 0, -31], distance: 87 })

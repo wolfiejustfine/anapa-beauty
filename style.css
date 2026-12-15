@@ -2250,3 +2250,660 @@ body.showing {
     width: 100%;
   }
 }
+
+/* Travel map */
+#atlas {
+  --ink: #123b48;
+  --teal: #086c61;
+  --line: #15353e1e;
+  width: min(1220px, 95vw);
+  max-width: 96vw;
+  height: min(812px, 91dvh);
+  max-height: 94dvh;
+  color: var(--ink);
+  background: #fffdf7;
+  overflow: hidden;
+}
+#atlas[open] {
+  display: grid;
+  grid-template-columns: clamp(335px, 30vw, 388px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+#atlas::backdrop {
+  background: #071f32a6;
+  backdrop-filter: blur(8px);
+}
+#atlas button {
+  background: transparent;
+  backdrop-filter: none;
+  color: inherit;
+  padding: 0;
+  gap: 8px;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: none;
+  transform: none;
+  font-size: 14px;
+  min-height: 40px;
+  height: auto;
+}
+#atlas button:not(:disabled):hover {
+  background: #e5f1eb;
+}
+#atlas button:focus-visible,
+#atlas input:focus-visible,
+#atlasCanvas:focus-visible {
+  outline: 3px solid #19766e;
+  outline-offset: -3px;
+}
+#atlas button svg {
+  flex: none;
+}
+.atlasSidebar {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  box-shadow: 2px 0 15px #05394e24;
+  z-index: 1;
+  overflow: auto;
+  touch-action: pan-y;
+}
+#atlasDirectory {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+#atlas h2 {
+  margin: 0;
+  font:
+    700 29px/1.1 Georgia,
+    serif;
+  letter-spacing: -0.6px;
+}
+#atlasDirectory h2 {
+  padding: 24px 21px 17px;
+}
+.atlasSearch {
+  margin: 0 18px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 12px;
+  color: #527078;
+  background: #eff3ef;
+  border-radius: 13px;
+  border: 1px solid #163f4914;
+}
+.atlasSearch input {
+  width: 100%;
+  height: 44px;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  font-size: 16px;
+  user-select: text;
+}
+#filters {
+  display: flex;
+  gap: 4px;
+  padding: 12px 16px;
+}
+#atlas #filters button {
+  min-height: 34px;
+  border-radius: 24px;
+  font-size: 13px;
+  padding: 0 11px;
+  background: #eff3ee;
+}
+#atlas #filters button[aria-pressed='true'],
+#atlas .travelModes button[aria-pressed='true'] {
+  color: white;
+  background: var(--teal);
+}
+#spotList,
+#atlasCard {
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #b9ccc5 transparent;
+}
+#spotList {
+  padding: 0 10px 8px;
+}
+#atlas .spotRow {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 9px 10px;
+  text-align: left;
+  gap: 12px;
+}
+.spotRow img {
+  object-fit: cover;
+  border-radius: 9px;
+  flex: none;
+}
+.spotRow b {
+  font-size: 15px;
+  line-height: 1.2;
+}
+.spotRow span span {
+  display: block;
+  color: #546b70;
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.spotRow svg {
+  margin-left: auto;
+  color: #6b8889;
+  width: 16px;
+}
+.noPlaces {
+  padding: 12px;
+  font-size: 14px;
+}
+.atlasFooter {
+  border-top: 1px solid var(--line);
+  padding: 7px 18px;
+  background: #fffdf8;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+#atlas .atlasFooter button {
+  font-size: 13px;
+  color: var(--teal);
+  gap: 6px;
+}
+#atlas #morePlan {
+  width: 100%;
+  justify-content: flex-start;
+  font-size: 14px;
+}
+#morePlan svg:last-child {
+  margin-left: auto;
+}
+#atlas #cancelJourney {
+  color: #a2452a;
+}
+#atlas #closeAtlas,
+#atlas .mapControls button {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  background: #fffdf6;
+  box-shadow: 0 3px 14px #153d4e33;
+  border: 1px solid #1437441c;
+}
+#atlas #closeAtlas {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  border-radius: 50%;
+  z-index: 2;
+}
+#atlasCanvas {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  background: linear-gradient(120deg, #61bfd4, #a4e1e4 54%, #b6eaed);
+  isolation: isolate;
+}
+#atlasCanvas:active {
+  cursor: grabbing;
+}
+.geoLayer,
+.geoLayer svg,
+.mapMarks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  background: transparent;
+}
+.geoLayer polygon[fill='#dfeacc'] {
+  fill: #e2ebd1;
+}
+.geoLayer polygon[fill='#d7b79a'],
+.geoLayer polygon[fill='#dec1a3'] {
+  fill: #edcfad;
+  stroke: #c3a487;
+  stroke-width: 0.35;
+}
+.geoLayer polygon[fill='#e6a16c'] {
+  fill: #e4a775;
+  stroke: #b88355;
+}
+.geoLayer .atlasStreet {
+  font-size: 2.9px;
+  fill: #656456;
+  paint-order: stroke;
+  stroke: #fffaf0;
+  stroke-width: 0.8px;
+}
+.noStreets .atlasStreet {
+  display: none;
+}
+.mapControls {
+  position: absolute;
+  right: 14px;
+  bottom: 32px;
+  display: grid;
+  gap: 5px;
+}
+#atlas .mapControls button:last-child {
+  color: var(--teal);
+  margin-top: 5px;
+}
+.mapScale,
+.mapCredit {
+  position: absolute;
+  bottom: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  line-height: 1.4;
+  background: #ffffffe3;
+  color: #144755;
+  cursor: default;
+}
+.mapScale {
+  left: 10px;
+  text-align: center;
+  border: solid currentColor;
+  border-width: 0 1px 2px;
+  min-width: 36px;
+}
+.mapCredit {
+  right: 7px;
+  padding: 1px 4px;
+  cursor: pointer;
+}
+.routeInk polyline {
+  fill: none;
+  stroke-width: 5;
+  vector-effect: non-scaling-stroke;
+}
+.routeBorder {
+  stroke: white;
+  stroke-width: 9 !important;
+}
+.mainLine {
+  stroke: #007b71;
+}
+.walkLine {
+  stroke: #bd5032;
+  stroke-dasharray: 3 7;
+}
+#atlas .atlasPin,
+.mapPlayer,
+.districtName,
+.routeStart {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+#atlas .atlasPin {
+  pointer-events: auto;
+  width: 38px;
+  min-height: 38px;
+  border-radius: 50%;
+  border: 3px solid #fffaf0;
+  background: var(--teal);
+  color: white;
+  box-shadow: 0 3px 9px #0e384054;
+}
+#atlas .atlasPin.sea {
+  background: #196695;
+}
+#atlas .atlasPin.history {
+  background: #b94a2e;
+}
+#atlas .atlasPin.selected,
+#atlas .atlasPin:hover,
+#atlas .atlasPin:focus-visible {
+  background: #ffcf4d;
+  color: #113e47;
+  z-index: 2;
+  outline: 2px solid #153f4d;
+}
+.atlasPin span {
+  position: absolute;
+  top: 37px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: #153f4d;
+  font-size: 12px;
+  line-height: 1.6;
+  border-radius: 7px;
+  padding: 0 5px;
+  background: #fffdf4f2;
+  box-shadow: 0 2px 4px #16344122;
+}
+.districtName {
+  white-space: nowrap;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  font: bold 12px 'Segoe UI';
+  color: #416765;
+  text-shadow:
+    0 0 4px white,
+    0 1px 3px white;
+}
+.mapPlayer,
+.routeStart {
+  width: 18px;
+  height: 18px;
+  border: 3px solid white;
+  border-radius: 50%;
+  background: #1260d0;
+  box-shadow: 0 0 0 8px #2b79ff40;
+  z-index: 3;
+}
+.routeStart {
+  background: #113842;
+  box-shadow: 0 0 0 4px #153a4844;
+  z-index: 1;
+}
+.mapPlayer:before {
+  content: '';
+  position: absolute;
+  left: -2px;
+  top: -16px;
+  border: 8px solid transparent;
+  border-top: 0;
+  border-bottom: 12px solid #1260d0;
+}
+#atlasCard {
+  padding: 8px 20px 14px;
+}
+#atlas #backList {
+  color: var(--teal);
+  margin-bottom: 6px;
+}
+.spotPhoto {
+  position: relative;
+}
+.spotPhoto img {
+  display: block;
+  width: 100%;
+  height: clamp(103px, 19vh, 175px);
+  object-fit: cover;
+  border-radius: 14px;
+}
+.spotPhoto span {
+  position: absolute;
+  bottom: 8px;
+  left: 9px;
+  color: white;
+  font-size: 11px;
+  background: #072837bc;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+#atlasCard h2 {
+  font-size: 25px;
+  margin: 15px 0 8px;
+}
+#atlasCard p {
+  font-size: 14px;
+  line-height: 1.47;
+  margin: 0;
+  color: #435f66;
+}
+.spotLinks {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+#atlas .spotLinks a {
+  font-size: 14px;
+  color: var(--teal);
+  text-underline-offset: 3px;
+}
+#atlas .spotLinks button {
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.travelModes {
+  display: flex;
+  gap: 6px;
+  margin: 14px 0 10px;
+}
+#atlas .travelModes button {
+  background: #edf1eb;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 2px;
+  font-size: 13px;
+}
+#atlas button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+#routePreview {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 12px 0;
+}
+#routePreview span {
+  display: block;
+  color: #536767;
+}
+#atlas #goRoute,
+#atlas #goThere {
+  width: 100%;
+  min-height: 45px;
+  border-radius: 24px;
+  font-size: 15px;
+}
+#atlas #goRoute {
+  background: #ffd450;
+  font-weight: 700;
+}
+#atlas #goRoute:hover {
+  background: #ffe287;
+}
+#atlas #goThere {
+  margin-top: 5px;
+  color: var(--teal);
+}
+.guiding :is(#carTip, #rideTip) {
+  display: none;
+}
+.guiding #progress {
+  background: #0b5053f5;
+  min-height: 42px;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  #atlas {
+    border-radius: 0;
+    max-width: 100%;
+    width: 100vw;
+    margin: auto;
+    height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    max-height: none;
+  }
+  #atlas[open] {
+    grid-template-columns: 100%;
+    grid-template-rows: 36% minmax(0, 1fr);
+  }
+  #atlasCanvas {
+    grid-row: 1;
+  }
+  #atlas .mapControls {
+    bottom: 22px;
+    right: 9px;
+    gap: 3px;
+  }
+  #atlas .mapControls button {
+    width: 38px;
+    min-height: 38px;
+    height: 38px;
+  }
+  #atlas #closeAtlas {
+    top: 8px;
+    right: 9px;
+    width: 38px;
+    height: 38px;
+    min-height: 38px;
+  }
+  #atlasDirectory h2 {
+    font-size: 23px;
+    padding: 14px 16px 10px;
+  }
+  .atlasSearch {
+    margin: 0 14px;
+  }
+  .atlasSearch input {
+    height: 39px;
+  }
+  #filters {
+    padding: 9px 12px;
+  }
+  #atlas #filters button {
+    font-size: 12px;
+    padding: 0 10px;
+  }
+  #atlas .spotRow {
+    padding: 7px;
+  }
+  #atlas .spotRow img {
+    width: 65px;
+    height: 46px;
+  }
+  #atlasCard {
+    padding: 4px 16px 8px;
+  }
+  #atlasCard .spotPhoto {
+    float: right;
+    width: 95px;
+    margin: 0 0 6px 12px;
+  }
+  .spotPhoto img {
+    height: 70px;
+  }
+  .spotPhoto span {
+    font-size: 9px;
+    left: 4px;
+    bottom: 4px;
+    padding: 2px 6px;
+  }
+  #atlasCard h2 {
+    font-size: 21px;
+    margin: 2px 0 6px;
+  }
+  .travelModes {
+    clear: both;
+    margin: 7px 0;
+  }
+  #routePreview {
+    margin: 8px 0;
+  }
+  .atlasFooter {
+    padding: 3px 14px;
+  }
+  #atlas .atlasFooter button {
+    min-height: 36px;
+  }
+  #atlas .atlasFooter button:not(#morePlan) {
+    font-size: 12px;
+  }
+  .guiding #progress {
+    top: calc(var(--gap) + 52px);
+    left: 50%;
+    max-width: 90vw;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #atlas[open] {
+    grid-template-columns: min(300px, 49vw) minmax(0, 1fr);
+  }
+  #atlasDirectory h2 {
+    display: none;
+  }
+  .atlasSearch {
+    margin: 8px 10px 0;
+  }
+  .atlasSearch input {
+    height: 35px;
+  }
+  #filters {
+    padding: 6px 8px;
+  }
+  #atlas #filters button {
+    font-size: 12px;
+    padding: 0 7px;
+  }
+  #atlas .atlasFooter button {
+    font-size: 12px;
+    min-height: 33px;
+  }
+  #atlas #morePlan {
+    font-size: 12px;
+  }
+  .atlasFooter {
+    padding: 3px 10px;
+  }
+  #atlasCard .spotPhoto {
+    display: none;
+  }
+  #atlasCard h2 {
+    margin-top: 0;
+  }
+  #atlas .mapControls button {
+    width: 38px;
+    min-height: 38px;
+    height: 38px;
+  }
+  .guiding #progress {
+    top: var(--gap);
+    max-width: 43vw;
+    left: 52%;
+  }
+}
+
+.mapNorth {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 1;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  gap: 1px;
+  color: #143c4b;
+  background: #fffcf4ef;
+  padding: 5px;
+  border-radius: 20px;
+  box-shadow: 0 2px 6px #113e4725;
+  font: bold 10px Arial;
+}
+#atlas .atlasSearch input:focus-visible {
+  outline: none;
+}
+.atlasSearch:focus-within {
+  box-shadow: 0 0 0 2px var(--teal);
+}
+#atlas #closeAtlas:focus-visible {
+  outline-offset: 1px;
+}
+#atlas .mapScale {
+  min-width: 0;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  #atlas .mapControls #fitMap {
+    display: flex;
+    position: absolute;
+    right: 47px;
+    bottom: 0;
+  }
+}

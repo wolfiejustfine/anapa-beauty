@@ -28,6 +28,7 @@ export function presentation(params, canvas, nav, ui) {
    </div>
    <dialog id="modes" class="choices" aria-labelledby="modesTitle">
     <div class="choicesHeading"><h2 id="modesTitle">Другие режимы</h2><button aria-label="Закрыть">${icon('close')}</button></div>
+    ${option('mapMode', 'pin', 'Карта и маршруты', 'Выбрать место и построить маршрут')}
     ${option('demo', 'play', 'Обзорный тур', mapped ? 'Увидеть город за минуту' : 'Посмотреть окрестности маяка')}
     ${mapped ? option('parked', 'car', 'Москвич-412', 'Осмотреть машину или сесть за руль') : ''}
     ${option('byBike', 'bike', 'Велосипед', 'Подойти к велосипеду у маяка')}
@@ -54,6 +55,10 @@ export function presentation(params, canvas, nav, ui) {
   document.body.append(root)
   const modes = el('modes')
   connectMenu(el('moreModes'), modes)
+  el('mapMode').onclick = () => {
+    display('')
+    el('chart').click()
+  }
   el('byBike').onclick = () => {
     display('')
     el('toBike').click()

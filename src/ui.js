@@ -109,7 +109,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
   }
   el('settings').onclick = () => {
     open(
-      `<small>Анапа. Красиво · 1.0.4</small><h2>Настройки</h2>
+      `<small>Анапа. Красиво · 1.0.5</small><h2>Настройки</h2>
       <section class="settingsBody">
         <label class="layout">Планировка<select id="layout"><option value="art">По концепту</option><option value="geo">По карте</option></select></label><label>Графика<select id="quality"><option value="0">Экономичная</option><option value="1">Стандартная</option><option value="2">Высокая</option></select></label>${mode === 'mini' ? '<button id="home">Исходный ракурс</button>' : ''}
         <p>При смене планировки город откроется в исходном ракурсе.</p>
@@ -147,6 +147,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
       el('back').innerHTML = icon('back') + (room ? 'Выйти из кафе' : 'Город сверху')
     },
     busy: () =>
+      el('atlas')?.open ||
       el('actions').open ||
       dlg.open ||
       weather.open() ||
@@ -202,6 +203,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
                 ? 'Стрелка — разворот'
                 : 'Разворот · R'
               : '')
+      tip.classList.toggle('blocked', Boolean(car.reason))
       tip.hidden = !msg
       if (tip.textContent !== msg) tip.textContent = msg
     },

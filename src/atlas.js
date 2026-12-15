@@ -1,0 +1,243 @@
+import { mapped } from './geography.js'
+import { destinations, groups } from './destinations.js'
+import { symbol, mapView } from './atlas-map.js'
+import { by, currentMode, itinerary, metres } from './directions.js'
+import { stops } from './stories.js'
+
+// The photo links open the contributors' original file pages. Previews are rendered locally.
+const photos = {
+  bay: ['Anapa_beach.jpg', 2017],
+  entrance: ['Anapa._The_archaeological_site_of_Gorgippia_P5020637_2350.jpg', 2021],
+  gates: ['Русские_Ворота.Фрагмент.jpg', 2015],
+}
+function photoLink(item) {
+  if (!mapped) return ''
+  if (item.story === 1 || item.key === 'high') return '<button id="oldPhotos">Фото 2007 года</button>'
+  const photo = photos[item.key]
+  return photo
+    ? `<a href="https://commons.wikimedia.org/wiki/File:${photo[0]}" target="_blank" rel="noopener" title="Открыть фотографию на Wikimedia Commons">Фото ${photo[1]} года ↗</a>`
+    : ''
+}
+
+export function travelMap(nav, ui, openPlan, getTrip, launch, end, toggle) {
+  const el = (id) => document.getElementById(id)
+  const dialog = document.createElement('dialog')
+  dialog.id = 'atlas'
+  dialog.setAttribute('aria-label', 'Карта и маршруты')
+  dialog.innerHTML = `
+ <section class="atlasSidebar">
+   <div id="atlasDirectory">
+     <h2>Карта Анапы</h2>
+     <label class="atlasSearch">${symbol('search')}<input type="search" placeholder="Найти место" aria-label="Найти место" autocomplete="off"></label>
+     <div id="filters">${Object.entries(groups)
+       .map(([id, title]) => `<button data-group="${id}">${title}</button>`)
+       .join('')}</div>
+     <div id="spotList"></div>
+   </div>
+   <div id="atlasCard" hidden></div>
+   <div class="atlasFooter">
+    <button id="cancelJourney" hidden>Завершить маршрут</button>
+    <button id="toggleCompass" hidden></button>
+    <button id="morePlan">${symbol('map')}Маршруты и подробный план${symbol('next')}</button>
+   </div>
+ </section>
+ <div id="atlasCanvas" tabindex="0" aria-label="Перемещайте карту мышью, пальцем или стрелками. Масштаб меняется колесом, щипком и кнопками плюс и минус."></div>
+ <button autofocus id="closeAtlas" aria-label="Закрыть карту">${symbol('close')}</button>`
+  el('hud').append(dialog)
+  const search = dialog.querySelector('input'),
+    list = el('spotList'),
+    card = el('atlasCard'),
+    directory = el('atlasDirectory')
+  let group = 'all',
+    place,
+    mode,
+    pose,
+    preview
+  const atGoal = () =>
+    preview.here && preview.length + preview.approach < 4 && !preview.foot && mode === currentMode(pose)
+  const show = mapView(el('atlasCanvas'), select)
+  const clean = (s) => s.toLowerCase().replaceAll('ё', 'е').trim()
+  const location = (p) =>
+    p.story != null ? stops[p.story].where : p.key === 'car' ? 'Крепостная, 1А' : groups[p.group]
+  function filter(reset) {
+    for (const b of dialog.querySelectorAll('[data-group]'))
+      b.setAttribute('aria-pressed', String(group === b.dataset.group))
+    const terms = clean(search.value).split(/\s+/)
+    const found = destinations.filter(
+      (p) =>
+        (group === 'all' || group === p.group) &&
+        terms.every((t) => clean(p.title + ' ' + location(p) + ' ' + p.short).includes(t)),
+    )
+    list.innerHTML =
+      found
+        .map(
+          (p) =>
+            `<button class="spotRow" data-key="${p.key}"><img width="72" height="52" alt="" src="${p.picture}"><span><b>${p.title}</b><span>${location(p)}</span></span>${symbol('next')}</button>`,
+        )
+        .join('') || '<p class="noPlaces">Здесь таких мест нет. Измените запрос или выберите «Все».</p>'
+    list.scrollTop = 0
+    show(found, pose, null, null, reset && found.length ? reset : 'home')
+  }
+  list.onclick = (e) => {
+    const b = e.target.closest('button')
+    if (b) select(destinations.find((p) => p.key === b.dataset.key))
+  }
+  el('filters').onclick = (e) => {
+    const id = e.target.dataset.group
+    if (!id) return
+    group = id
+    filter(id === 'all' && !search.value ? 'home' : 'fit')
+  }
+  search.oninput = () => filter(search.value || group !== 'all' ? 'fit' : 'home')
+  search.onkeydown = (e) => {
+    if (e.key === 'Enter') list.querySelector('button')?.click()
+  }
+  function overview() {
+    place = null
+    card.hidden = true
+    directory.hidden = false
+    const old = list.scrollTop
+    filter(search.value || group !== 'all' ? 'fit' : 'home')
+    list.scrollTop = old
+  }
+  function select(item) {
+    place = item
+    const active = currentMode(pose)
+    mode = place[active] ? active : 'walk'
+    directory.hidden = true
+    card.hidden = false
+    card.innerHTML = `<button id="backList">${symbol('back')}Все места</button>
+     <div class="spotPhoto"><img alt="${item.title} в 3D-сцене" src="${item.picture}"><span>Вид в игре</span></div>
+     <h2>${item.title}</h2><p>${item.text}</p>
+     <div class="spotLinks">${item.story != null ? '<button id="moreStory">Подробнее</button>' : ''}${photoLink(item)}</div>
+     <div class="travelModes" role="group" aria-label="Способ передвижения">
+       ${Object.entries(by)
+         .filter(([id]) => mapped || id !== 'car')
+         .map(
+           ([id, title]) =>
+             `<button data-ride="${id}" ${item[id] ? '' : 'disabled'}>${symbol(id)}${title}</button>`,
+         )
+         .join('')}
+     </div>
+     <div id="routePreview" aria-live="polite"></div>
+     <button id="goRoute" class="sunAction"></button>
+     <button id="goThere">Переместиться сюда</button>`
+    el('backList').onclick = () => {
+      overview()
+      el('closeAtlas').focus({ preventScroll: true })
+    }
+    if (el('moreStory'))
+      el('moreStory').onclick = () => {
+        dialog.close()
+        ui.story(place.story, () => {
+          open()
+          select(item)
+        })
+      }
+    if (el('oldPhotos')) el('oldPhotos').onclick = ui.showArchive
+    for (const b of card.querySelectorAll('[data-ride]'))
+      b.onclick = () => {
+        mode = b.dataset.ride
+        route()
+      }
+    el('goRoute').onclick = () => {
+      if (!preview) return
+      if (atGoal()) {
+        end()
+        dialog.close()
+        return
+      }
+      if (!launch(preview)) {
+        el('routePreview').textContent = 'Сейчас выезд занят. Попробуйте ещё раз.'
+        return
+      }
+      dialog.close()
+    }
+    el('goThere').onclick = () => {
+      end()
+      nav.jump(place.key)
+      dialog.close()
+    }
+    route()
+    card.scrollTop = 0
+    el('backList').focus({ preventScroll: true })
+  }
+  function route() {
+    preview = itinerary(pose, place, mode)
+    for (const b of card.querySelectorAll('[data-ride]'))
+      b.setAttribute('aria-pressed', String(b.dataset.ride === mode))
+    const help = el('routePreview'),
+      btn = el('goRoute')
+    btn.disabled = !preview
+    if (preview) {
+      const { origin, length, foot, approach } = preview
+      const extra = foot ? ' + ' + metres(foot.length + foot.approach) + ' пешком' : ''
+      const unavailable = foot
+        ? 'Пунктиром показан пеший участок.'
+        : !place.car && !place.bike
+          ? 'Сюда можно добраться только пешком.'
+          : mode === 'walk' && mapped && (!place.car || !place.bike)
+            ? !place.car
+              ? 'Сюда нет проезда на машине.'
+              : 'Сюда нет велодорожки.'
+            : ''
+      help.innerHTML =
+        `<b>${origin}</b> · ${metres(length + approach)}${extra}` +
+        (unavailable ? `<span>${unavailable}</span>` : '')
+      btn.textContent =
+        mode === 'walk' ? 'Начать маршрут' : mode === 'bike' ? 'Поехать на велосипеде' : 'Сесть за руль'
+      if (preview.here) btn.textContent = 'Вести отсюда'
+      if (atGoal()) {
+        help.textContent = 'Вы уже на месте.'
+        btn.textContent = 'Вернуться в город'
+      }
+    } else {
+      btn.textContent = 'Нет маршрута'
+      help.textContent = 'Выберите другой способ передвижения.'
+    }
+    show([place], pose, place, preview, 'fit')
+  }
+  function open() {
+    nav.clear()
+    nav.stopPick()
+    pose = nav.pose
+    group = 'all'
+    search.value = ''
+    const trip = getTrip()
+    el('cancelJourney').hidden = !trip
+    const mini = el('toggleCompass')
+    mini.hidden = pose.mode !== 'walk'
+    mini.textContent = el('compass').hidden ? 'Показать мини-карту' : 'Скрыть мини-карту'
+    dialog.showModal()
+    if (trip?.journey) select(trip.journey.place)
+    else {
+      overview()
+      list.scrollTop = 0
+    }
+  }
+  el('toggleCompass').onclick = () => {
+    toggle(el('compass').hidden)
+    dialog.close()
+  }
+  el('cancelJourney').onclick = () => {
+    end()
+    dialog.close()
+  }
+  el('morePlan').onclick = () => {
+    dialog.close()
+    openPlan()
+  }
+  el('closeAtlas').onclick = () => dialog.close()
+  dialog.addEventListener('keydown', (e) => {
+    e.stopPropagation()
+    if (e.key === 'Escape' && place) {
+      e.preventDefault()
+      overview()
+      el('closeAtlas').focus({ preventScroll: true })
+    }
+  })
+  dialog.onclick = (e) => {
+    if (e.target === dialog) dialog.close()
+  }
+  return open
+}

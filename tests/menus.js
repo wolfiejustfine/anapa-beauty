@@ -16,7 +16,7 @@ export function checkMenus() {
   }
   check(document.querySelectorAll('.coverButtons button').length === 2, 'two start actions')
   check(document.querySelectorAll('.tools button').length === 1, 'single menu')
-  for (const id of ['demo', 'byBike', 'panorama', 'browse', ...(mapped ? ['parked'] : [])]) {
+  for (const id of ['mapMode', 'demo', 'byBike', 'panorama', 'browse', ...(mapped ? ['parked'] : [])]) {
     check(el('modes').contains(el(id)) && el(id).querySelector('span span')?.textContent.trim(), id)
   }
   for (const id of [

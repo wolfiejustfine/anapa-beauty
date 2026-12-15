@@ -1,3 +1,5 @@
+import { travelMap } from './atlas.js'
+import { itinerary, direction, currentMode } from './directions.js'
 import { makeTrail, trail } from './trail.js'
 import { stops, pins } from './stories.js'
 import { V } from './kit.js'
@@ -322,9 +324,30 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
   for (const b of tools.children) {
     if (b.id !== 'person') b.append(b.getAttribute('aria-label'))
   }
-  el('chart').onclick = mini.onclick = open
+  function setJourney(journey) {
+    trip = { journey, points: journey.points }
+    stage = 1
+    lastHint = ''
+    quiz.reset(false)
+    toggleMini(true)
+  }
+  const atlas = travelMap(
+    nav,
+    ui,
+    open,
+    () => trip,
+    (journey) => {
+      if (!nav.travel(journey)) return false
+      setJourney(itinerary(nav.pose, journey.place, journey.mode))
+      return true
+    },
+    () => el('endTrip').click(),
+    toggleMini,
+  )
+  el('chart').onclick = atlas
+  mini.onclick = () => (trip && !trip.journey ? open() : atlas())
   hint.onclick = () => {
-    if (!trip?.quiz || !quiz.open()) open()
+    if (!trip?.quiz || !quiz.open()) mini.onclick()
   }
   el('fold').onclick = () => dialog.close()
   dialog.onclick = (e) => {
@@ -504,7 +527,7 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
     !nav.room &&
     !params.has('tour')
   )
-    open()
+    atlas()
   if (mapped && params.get('archive') === '1' && !hud.hidden && !nav.room && !params.has('tour')) {
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
@@ -573,7 +596,27 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
       toggleMini(false)
     }
     if (hint.hidden !== !trip) hint.hidden = !trip
-    if (trip?.district) {
+    hud.classList.toggle('guiding', !!trip?.journey)
+    if (trip?.journey) {
+      const active = trip.journey
+      const next = currentMode(pose)
+      if (active.mode !== next) {
+        const replacement = itinerary(pose, active.place, next)
+        if (replacement) setJourney(replacement)
+        else {
+          el('endTrip').click()
+          return
+        }
+      }
+      const step = direction(pose, trip.journey)
+      if (step.off && trip.journey.mode === 'car') {
+        const fresh = itinerary(pose, trip.journey.place, 'car')
+        if (fresh && fresh.approach < 4) setJourney(fresh)
+      }
+      const tip = el('carTip')
+      const msg = pose.driving && tip.classList.contains('blocked') ? tip.textContent : step.label
+      if (msg !== lastHint) hint.textContent = lastHint = msg
+    } else if (trip?.district) {
       if (stage === 1 && (!trip.cycle || pose.riding) && arrived(nearest(pose.x, pose.z, trip.points))) {
         stage = 2
         if (!trip.cycle) nav.follow(false)
