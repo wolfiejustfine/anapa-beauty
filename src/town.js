@@ -249,7 +249,8 @@ export function town(scene, b) {
           : low.has(+id)
             ? '#ffe3b9'
             : pick(colors)
-      b.add(
+      const exterior = id === hotelId ? new Batch(scene) : b
+      exterior.add(
         shell,
         id === '223519432'
           ? '#ffc296'
@@ -272,7 +273,10 @@ export function town(scene, b) {
         plaster,
       )
       if (id === hotelId) {
-        seasideHotel(b, hip)
+        seasideHotel(exterior, hip)
+        // Keep the outside in the same collision grid, but hide its walls
+        // when looking through the open window from inside the room.
+        for (const part of exterior.parts.values()) b.parts.set(Symbol(), { ...part, hotelFacade: true })
         continue
       }
       if (resort(b, id, hip)) continue

@@ -4,7 +4,31 @@
 
 [![Анапа. Красиво · «Москвич-412» у Анапского маяка](preview/anapa-krasivo.jpg)](https://wolfiejustfine.github.io/anapa-beauty/)
 
-**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.1.0](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.1.0/Anapa-Krasivo.html)
+**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.2.0](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.2.0/Anapa-Krasivo.html)
+
+## Виртуальный туристический город · 1.2.0
+
+**[День у маяка](https://wolfiejustfine.github.io/anapa-beauty/?excursion=day)** · **[Улица Анапы](https://wolfiejustfine.github.io/anapa-beauty/?excursion=street)**
+
+[![Вид на маяк с балкона отеля в игре](preview/ANAPA-120-balcony.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?visit=hotel&time=16:40)
+
+**День у маяка** начинается в номере на Крепостной. Пройдите между кроватью и столом, выйдите на балкон и найдите красный фонарь над соснами. Затем загляните в музей и кафе. В конце прогулки вы увидите башню с открытой террасы.
+
+**Улица Анапы** проходит в одном зале. Найдите книжную лавку, мануфактуру и витрину со шляпами. У каждой есть своя загадка. Можно вернуться к витрине и рассмотреть её ещё раз.
+
+| [Номер отеля «Маяк»](https://wolfiejustfine.github.io/anapa-beauty/?visit=hotel) | [Краеведческий музей](https://wolfiejustfine.github.io/anapa-beauty/?visit=museum) |
+| --- | --- |
+| ![Двухместный номер](preview/ANAPA-120-hotel.jpg) | ![Музейная улица с тремя лавками](preview/ANAPA-120-museum.jpg) |
+| [Зал кафе «Маяк»](https://wolfiejustfine.github.io/anapa-beauty/?visit=hall) | [Открытая терраса](https://wolfiejustfine.github.io/anapa-beauty/?visit=terrace) |
+| ![Стойка кафе](preview/ANAPA-120-hall.jpg) | ![Терраса над набережной](preview/ANAPA-120-terrace.jpg) |
+
+В планировке **По карте** выберите **Другие режимы → Экскурсии** на старте или **Меню → Экскурсии** в городе. Кнопки под маршрутами открывают каждое место для свободной прогулки.
+
+- Идите клавишами **WASD**, стрелками или джойстиком. Поверните камеру, потянув изображение мышью или пальцем.
+- Стрелка вверху показывает направление и расстояние. **E** или кнопка на экране открывает подсказку, а у цели — вопрос. После ответа нажмите кнопку следующей остановки. Между зданиями игра переносит вас ко входу в следующий интерьер.
+- **Esc** или кнопка выхода возвращает на улицу. При доступном хранилище браузера сохраняются следующая остановка каждой экскурсии и отметки о прохождении. Их можно увидеть в меню экскурсий.
+
+Интерьеры и предметы смоделированы в 3D. Виды с балкона и террасы меняются вместе с погодой и временем в городе. Обстановка и размеры комнат приблизительные. Ориентирами для [отеля на Крепостной, 1А](https://hotels.tinkoff.ru/travel/hotels/new/hotels/1454027/) послужили [фотографии номеров под прежним названием «Боспор»](https://nash-yug.ru/otdyh-v-anape/object/otel-bospor-l42748/). Для музейного зала выбраны три витрины по [описанию выставки «Улица Анапы»](https://museumanapa.ru/улица/). Источники для прогулки у моря — [кафе «Маяк»](https://cafemayachok.ru/) и [Культура.РФ](https://www.culture.ru/institutes/13913/mayak-v-anape).
 
 ## От маяка до Ореховой рощи · 1.1.0
 

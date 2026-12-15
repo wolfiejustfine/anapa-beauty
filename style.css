@@ -485,7 +485,7 @@ footer {
 }
 
 #hud:not([data-mode='walk']) #person,
-#hud:is([data-room='hall'], [data-room='terrace']) #person {
+#hud[data-room]:not([data-room='']) #person {
   display: none;
 }
 #hud:not([data-mode='mini']) #toCar,
@@ -673,7 +673,7 @@ footer {
 
 #hud:not([data-mode='free']) :is(#flightBar, #flightLift, #flyHint),
 #hud[data-mode='free'] :is(nav, #brand, #chart, #compass, #progress, #task, #fly, #follow),
-#hud:is([data-room='hall'], [data-room='terrace']) #fly,
+#hud[data-room]:not([data-room='']) #fly,
 .editing :is(#flightBar, #flightLift, #flyHint),
 #flyHint:empty {
   display: none !important;
@@ -1427,14 +1427,14 @@ article strong {
   }
 }
 
-#hud:is([data-room='hall'], [data-room='terrace']) :is(#compass, #progress, #task, #chart) {
+#hud[data-room]:not([data-room='']) :is(#compass, #progress, #task, #chart) {
   display: none;
 }
-#hud:is([data-room='hall'], [data-room='terrace']) #back {
+#hud[data-room]:not([data-room='']) #back {
   padding: 0 12px;
 }
 @media (max-width: 375px) {
-  #hud:is([data-room='hall'], [data-room='terrace']) #back {
+  #hud[data-room]:not([data-room='']) #back {
     font-size: 12px;
     padding: 0 6px;
     gap: 4px;
@@ -3986,4 +3986,177 @@ body.showing {
 #atlas .walkEdit button:focus-visible,
 #atlas .heart:focus-visible {
   outline-offset: -3px;
+}
+
+/* Guided indoor walks */
+#visitTask {
+  position: absolute;
+  top: var(--gap);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #103541ed;
+  padding: 5px 15px 5px 6px;
+  max-width: 96vw;
+  white-space: nowrap;
+}
+#visitTask b {
+  padding: 8px 12px;
+  border-radius: 20px;
+  background: #ffce51;
+  color: #163649;
+  font-size: 14px;
+}
+#visitTask i {
+  color: #ffda7c;
+  font: bold 22px Arial;
+}
+#panel:has(.visitCard) {
+  width: min(442px, 93vw);
+  max-width: none;
+}
+#panel:has(.visitCard) article {
+  padding: 25px;
+}
+.visitCard small {
+  padding-right: 35px;
+  letter-spacing: 1.7px;
+  text-transform: uppercase;
+}
+.visitCard h2 {
+  font:
+    bold 29px/1.1 Georgia,
+    serif;
+  margin: 12px 0 19px;
+}
+.visitCard h3 {
+  font-size: 15px;
+  margin: 22px 0 10px;
+}
+.visitCard button {
+  box-shadow: none;
+  width: 100%;
+  margin-top: 9px;
+  white-space: normal;
+}
+.visitCard .visitTicket {
+  position: relative;
+  height: clamp(110px, 18dvh, 145px);
+  overflow: hidden;
+  border-radius: 16px;
+  border: none;
+  padding: 17px;
+  text-align: left;
+  align-items: flex-start;
+  justify-content: flex-end;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 13px;
+}
+.visitTicket img,
+.visitTicket::after {
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+}
+.visitTicket::after {
+  content: '';
+  background: linear-gradient(80deg, #082933fc, #082933b5 49%, #08293305 98%);
+}
+.visitTicket span,
+.visitTicket em {
+  z-index: 1;
+}
+.visitTicket b {
+  display: block;
+  font:
+    bold 25px/1.4 Georgia,
+    serif;
+}
+.visitTicket em {
+  color: #ffda82;
+  font-style: normal;
+}
+.visitPlaces {
+  display: flex;
+  gap: 5px;
+}
+.visitPlaces button,
+.visitAnswer,
+.visitLink {
+  color: #0c625f;
+  background: #e6efeb;
+  border: 0;
+}
+.visitPlaces button {
+  padding: 0 4px;
+  height: 42px;
+  margin: 0;
+  font-size: 14px;
+}
+.visitCard .visitFine {
+  font-size: 13px;
+  color: #5c737c;
+  margin-bottom: 0;
+}
+.visitLink {
+  background: transparent;
+  font-size: 14px;
+}
+.visitCard .visitAnswer {
+  justify-content: flex-start;
+  border-radius: 14px;
+  text-align: left;
+}
+.visitAnswer:disabled {
+  color: #805441;
+  background: #f5e5d7;
+  text-decoration: line-through;
+}
+.visitCard .visitNext {
+  background: #ffce51;
+  color: #153849;
+}
+.visitCard :is(.visitPlaces button, .visitAnswer:enabled, .visitLink):hover {
+  background: #cfe6dd;
+}
+.visitSource {
+  display: inline-block;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+.visitStamp {
+  display: inline-block;
+  color: #0c7067;
+  border: 3px double;
+  border-radius: 8px;
+  font-weight: bold;
+  padding: 5px 15px;
+  transform: rotate(-3deg);
+}
+@media (max-width: 790px) {
+  #visitTask {
+    top: calc(var(--gap) + 56px);
+    font-size: 13px;
+    height: 41px;
+    gap: 9px;
+  }
+  #visitTask b {
+    padding: 6px 10px;
+  }
+}
+@media (max-width: 440px), (max-height: 580px) {
+  #panel:has(.visitCard) article {
+    padding: 22px 16px;
+  }
+  .visitCard h2 {
+    font-size: 25px;
+  }
+  .visitPlaces button {
+    font-size: 12px;
+  }
+  .visitTicket b {
+    font-size: 22px;
+  }
 }

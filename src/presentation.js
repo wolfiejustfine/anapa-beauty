@@ -29,6 +29,7 @@ export function presentation(params, canvas, nav, ui) {
    <dialog id="modes" class="choices" aria-labelledby="modesTitle">
     <div class="choicesHeading"><h2 id="modesTitle">Другие режимы</h2><button aria-label="Закрыть">${icon('close')}</button></div>
     ${option('mapMode', 'pin', 'Карта и маршруты', 'Выбрать место и построить маршрут')}
+    ${mapped ? option('excursionMode', 'excursion', 'Экскурсии', 'Зайти в отель, музей и кафе') : ''}
     ${option('albumMode', 'photo', 'Открытки из Анапы', 'Собрать свою серию снимков города')}
     ${option('demo', 'play', 'Обзорный тур', mapped ? 'Увидеть город за минуту' : 'Посмотреть окрестности маяка')}
     ${mapped ? option('parked', 'car', 'Москвич-412', 'Осмотреть машину или сесть за руль') : ''}
@@ -60,6 +61,11 @@ export function presentation(params, canvas, nav, ui) {
     display('')
     el('chart').click()
   }
+  if (mapped)
+    el('excursionMode').onclick = () => {
+      display('')
+      el('excursions').click()
+    }
   el('albumMode').onclick = () => {
     display('')
     el('openAlbum').click()
@@ -382,7 +388,7 @@ export function presentation(params, canvas, nav, ui) {
   else if (
     !clean &&
     (!view || view === 'start') &&
-    !['map', 'route', 'album', 'tour', 'visit', 'archive', 'spot'].some((k) => params.has(k))
+    !['map', 'route', 'album', 'tour', 'visit', 'excursion', 'archive', 'spot'].some((k) => params.has(k))
   )
     display('start')
   return {

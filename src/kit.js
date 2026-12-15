@@ -145,7 +145,7 @@ export class Batch {
     this.add(plane, 0xffffff, x, y, z, w, 1, d, 0, shade)
   }
   finish(shadow = true) {
-    for (let { geo, mat, items } of this.parts.values()) {
+    for (let { geo, mat, items, hotelFacade } of this.parts.values()) {
       const mesh = new T.InstancedMesh(geo, mat, items.length)
       items.forEach(([m, k], i) => {
         mesh.setMatrixAt(i, m)
@@ -153,6 +153,7 @@ export class Batch {
       })
       mesh.castShadow = shadow && !mat.transparent
       mesh.receiveShadow = !mat.transparent
+      if (hotelFacade) mesh.userData.hotelFacade = true
       mesh.computeBoundingSphere()
       this.host.add(mesh)
     }

@@ -222,6 +222,13 @@ export function travelMap(nav, ui, openPlan, getTrip, launch, end, toggle, album
     footer.hidden = false
     el('openAlbum').hidden = true
     place = item
+    const entry =
+      mapped &&
+      {
+        museum: ['museum', 'Войти в музей'],
+        car: ['hotel', 'Номер отеля'],
+        terrace: ['hall', 'Войти в кафе'],
+      }[item.key]
     const active = currentMode(pose)
     mode = place[active] ? active : 'walk'
     directory.hidden = true
@@ -230,7 +237,7 @@ export function travelMap(nav, ui, openPlan, getTrip, launch, end, toggle, album
       ${photoSpot ? '' : `<button id="appendWalk">${plan.keys.includes(item.key) ? 'В маршруте' : '+ В маршрут'}</button>${favoriteButton(plan, item)}`}</div>
      <div class="spotPhoto"><img alt="${item.title} в 3D-сцене" src="${item.picture}"><span>Вид в игре</span></div>
      <h2>${item.title}</h2><p>${item.text}</p>
-     <div class="spotLinks">${item.story != null ? '<button id="moreStory">Подробнее</button>' : ''}${photoLink(item)}</div>
+     <div class="spotLinks">${entry ? '<button id="goInside">' + entry[1] + '</button>' : ''}${item.story != null ? '<button id="moreStory">Подробнее</button>' : ''}${photoLink(item)}</div>
      <div class="travelModes" role="group" aria-label="Способ передвижения">
        ${Object.entries(by)
          .filter(([id]) => mapped || id !== 'car')
@@ -262,6 +269,11 @@ export function travelMap(nav, ui, openPlan, getTrip, launch, end, toggle, album
       overview()
       el('closeAtlas').focus({ preventScroll: true })
     }
+    if (entry)
+      el('goInside').onclick = () => {
+        dialog.close()
+        ui.visits.free(entry[0])
+      }
     if (el('moreStory'))
       el('moreStory').onclick = () => {
         dialog.close()

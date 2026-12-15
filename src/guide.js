@@ -1,3 +1,4 @@
+import { excursions } from './excursions.js'
 import { createWalkPlan } from './walk-plan.js'
 import { postcards } from './postcards.js'
 import { travelMap } from './atlas.js'
@@ -34,6 +35,7 @@ function distance(a, b) {
   return Math.round(sum)
 }
 const icons = {
+  excursion: 'M3 9h18L12 3 3 9ZM5 12v6m4-6v6m6-6v6m4-6v6M3 21h18',
   map: 'M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3z M9 2v17M15 5v17',
   camera: 'M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   close: 'M5 5l14 14M19 5L5 19',
@@ -320,7 +322,10 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
     el('routePanel').scrollTop = 0
   }
   const tools = el('sceneTools')
-  tools.innerHTML = button('chart', 'Карта и маршруты', 'map') + button('photo', 'Фоторежим', 'camera')
+  tools.innerHTML =
+    button('chart', 'Карта и маршруты', 'map') +
+    (mapped ? button('excursions', 'Экскурсии', 'excursion') : '') +
+    button('photo', 'Фоторежим', 'camera')
   tools.prepend(el('person'))
   if (mapped) tools.insertBefore(el('toCar'), el('photo'))
   tools.insertBefore(el('toBike'), el('photo'))
@@ -620,7 +625,9 @@ export function guide(params, nav, ui, camera, canvas, overhead) {
   if (mapped && params.get('tour') === 'four' && !hud.hidden && nav.pose.mode === 'mini') {
     el('guide').querySelector('[data-trip="3"]').click()
   }
+  if (mapped) ui.visits = excursions(nav, ui, hud, params)
   return () => {
+    ui.visits?.update()
     if (album.shooting) album.frame()
     if (pending) save()
     const pose = nav.pose

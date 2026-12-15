@@ -1,5 +1,6 @@
 import { rearView } from './rear-view.js'
 import { presentation } from './presentation.js'
+import { buildInteriors } from './interiors.js'
 import { buildCafe } from './cafe.js'
 import { archive } from './archive.js'
 import { overhead } from './overhead.js'
@@ -75,6 +76,7 @@ if (mapped) buildLand(scene, b)
 const updateSouth = mapped ? growSouth(scene, b) : null
 buildClearance(b)
 b.finish()
+const enterInterior = buildInteriors(scene)
 const updateVisibility = foliageDetail(scene, sun)
 // Archive and overhead views render with their own cameras.
 scene.onBeforeRender = (_, __, view) => {
@@ -251,7 +253,8 @@ renderer.setAnimationLoop((t) => {
   beaconTime = (beaconTime + elapsed) % beaconPeriod
   light(beaconTime)
   cafeRoom(nav.room)
-  shower(nav.room === 'hall')
+  enterInterior(nav.room)
+  shower(!!nav.room && nav.room !== 'terrace')
   ui.refresh()
   animate(time.value, dt, nav.observer)
   updateSouth?.(nav.observer)

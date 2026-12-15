@@ -224,12 +224,17 @@ export function pins() {
 export function story(i, open, dialog, back, visit, archive) {
   const item = stops[i]
   open(
-    `<small>${i >= 8 && i <= 12 ? 'ЦЕНТРАЛЬНАЯ НАБЕРЕЖНАЯ' : i === 7 ? 'МОРСКОЙ ПОРТ' : 'ВЫСОКИЙ БЕРЕГ'} · ${String(i + 1).padStart(2, '0')}</small><h2>${item.title}</h2><strong>${item.where}</strong><p>${item.copy}</p><p>${item.detail}</p><div class="card-actions">${i === 3 ? '<button id="visitHall">Войти в зал</button><button id="visitDeck">На террасу</button>' : ''}${i === 1 && archive ? '<button id="compareNow">Тогда и сейчас</button>' : ''}${back ? '<button id="toPlan">К плану</button>' : ''}</div><footer><a href="${item.url}" target="_blank" rel="noopener">${item.source} ↗</a>${i === 1 ? ' · <a target="_blank" rel="noopener" href="https://opac.liart.ru/record/307/52534c415c4249424c5c30303030323830373436">Открытка 1920-х ↗</a>' : ''}</footer>`,
+    `<small>${i >= 8 && i <= 12 ? 'ЦЕНТРАЛЬНАЯ НАБЕРЕЖНАЯ' : i === 7 ? 'МОРСКОЙ ПОРТ' : 'ВЫСОКИЙ БЕРЕГ'} · ${String(i + 1).padStart(2, '0')}</small><h2>${item.title}</h2><strong>${item.where}</strong><p>${item.copy}</p><p>${item.detail}</p><div class="card-actions">${i === 0 || i === 4 ? '<button id="visitInside">' + (i === 0 ? 'Войти в музей' : 'Осмотреть номер') + '</button>' : ''}${i === 3 ? '<button id="visitHall">Войти в зал</button><button id="visitDeck">На террасу</button>' : ''}${i === 1 && archive ? '<button id="compareNow">Тогда и сейчас</button>' : ''}${back ? '<button id="toPlan">К плану</button>' : ''}</div><footer><a href="${item.url}" target="_blank" rel="noopener">${item.source} ↗</a>${i === 1 ? ' · <a target="_blank" rel="noopener" href="https://opac.liart.ru/record/307/52534c415c4249424c5c30303030323830373436">Открытка 1920-х ↗</a>' : ''}</footer>`,
   )
   if (back)
     dialog.querySelector('#toPlan').onclick = () => {
       dialog.close()
       back()
+    }
+  if (i === 0 || i === 4)
+    dialog.querySelector('#visitInside').onclick = () => {
+      dialog.close()
+      visit(i === 0 ? 'museum' : 'hotel')
     }
   if (i === 3)
     for (const [id, room] of [

@@ -38,7 +38,7 @@ import {
   inPort,
   atDistance,
 } from './port-path.js'
-import { roomPose, walkRoom, local, roomClear } from './cafe.js'
+import { visitPose, moveInside, visitClear, isVisit } from './interiors.js'
 import { pointOfInterest, stops } from './stories.js'
 import { T, V, strip, pi } from './kit.js'
 import { southLimit, site, level, axis, garden, rail, mix, clamp } from './site.js'
@@ -148,8 +148,13 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
     orbit
   let room = '',
     outside
+  function arrival(key) {
+    if (key === 'museum') return { ...museumView }
+    if (key === 'hotel') return { ...start(), x: 50.6, z: -33.62, yaw: 1.75, pitch: 0.114 }
+    return { ...start(), x: axis(31), z: 31, yaw: -pi / 2, pitch: 0.098 }
+  }
   function enter(next) {
-    if (!mapped || flight || mode === 'free') return
+    if (!mapped || flight || mode === 'free' || (next && !isVisit(next))) return
     if (car.active) {
       Object.assign(p, parking)
       resetCar()
@@ -168,7 +173,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
       }
     }
     if (next) {
-      p = roomPose(next)
+      p = visitPose(next)
       mode = 'walk'
     } else if (outside) {
       p = outside.p
@@ -179,7 +184,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
     room = next
     ui.show(mode)
     ui.room(room)
-    audio.room(room === 'hall')
+    audio.room(!!room && room !== 'terrace')
     canvas.animate([{ opacity: 0.06 }, { opacity: 1 }], { duration: 380 })
   }
   let seating,
@@ -229,7 +234,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
     audio.bell(V(bike.x, bike.y + 1.08, bike.z))
   }
   function action() {
-    if (room) return room === 'hall' ? 'На террасу' : 'В зал'
+    if (room) return ui.visits?.action(room, p) ?? ''
     if (seating) return 'Встать'
     if (bike.riding) return 'Сойти'
     if (car?.active) return car.exitSpot() ? 'Выйти из авто' : 'К стоянке'
@@ -245,7 +250,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
     if (mode !== 'walk' || ui.busy()) return
     clear()
     if (room) {
-      enter(room === 'hall' ? 'terrace' : 'hall')
+      ui.visits?.interact(room, p)
       return
     }
     const label = action()
@@ -965,7 +970,11 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
   if (view === 'ride') mount()
   if (mapped && view === 'drive') useCar()
   const target = new URLSearchParams(location.search).get('visit')
-  if (['terrace', 'hall'].includes(target)) enter(target)
+  if (mapped && isVisit(target)) {
+    p = arrival(target)
+    mode = 'walk'
+    enter(target)
+  }
   if (new URLSearchParams(location.search).has('debug')) window.auditRoutes = () => audit(overview())
   return {
     clear,
@@ -1110,7 +1119,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
         player: [p.x, p.y, p.z, p.yaw, p.pitch],
         free: mode === 'free' ? free.state : null,
         route: flight?.curve.kind,
-        clipped: room ? !roomClear(room, ...local(p.x, p.z)) : blocked(camera.position),
+        clipped: room ? !visitClear(room, p) : blocked(camera.position),
         position: camera.position.toArray(),
         near: near(),
         seated: !!seating,
@@ -1146,6 +1155,13 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
       audio.room(false)
       select(false)
       home()
+    },
+    visit(key) {
+      if (!mapped || !isVisit(key)) return
+      this.resetOverview()
+      p = arrival(key)
+      mode = 'walk'
+      enter(key)
     },
     jump(key) {
       this.resetOverview()
@@ -1332,7 +1348,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
                 p,
                 dt,
                 traffic,
-                room ? (dx, dz) => walkRoom(room, p, dx, dz) : null,
+                room ? (dx, dz) => moveInside(room, p, dx, dz) : null,
               )
         if (seating) sit(dt)
         if (!seating && back) {
@@ -1341,7 +1357,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
         }
         apply(rig.update(p, dt, p.x - lastX, p.z - lastZ, third && !room && !seating))
         ui.near(action(), !!seating, bike, ringUntil, alertUntil, car?.entry && car.at === 0)
-        audio.update(room === 'hall' ? 0.1 : 1, dist)
+        audio.update(room && room !== 'terrace' ? 0.1 : 1, dist)
       } else {
         apply(overview())
         audio.update(0, 0)

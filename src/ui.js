@@ -4,6 +4,7 @@ import { story } from './stories.js'
 import { mapped } from './geography.js'
 import { skyPanel } from './sky-panel.js'
 const paths = {
+  excursion: 'M3 9h18L12 3 3 9ZM5 12v6m4-6v6m6-6v6m4-6v6M3 21h18',
   photo: 'M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   play: 'M7 4L20 12 7 20Z',
   pause: 'M8 5v14M16 5v14',
@@ -110,7 +111,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
   }
   el('settings').onclick = () => {
     open(
-      `<small>Анапа. Красиво · 1.1.0</small><h2>Настройки</h2>
+      `<small>Анапа. Красиво · 1.2.0</small><h2>Настройки</h2>
       <section class="settingsBody">
         <label class="layout">Планировка<select id="layout"><option value="art">По концепту</option><option value="geo">По карте</option></select></label><label>Графика<select id="quality"><option value="0">Экономичная</option><option value="1">Стандартная</option><option value="2">Высокая</option></select></label>${mode === 'mini' ? '<button id="home">Исходный ракурс</button>' : ''}
         <p>При смене планировки город откроется в исходном ракурсе.</p>
@@ -125,6 +126,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
       const url = new URL(location.href)
       url.searchParams.delete('map')
       url.searchParams.delete('visit')
+      url.searchParams.delete('excursion')
       url.searchParams.delete('tour')
       url.searchParams.delete('archive')
       url.searchParams.set('layout', e.target.value)
@@ -141,11 +143,20 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
       }
   }
   return {
+    open,
     stick: el('stick'),
     refresh: weather.refresh,
     room(room) {
       hud.dataset.room = room
-      el('back').innerHTML = icon('back') + (room ? 'Выйти из кафе' : 'Город сверху')
+      el('back').innerHTML =
+        icon('back') +
+        (room === 'museum'
+          ? 'Выйти из музея'
+          : room === 'hotel'
+            ? 'Выйти из отеля'
+            : room
+              ? 'Выйти из кафе'
+              : 'Город сверху')
     },
     busy: () =>
       el('atlas')?.open ||
