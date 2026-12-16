@@ -4,7 +4,23 @@
 
 [![Анапа. Красиво · «Москвич-412» у Анапского маяка](preview/anapa-krasivo.jpg)](https://wolfiejustfine.github.io/anapa-beauty/)
 
-**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.2.3](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.2.3/Anapa-Krasivo.html)
+**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.2.4](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.2.4/Anapa-Krasivo.html)
+
+## Фонарь маяка и набережная · 1.2.4
+
+**[Подлететь к фонарю](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=optic&time=16:40)** · [Крыши у маяка](https://wolfiejustfine.github.io/anapa-beauty/?layout=art&view=fly&spot=roofs&time=16:40) · [Сравнить с 1.2.3](https://wolfiejustfine.github.io/anapa-beauty/preview/compare-124.html)
+
+[![Линза и галерея Анапского маяка над Высоким берегом](preview/ANAPA-124-optic-after.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=optic&time=16:40)
+
+В меню выберите свободный полёт и откройте «Ориентиры». У «Фонаря маяка» можно облететь галерею и рассмотреть стеклянные призмы. С точки «Крыши у маяка» видны ряды черепицы, коньки, ставни и водостоки. Спуститесь на набережную, чтобы рассмотреть чугунные завитки под матовыми плафонами.
+
+| [Прогулка по концепту](https://wolfiejustfine.github.io/anapa-beauty/?layout=art&view=promenade&time=16:40) | [Прогулка по карте](https://wolfiejustfine.github.io/anapa-beauty/?view=promenade&time=16:40) |
+| --- | --- |
+| ![Маяк и дом с терракотовой крышей](preview/ANAPA-124-walk-after.jpg) | ![Маяк с уровня глаз на набережной](preview/ANAPA-124-promenade-after.jpg) |
+| [Дом у маяка](https://wolfiejustfine.github.io/anapa-beauty/?layout=art&view=fly&spot=roofs&time=16:40) | [Крыши по карте](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=roofs&time=16:40) |
+| ![Черепица и ставни](preview/ANAPA-124-villa-after.jpg) | ![Зелёные крыши за кипарисами](preview/ANAPA-124-roofs-after.jpg) |
+
+Восемь пар кадров сняты в одинаковых ракурсах и при одинаковом времени суток внутри каждой пары. Для новых ракурсов в 1.2.3 перенесены только положения камеры. Ориентиром для кладки и каркаса послужило [фото маяка 2007 года](photos/light2007.jpg). Цвет, устройство оптики и декор фасадов выбраны по концептам. Расположение зданий в планировке по карте сохранено. Геометрия города © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0.
 
 ## Пинии и цветники · 1.2.3
 

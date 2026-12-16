@@ -304,14 +304,16 @@ export function paving() {
       for (let i = -1; i < 20; i++) {
         let x = ((i + (j % 2) * 0.5) * n) / 20,
           y = (j * n) / 40
-        fill([231, 154, 131], rand(-12, 12))
-        g.fillRect(x + 1.95, y + 1.95, n / 20 - 3.9, n / 40 - 3.9)
+        fill([234, 158, 133], rand(-16, 16))
+        g.beginPath()
+        g.roundRect(x + 1.7, y + 1.7, n / 20 - 3.4, n / 40 - 3.4, 4.3)
+        g.fill()
         g.fillStyle = '#ffe2c08e'
         g.fillRect(x + 1, y + 1, n / 20 - 2, 1.9)
         g.fillRect(x + 1, y + 1, 1.4, n / 40 - 2)
       }
     g.translate(n / 2, n / 2)
-    g.lineWidth = 3.25
+    g.lineWidth = 3.85
     g.lineJoin = 'round'
     for (let i = 0; i < 15; i++) {
       let r = i * 48.5,
@@ -326,22 +328,22 @@ export function paving() {
         g.closePath()
         fill(
           [8, 9, 10, 14].includes(i)
-            ? [211, 121, 105]
+            ? [202, 110, 93]
             : [7, 11].includes(i)
-              ? [255, 204, 157]
-              : [248, 179, 143],
+              ? [255, 212, 167]
+              : [245, 180, 145],
           rand(-12, 12),
         )
         g.fill()
-        g.strokeStyle = '#a36950'
+        g.strokeStyle = '#965e49'
         g.stroke()
         g.beginPath()
         g.arc(0, 0, R - 3.5, a, b)
         g.lineTo((r + 2) * c(b), (r + 2) * s(b))
-        g.strokeStyle = '#ffedcaac'
+        g.strokeStyle = '#ffefd4c9'
         g.lineWidth = 2.7
         g.stroke()
-        g.lineWidth = 3.25
+        g.lineWidth = 3.85
       }
     }
     // Four samples per fleck preserve the seed for the rest of the promenade.
@@ -362,8 +364,8 @@ export function paving() {
   })
   return new T.MeshPhongMaterial({
     map: tile,
-    bumpMap: mineral(tile, { seed: 831, joint: 191, grain: 23, chips: 3.3 }),
-    bumpScale: 0.019,
+    bumpMap: mineral(tile, { seed: 831, joint: 181, grain: 32, chips: 4.7 }),
+    bumpScale: 0.026,
     specular: 0x241709,
     shininess: 12,
   })

@@ -6,12 +6,91 @@ const bronze = '#c08751',
   wood = '#db8032'
 import { globe } from './lights.js'
 import { resortSeats, parkLights } from './district.js'
+import { air } from './climate.js'
+
+// Cool skylight on curved iron and a warm, narrow reflection along worn edges.
+const enamel = gloss.clone()
+enamel.shininess = 48
+enamel.onBeforeCompile = (shader) => {
+  shader.uniforms.daylight = air.daylight
+  shader.fragmentShader =
+    'uniform float daylight;\n' +
+    shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+    vec3 eye=normalize(vViewPosition);
+    float edge=pow(1.-clamp(dot(eye,normal),0.,1.),3.);
+    vec3 sky=(vec4(reflect(-eye,normal),0.)*viewMatrix).xyz;
+    float coast=1.-smoothstep(.0,.32,abs(sky.y+.09));
+    outgoingLight+=(.15+.73*daylight)*(
+      vec3(.064,.096,.142)*smoothstep(.12,1.,sky.y)
+      +vec3(.39,.21,.091)*edge+vec3(.074,.042,.022)*coast);
+    #include <opaque_fragment>
+  `,
+    )
+}
+const casting = new T.LatheGeometry(
+  [
+    [0.14, 0.605],
+    [0.156, 0.64],
+    [0.166, 0.651],
+    [0.166, 0.68],
+    [0.135, 0.723],
+    [0.13, 0.77],
+    [0.157, 0.801],
+    [0.134, 0.825],
+    [0.11, 0.847],
+    [0.125, 0.913],
+    [0.124, 0.935],
+    [0.082, 0.992],
+    [0.084, 1.049],
+    [0.112, 1.067],
+    [0.112, 1.086],
+    [0.081, 1.105],
+    [0.069, 1.17],
+  ].map((p) => new T.Vector2(...p)),
+  16,
+)
+const arm = new T.TubeGeometry(
+  new T.CatmullRomCurve3(
+    [
+      [0.095, 3.151],
+      [0.14, 3.236],
+      [0.195, 3.175],
+      [0.244, 3.025],
+      [0.321, 2.994],
+      [0.405, 3.036],
+      [0.427, 3.13],
+    ].map(([x, y]) => V(x, y, 0)),
+  ),
+  22,
+  0.025,
+  8,
+  false,
+)
+const volute = new T.TubeGeometry(
+  new T.CatmullRomCurve3(
+    [
+      [0.115, 3.045],
+      [0.113, 3.088],
+      [0.16, 3.092],
+      [0.18, 3.046],
+      [0.139, 2.987],
+      [0.083, 3.011],
+      [0.045, 3.093],
+    ].map(([x, y]) => V(x, y, 0)),
+  ),
+  20,
+  0.012,
+  6,
+  false,
+)
 function lantern(b, x, z, a, detail) {
   b.local(x, level(z), z, a, () => {
     b.ao(0, 0, 0.8, 0.8)
     if (detail) {
-      b.cyl(iron, 0, 0.064, 0, 0.204, 0.128, 0.187, 8, pi / 8, gloss)
-      b.cyl(bronze, 0, 0.147, 0, 0.181, 0.036, 0.152, 12, 0, gloss)
+      b.cyl(iron, 0, 0.064, 0, 0.204, 0.128, 0.187, 8, pi / 8, enamel)
+      b.cyl(bronze, 0, 0.147, 0, 0.181, 0.036, 0.152, 12, 0, enamel)
       for (let j = 0; j < 10; j++) {
         const a = (tau * j) / 10
         b.rod(
@@ -21,16 +100,26 @@ function lantern(b, x, z, a, detail) {
           0.016,
           0.016,
           5,
-          gloss,
+          enamel,
         )
       }
-      b.ball(iron, 0, 2.785, 0, 0.094, 0.142, 0.094, 0, gloss)
-      b.cyl(bronze, 0, 2.68, 0, 0.082, 0.026, 0.084, 12, 0, gloss)
+      b.add(casting, iron, 0, 0, 0, 1, 1, 1, 0, enamel)
+      for (const [y, r] of [
+        [0.644, 0.163],
+        [0.817, 0.154],
+        [1.079, 0.115],
+        [2.67, 0.092],
+        [2.87, 0.092],
+      ]) {
+        b.cyl(bronze, 0, y, 0, r, 0.014, r, 16, 0, enamel)
+      }
+      b.ball(iron, 0, 2.785, 0, 0.094, 0.142, 0.094, 0, enamel)
+      b.cyl(bronze, 0, 2.68, 0, 0.082, 0.026, 0.084, 12, 0, enamel)
     }
-    b.cyl(iron, 0, 1.77, 0, 0.069, 3.54, 0.044, 12, 0, gloss)
+    b.cyl(iron, 0, 1.77, 0, 0.069, 3.54, 0.044, 12, 0, enamel)
     b.cyl(iron, 0, 0.38, 0, 0.14, 0.76, 0.117, 8)
-    b.cyl(iron, 0, 0.85, 0, 0.123, 0.23, 0.073, 12)
-    for (let y of [0.07, 0.69, 0.78, 1, 2.77, 3.13, 3.4])
+    if (!detail) b.cyl(iron, 0, 0.85, 0, 0.123, 0.23, 0.073, 12)
+    for (let y of detail ? [0.07, 2.77, 3.13, 3.4] : [0.07, 0.69, 0.78, 1, 2.77, 3.13, 3.4])
       b.cyl(
         y === 0.78 || y === 3.4 ? bronze : iron,
         0,
@@ -41,15 +130,15 @@ function lantern(b, x, z, a, detail) {
         undefined,
         12,
         0,
-        gloss,
+        enamel,
       )
-    b.ball(iron, 0, 0.91, 0, 0.106, 0.135, 0.106, 0, gloss)
+    if (!detail) b.ball(iron, 0, 0.91, 0, 0.106, 0.135, 0.106, 0, enamel)
     if (detail) {
       for (let y of [0.19, 0.75, 1.05, 2.84, 3.42])
-        b.cyl(bronze, 0, y, 0, y < 1 ? 0.144 : 0.086, 0.021, undefined, 16, 0, gloss)
+        b.cyl(bronze, 0, y, 0, y < 1 ? 0.144 : 0.086, 0.021, undefined, 16, 0, enamel)
       for (let j of [-1, 1]) {
-        b.hoop(iron, 0.106 * j, 3.219, 0, 0.054, 0.068, 0.017, 0, 18, gloss)
-        b.ball(bronze, 0.106 * j, 3.219, 0, 0.024, 0.024, 0.024, 0, gloss)
+        b.hoop(iron, 0.106 * j, 3.219, 0, 0.054, 0.068, 0.017, 0, 18, enamel)
+        b.ball(bronze, 0.106 * j, 3.219, 0, 0.024, 0.024, 0.024, 0, enamel)
         b.rod(iron, [0.08 * j, 3.16, 0], [0.08 * j, 3.04, 0], 0.018)
       }
     }
@@ -58,26 +147,17 @@ function lantern(b, x, z, a, detail) {
         y = j ? 3.29 : 3.54
       if (j) {
         if (detail) {
-          b.curve(
-            iron,
-            [
-              [0, 3.1, 0],
-              [0.12 * j, 3.17, 0],
-              [0.22 * j, 2.98, 0],
-              [0.37 * j, 3, 0],
-              [u, 3.14, 0],
-            ],
-            0.025,
-            gloss,
-          )
-          b.hoop(iron, 0.126 * j, 3.077, 0, 0.055, 0.057, 0.014, 0, 14)
+          const turn = j < 0 ? pi : 0
+          b.add(arm, iron, 0, 0, 0, 1, 1, 1, turn, enamel)
+          b.add(volute, iron, 0, 0, 0, 1, 1, 1, turn, enamel)
+          b.ball(bronze, 0.115 * j, 3.045, 0, 0.019, 0.019, 0.019, 0, enamel)
         } else b.rod(iron, [0, 3, 0], [u, 3.13, 0], 0.025)
       }
       if (detail) {
-        b.cyl(bronze, u, y - 0.22, 0, 0.074, 0.024, 0.083, 12, 0, gloss)
-        b.cyl(iron, u, y - 0.152, 0, 0.118, 0.023, 0.104, 16, 0, gloss)
+        b.cyl(bronze, u, y - 0.22, 0, 0.074, 0.024, 0.083, 12, 0, enamel)
+        b.cyl(iron, u, y - 0.152, 0, 0.118, 0.023, 0.104, 16, 0, enamel)
       }
-      b.cyl(iron, u, y - 0.21, 0, 0.051, 0.123, 0.105, 12, 0, gloss)
+      b.cyl(iron, u, y - 0.21, 0, 0.051, 0.123, 0.105, 12, 0, enamel)
       b.cyl(bronze, u, y - 0.159, 0, 0.115, 0.029)
       b.ball('#fff4e8', u, y, 0, 0.18, 0.19, 0.18, 0, globe)
     }
@@ -114,12 +194,27 @@ function fences(b, sea) {
       continue
     b.local(x, y, z, angle, () => {
       const post = sea ? iron : stone
-      b.box(post, 0, 0.63, 0, sea ? 0.099 : 0.22, 1.23, sea ? 0.099 : 0.22, 0, sea ? gloss : standard)
+      b.box(post, 0, 0.63, 0, sea ? 0.099 : 0.22, 1.23, sea ? 0.099 : 0.22, 0, sea ? enamel : standard)
       b.box(post, 0, 1.19, 0, sea ? 0.145 : 0.29, 0.074, sea ? 0.145 : 0.29)
       if (near)
-        b.ball(post, 0, 1.306, 0, sea ? 0.074 : 0.096, sea ? 0.074 : 0.109, sea ? 0.074 : 0.096, 0, gloss)
+        b.ball(post, 0, 1.306, 0, sea ? 0.074 : 0.096, sea ? 0.074 : 0.109, sea ? 0.074 : 0.096, 0, enamel)
       else b.rock(post, 0, 1.306, 0, 0.085, 0.089, 0.085)
       if (near) {
+        if (sea) {
+          for (const h of [0.269, 1.16, 1.23]) b.box(iron, 0, h, 0, 0.157, 0.021, 0.157, 0, enamel)
+          b.cyl(bronze, 0, 1.25, 0, 0.064, 0.021, 0.064, 12, 0, enamel)
+          b.box(
+            '#775338',
+            0,
+            1.138 + dy / 2,
+            d / 2,
+            0.056,
+            0.012,
+            d + 0.016,
+            [-Math.atan(dy / d), 0, 0],
+            enamel,
+          )
+        }
         b.box(post, 0, 0.196, 0, sea ? 0.145 : 0.28, 0.136, sea ? 0.145 : 0.28)
         b.box(sea ? bronze : cream, 0, 1.133, 0, sea ? 0.122 : 0.26, 0.027, sea ? 0.122 : 0.26)
       }
@@ -135,15 +230,18 @@ function fences(b, sea) {
           h > 1 ? 0.054 : 0.037,
           d + 0.02,
           [-Math.atan(dy / d), 0, 0],
-          gloss,
+          enamel,
         )
       for (let i = 0; i < 10; i++) {
         const h = (dy * (i + 0.5)) / 10,
           t = (d * (i + 0.5)) / 10
         if (sea && near) {
-          b.add(oval, iron, 0, h + 0.615, t, 1, 1, 1, pi / 2, gloss)
-          b.add(scroll, iron, 0, h + 1.04, t, 1, 1, 1, pi / 2, gloss)
-          if (i % 2 === 0) b.rock(bronze, 0, h + 0.616, t + 0.1, 0.032, 0.032, 0.032)
+          b.add(oval, iron, 0, h + 0.615, t, 1, 1, 1, pi / 2, enamel)
+          b.add(scroll, iron, 0, h + 1.04, t, 1, 1, 1, pi / 2, enamel)
+          if (i < 9) {
+            b.box(bronze, 0, h + 0.615, t + d / 20, 0.051, 0.056, 0.052, [pi / 4, 0, 0], enamel)
+            b.box(iron, 0, h + 0.302, t + d / 20, 0.048, 0.048, 0.048, [pi / 4, 0, 0], enamel)
+          }
         } else {
           b.box(iron, 0, h + 0.688, t, 0.034, 1.02, 0.034)
           if (mapped && sea && z > 49 && z < 310 && i % 2 === 0) {

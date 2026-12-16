@@ -1,9 +1,26 @@
-import { T, V, s, c, pi, tau, texture, cream, gloss, iron, gold, stone } from './kit.js'
+import { T, s, c, pi, tau, texture, cream, gloss, iron, gold, stone } from './kit.js'
 import { site, rand, towerExtension } from './site.js'
 import { mapped } from './geography.js'
 import { mineral } from './mineral.js'
-import { fresnel } from './details.js'
+import { optics, glazing, towerYaw } from './lantern.js'
 import { air } from './climate.js'
+function arch(b, y, z, radius, trim) {
+  const h = mapped ? 1.01 : 0.749
+  // Key stone, seven radial joints, metal reveals and a sloping drip sill.
+  for (let i = -3; i <= 3; i++) {
+    const a = (pi * i) / 7
+    b.box(i === 0 ? gold : trim, radius * s(a), y + radius * c(a), z, 0.072, i === 0 ? 0.112 : 0.068, 0.081, [
+      0,
+      0,
+      -a,
+    ])
+  }
+  for (const sign of [-1, 1]) {
+    b.box(trim, sign * radius, y - h * 0.5, z, 0.048, h, 0.064)
+    b.box(gold, sign * 0.079, y - h * 0.5, z + 0.012, 0.018, h - 0.03, 0.032)
+  }
+  b.box(trim, 0, y - h, z + 0.023, 0.39, 0.066, 0.123, [0.13, 0, 0])
+}
 export function lighthouse(b) {
   const plaster = texture(512, (g, n) => {
     g.fillStyle = '#eeeae5'
@@ -12,24 +29,25 @@ export function lighthouse(b) {
       for (let j = -1; j < 6; j++) {
         const x = ((j + (i % 2) * 0.5) * n) / 6,
           y = i * 64
-        g.fillStyle = 'rgba(190,163,148,' + rand(0.025, 0.31) + ')'
+        g.fillStyle = 'rgba(190,163,148,' + rand(0.005, 0.36) + ')'
         g.fillRect(x, y, n / 6, 64)
-        g.strokeStyle = '#715452b0'
-        g.lineWidth = 2.95
+        g.strokeStyle = mapped ? '#524240dc' : '#77594bcd'
+        g.lineWidth = mapped ? 3.8 : 3.2
         g.strokeRect(x, y, n / 6, 64)
         g.strokeStyle = '#ffffffce'
-        g.strokeRect(x + 1.5, y + 1.5, n / 6 - 2, 62)
+        g.lineWidth = 1.7
+        g.strokeRect(x + 2.7, y + 2.7, n / 6 - 4.2, 60)
       }
     for (let i = 0; i < 41000; i++) {
-      g.fillStyle = i % 2 ? '#ffffff80' : '#86664220'
+      g.fillStyle = i % 2 ? '#ffffff52' : '#86664220'
       g.fillRect(rand(0, n), rand(0, n), rand(1, 6), rand(1, 3))
     }
   })
-  plaster.repeat.set(mapped ? 7 : 5, mapped ? 1.04 : 0.81)
+  plaster.repeat.set(mapped ? 8 : 5, 1)
   const wall = new T.MeshPhongMaterial({
     map: plaster,
-    bumpMap: mineral(plaster, { seed: 387, joint: 199, grain: 29, chips: 3.9 }),
-    bumpScale: 0.038,
+    bumpMap: mineral(plaster, { seed: 387, joint: 199, grain: mapped ? 16 : 28, chips: mapped ? 0.76 : 2.8 }),
+    bumpScale: mapped ? 0.022 : 0.039,
     flatShading: true,
     specular: 0x14100b,
   })
@@ -41,11 +59,12 @@ export function lighthouse(b) {
         '#include <begin_vertex>',
         `#include <begin_vertex>
          towerP=(instanceMatrix*vec4(position,1.)).xyz;
-         // A pilaster spans just a fraction of the circumference.
+         // Align courses across the stripes, corner pilasters and short plinths.
+         vMapUv.y=towerP.y/${mapped ? '1.44' : '2.0'};
          if (length(instanceMatrix[0].xyz)<1.) {
-            vMapUv.x=uv.x*.18;
-            vBumpMapUv.x=vMapUv.x;
-         }`,
+            vMapUv.x=.5+dot(towerP.xz,normalize(instanceMatrix[0].xz))/2.54;
+         }
+         vBumpMapUv=vMapUv;`,
       )
     shader.fragmentShader =
       'varying vec3 towerP; uniform float lamps;\n' +
@@ -57,37 +76,25 @@ export function lighthouse(b) {
     float pool=pow(.5+.5*cos(6.*angle+.36),5./width);
     float flood=pool/(1.+towerP.y*towerP.y*.012);
     float crown=exp(-abs(towerP.y-${(11.41 + towerExtension).toFixed(2)})*.66);
+    float weather=exp(-max(towerP.y,0.)*2.7);
+    float drip=.58+.23*sin(49.*angle+.4*sin(120.*angle))+.19*sin(182.*angle);
+    outgoingLight*=vec3(1.,.98,.97)-weather*drip*vec3(.29,.38,.45);
+    outgoingLight*=1.-.21*crown*drip;
     outgoingLight+=lamps*diffuseColor.rgb*(vec3(.10,.12,.19)+vec3(.86,.43,.16)*flood+vec3(.36,.14,.059)*crown);
     #include <opaque_fragment>`,
       )
   }
-  const lens = new T.MeshPhongMaterial({
-    color: 0xfd1211,
-    emissive: 0xff2103,
-    emissiveIntensity: 0.79,
-    shininess: 62,
-    specular: 0xffbb78,
-  })
+  let beacon
   const slit = new T.MeshPhongMaterial({ emissive: 0xffa044, emissiveIntensity: 0 })
-  let rings
-  const glass = new T.MeshPhongMaterial({
-    color: 0xa2d7ee,
-    emissive: 0xc4050a,
-    emissiveIntensity: 0.47,
-    transparent: true,
-    opacity: 0.075,
-    depthWrite: false,
-    shininess: 110,
-    specular: 0xffffff,
-  })
-  b.local(site.tower[0], 0, site.tower[1], mapped ? -0.36 : -0.1, () => {
+  const glass = glazing()
+  b.local(site.tower[0], 0, site.tower[1], towerYaw, () => {
     const band = (k, y, h, r, top = r, mat) => b.cyl(k, 0, y + h / 2, 0, r, h, top, 8, pi / 8, mat)
     if (mapped) {
       b.m.multiply(new T.Matrix4().makeScale(0.89, 1, 0.89))
       b.ao(0, 0, 12, 12, 0.028)
       // Raised octagonal plinth, pilasters and blind recessed bays of the seaward elevation.
       const light = '#fff8e9',
-        dark = '#363946',
+        dark = '#393c47',
         h0 = 3.92,
         H = 11.41 + towerExtension,
         course = (H - h0) / 5
@@ -136,9 +143,10 @@ export function lighthouse(b) {
               b.ball(k, 0, mid + 0.55, d, 0.218, 0.193, 0.072)
               b.box('#1e2331', 0, mid, d + 0.092, 0.28, 1.02, 0.054)
               b.ball('#1e2331', 0, mid + 0.481, d + 0.088, 0.14, 0.176, 0.039)
-              b.box('#916847', 0, mid, d + 0.122, 0.133, 0.874, 0.021, 0, slit)
+              b.box('#d19753', 0, mid, d + 0.122, 0.133, 0.874, 0.021, 0, slit)
               b.box('#dcc3a2', 0, mid - 0.635, d + 0.076, 0.625, 0.065, 0.336)
               b.box(gold, 0, mid + 0.1, d + 0.143, 0.285, 0.031, 0.026)
+              arch(b, mid + 0.48, d + 0.13, 0.179, j % 2 ? cream : '#514946')
               b.box(k, 0, mid - 0.6, d + 0.045, 0.573, 0.101, 0.31)
             }
             if (!j && i === 2) {
@@ -163,7 +171,7 @@ export function lighthouse(b) {
       band(cream, 1.31, 0.1, 2.49)
       const course = 2 + towerExtension / 5
       for (let i = 0; i < 5; i++) {
-        let k = i % 2 ? '#fff5e7' : '#383b49',
+        let k = i % 2 ? '#fff5e7' : '#3c3e49',
           r = 2.39 - i * 0.108
         band(k, 1.41 + i * course, course, r, r - 0.108, wall)
         for (let a = 0; a < 4; a++)
@@ -185,6 +193,7 @@ export function lighthouse(b) {
             b.ball('#161722', 0, y + 0.32, z + 0.061, 0.12, 0.128, 0.018)
             b.box('#ffb657', 0, y, z + 0.08, 0.06, 0.65, 0.012, 0, slit)
             b.box(gold, 0, y, z + 0.09, 0.21, 0.03, 0.019)
+            arch(b, y + 0.32, z + 0.094, 0.161, i % 2 ? cream : '#514946')
             b.box(i % 2 ? cream : iron, 0, y - 0.495, z + 0.034, 0.46, 0.085, 0.19)
           })
       }
@@ -203,7 +212,9 @@ export function lighthouse(b) {
         })
       band(cream, 12, 0.12, 3.998)
       band('#ffe4c7', 12.12, 0.28, 3.96, 4.075)
-      band(cream, 12.4, 0.24, 4.09)
+      band(cream, 12.4, 0.24, 4.09, 4.09, wall)
+      band(stone, 12.353, 0.042, 4.07, 4.12)
+      band('#fff5df', 12.598, 0.054, 4.124)
       band('#48424a', 12.64, 0.11, 4.05)
       for (let j = 0; j < 48; j++) {
         const a = (tau * j) / 48,
@@ -226,7 +237,10 @@ export function lighthouse(b) {
         })
       band(cream, 12.3, 0.12, 2.26)
       band('#e6c6a9', 12.42, 0.12, 2.27, 2.39)
-      band(cream, 12.54, 0.21, 2.41)
+      band(cream, 12.54, 0.21, 2.41, 2.41, wall)
+      band(stone, 12.505, 0.045, 2.397, 2.433)
+      band('#fff4d9', 12.716, 0.04, 2.432)
+      band('#5b524d', 12.756, 0.022, 2.32)
     }
     if (mapped)
       b.m
@@ -243,34 +257,26 @@ export function lighthouse(b) {
     b.cyl(0xffffff, 0, 14.01, 0, 1.45, 2.23, 1.45, 16, 0, glass)
     for (let i = 0; i < 16; i++)
       b.local(0, 0, 0, (i * tau) / 16, () => {
-        b.cyl(iron, 0, 14, 1.46, 0.028, 2.33)
-        b.rod(gold, [0, 13.49, 1.46], [0.56, 14.97, 1.343], 0.016)
-        b.rod(iron, [0, 15, 1.46], [0.56, 14.13, 1.343], 0.015)
+        b.cyl(iron, 0, 14, 1.46, 0.022, 2.33, 0.022, 8, 0, gloss)
+        for (const y of [13, 13.55, 14.61, 15.08]) b.ball(gold, 0, y, 1.47, 0.038, 0.045, 0.038, 0, gloss)
+        b.rod(gold, [0, 14.61, 1.46], [0.56, 15.09, 1.347], 0.013)
+        b.rod(gold, [0, 13, 1.46], [0.56, 13.55, 1.347], 0.013)
       })
-    for (let y of [13, 14.08, 15.1]) b.hoop(gold, 0, y, 0, 1.47, 1.47, 0.038, [pi / 2, 0, 0], 48, gloss)
-    b.cyl(iron, 0, 13.14, 0, 0.69, 0.45)
-    const ruby = new T.MeshPhongMaterial({
-      emissive: 0xb60601,
-      emissiveIntensity: 0.64,
-      specular: 0xffc089,
-      shininess: 72,
-    })
-    b.ball(0xffffff, 0, 14.06, 0, 0.861, 1, 0.861, 0, lens)
-    for (let i = -6; i <= 6; i++) {
-      const r = 0.9 * Math.sqrt(1 - (i * 0.145) ** 2)
-      b.hoop('#ad080b', 0, 14.06 + i * 0.145, 0, r, r, 0.055, [pi / 2, 0, 0], 40, ruby)
-    }
-    for (let a = 0; a < 4; a++)
-      b.local(0, 0, 0, (a * pi) / 2, () => {
-        for (let r of [0.22, 0.36, 0.52, 0.67])
-          b.hoop('#ff6832', 0, 14.06, 0.87 - r * 0.22, r, r, 0.036, 0, 32, gloss)
-        b.ball('#ffec87', 0, 14.06, 0.89, 0.124, 0.124, 0.04, 0, new T.MeshBasicMaterial())
-      })
-    rings = fresnel(b)
+    for (const y of [13, 13.55, 14.61, 15.08])
+      b.hoop(gold, 0, y, 0, 1.455, 1.455, 0.018, [pi / 2, 0, 0], 48, gloss)
+    b.cyl(iron, 0, 12.969, 0, 1.39, 0.17, 1.39, 32)
+    beacon = optics(b)
+    for (const [y, r, k] of [
+      [12.914, 1.48, gold],
+      [13.016, 1.46, iron],
+      [15.134, 1.636, gold],
+      [15.29, 1.601, gold],
+    ])
+      b.hoop(k, 0, y, 0, r, r, 0.027, [pi / 2, 0, 0], 64, gloss)
     b.cyl(iron, 0, 15.18, 0, 1.65, 0.12, 1.62, 32)
     b.cyl(cream, 0, 15.27, 0, 1.63, 0.085, 1.55, 32)
     b.add(
-      new T.SphereGeometry(1, 32, 12, 0, tau, 0, pi / 2),
+      new T.SphereGeometry(1, 48, 16, 0, tau, 0, pi / 2),
       mapped ? '#abccda' : '#dddde0',
       0,
       15.28,
@@ -278,6 +284,8 @@ export function lighthouse(b) {
       1.5,
       1.03,
       1.5,
+      0,
+      new T.MeshPhongMaterial({ shininess: 27, specular: 0x696159 }),
     )
     if (mapped) {
       for (let j = 0; j < 12; j++)
@@ -291,9 +299,12 @@ export function lighthouse(b) {
       b.local(0, 0, 0, (i * pi) / 6, () => {
         for (let j = 0; j < 7; j++) {
           const point = (k) => [1.51 * c((k * pi) / 14), 15.3 + 1.04 * s((k * pi) / 14), 0]
-          b.rod('#a09387', point(j), point(j + 1), 0.023)
+          b.rod('#8f7863', point(j), point(j + 1), 0.019, 0.019, 7, gloss)
+          if (j % 2 === 0) b.ball('#d4b68a', ...point(j), 0.028, 0.028, 0.028, 0, gloss)
         }
       })
+    b.hoop(iron, 0, 16.319, 0, 0.219, 0.219, 0.033, [pi / 2, 0, 0], 32, gloss)
+    b.hoop(gold, 0, 16.908, 0, 0.098, 0.098, 0.018, [pi / 2, 0, 0], 32, gloss)
     b.cyl(gold, 0, 16.36, 0, 0.235, 0.19, 0.095)
     b.ball(cream, 0, 16.66, 0, 0.237, 0.27, 0.237, 0, gloss)
     b.cyl(iron, 0, 17.12, 0, 0.045, 0.58, 0.008)
@@ -304,5 +315,5 @@ export function lighthouse(b) {
       b.box('#80462c', 0.222, 17.33, 0, 0.15, 0.13, 0.025)
     }
   })
-  return { lens, rings, slit }
+  return { ...beacon, slit }
 }

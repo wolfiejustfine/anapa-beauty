@@ -1,3 +1,4 @@
+import { panelCount, bayAngle, towerYaw } from './lantern.js'
 import { roadLights } from './wet-road.js'
 import { T, V, texture, gloss, time, tau } from './kit.js'
 import { site, level, rail, sails, towerExtension } from './site.js'
@@ -18,6 +19,19 @@ export const globe = new T.MeshPhongMaterial({
   shininess: 30,
   specular: 0xffffff,
 })
+globe.onBeforeCompile = (shader) => {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <opaque_fragment>',
+    `
+    float height=(vec4(normal,0.)*viewMatrix).y;
+    float pearl=pow(max(0.,dot(normal,normalize(vec3(-.44,.52,.73)))),82.);
+    float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);
+    outgoingLight*=mix(vec3(.79,.58,.46),vec3(.98,.96,1.),smoothstep(-.97,.59,height));
+    outgoingLight+=vec3(.63,.58,.51)*pearl+vec3(.28,.21,.12)*rim;
+    #include <opaque_fragment>
+  `,
+  )
+}
 export const windows = gloss.clone()
 windows.specular.set(0x688597)
 windows.shininess = 94
@@ -269,10 +283,10 @@ export function illumination(scene, camera, { lens, rings, slit }) {
   const beacon = halo(scene, 0xff491b, [center], 7.8)
   // Place the glow on the seaward panes. Keep depth testing so the cornice
   // masks the light when the observer walks right under the gallery.
-  const panes = Array.from({ length: 5 }, (_, i) => {
-    const angle = (i * tau) / 5 - (mapped ? 0.45 : 0.19)
+  const panes = Array.from({ length: panelCount }, (_, i) => {
+    const angle = (i * tau) / panelCount + towerYaw + bayAngle
     const radius = mapped ? 2.08 : 1.45
-    return center.clone().add(V(Math.sin(angle) * radius, 0.29, Math.cos(angle) * radius))
+    return center.clone().add(V(Math.sin(angle) * radius, 0, Math.cos(angle) * radius))
   })
   const reflections = halo(scene, 0xff3514, panes, mapped ? 3.2 : 2.46)
   const warm = new T.Color(0xffc375)
@@ -306,7 +320,7 @@ export function illumination(scene, camera, { lens, rings, slit }) {
     tailLight.opacity = power
     headPool.opacity = 0.44 * power
     beacon.opacity = 0.54 + glow * 1.11
-    reflections.opacity = 0.48 + glow * 0.56
+    reflections.opacity = 0.28 + glow * 0.56
     lantern.intensity = glow * 8.6
     sweep(power, phase)
     const priority = (p) => dist(p) * (porch.includes(p) ? 0.24 : 1)

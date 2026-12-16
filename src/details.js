@@ -1,4 +1,5 @@
-import { T, V, texture, s, c, tau, pi, cream, gold, iron, gloss } from './kit.js'
+import { T, V, texture, s, c, tau } from './kit.js'
+import { mapped } from './geography.js'
 let state = 1932
 export const noise = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296
 // Materials use a separate generator so adding a detail never shifts scenery.
@@ -97,7 +98,17 @@ export function facade(b, Y, cottage, j, i) {
   }
   b.box('#ffebc5', 0, Y + 1.17, 0.145, 0.131, 0.17, 0.13)
   if (j === 0 || j === 3) {
-    if (!cottage)
+    if (cottage) {
+      // Narrow folding shutters clear the quoins of the small cottage.
+      for (const side of [-1, 1]) {
+        const x = side * (mapped ? 0.951 : 0.764)
+        b.box('#87634e', x, Y, 0.072, 0.202, 1.924, 0.081)
+        b.box('#dac0a0', x, Y, 0.108, 0.174, 1.862, 0.064)
+        for (let k = 0; k < 15; k++)
+          b.box('#fff2d6', x, Y - 0.819 + k * 0.117, 0.147, 0.162, 0.083, 0.045, [0.28, 0, 0])
+        for (let k of [-0.664, 0.664]) b.box('#794d33', x, Y + k, 0.166, 0.146, 0.039, 0.037)
+      }
+    } else
       for (let side of [-1, 1]) {
         b.box('#3e7577', side * 0.873, Y, 0.083, 0.392, 1.85, 0.089)
         for (let k = 0; k < 11; k++)
@@ -123,31 +134,4 @@ export function facade(b, Y, cottage, j, i) {
       }
     }
   }
-}
-export function fresnel(b) {
-  const ring = new T.MeshPhongMaterial({
-    emissive: 0xff2802,
-    emissiveIntensity: 0.23,
-    shininess: 120,
-    specular: 0xffceac,
-  })
-  const light = new T.MeshBasicMaterial({ color: 0xffecab })
-  for (let j = 0; j < 5; j++)
-    b.local(0, 14.06, 0, (j * tau) / 5 - 0.09, () => {
-      for (let i = 0; i < 10; i++) {
-        const r = 0.124 + i * 0.067
-        b.hoop(i % 2 ? '#ff3e11' : '#ae0711', 0, 0, 1.01 - 0.31 * r * r, r, r, 0.029, 0, 48, ring)
-      }
-      b.ball(0xffffff, 0, 0, 1.037, 0.101, 0.101, 0.033, 0, light)
-      b.hoop(gold, 0, 0, 0.85, 0.793, 0.793, 0.026, 0, 48, gloss)
-      for (let side of [-1, 1]) {
-        b.rod(iron, [side * 0.738, -0.885, 0.65], [side * 0.738, 0.894, 0.65], 0.021)
-        b.ball(gold, side * 0.73, 0, 0.83, 0.045)
-      }
-    })
-  for (let z of [13.118, 14.997]) {
-    b.cyl(iron, 0, z, 0, 1.091, 0.083, 1.091, 40)
-    b.hoop(gold, 0, z + 0.049, 0, 1.087, 1.087, 0.026, [pi / 2, 0, 0], 48, gloss)
-  }
-  return ring
 }

@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0c2532" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c3443'/%3E%3Cpath fill='%23ffeed4' d='M9 28l3-17h8l3 17zM9 10h14v2H9zm2-4 5-4 5 4z'/%3E%3Cpath fill='%230c3443' d='M11 15h10v3H11zm-1 7h12v3H10z'/%3E%3Cpath fill='%23ff9b53' d='M13 7h6v3h-6z'/%3E%3C/svg%3E" />
+    <title>Анапа. Красиво · Сравнение версий 1.2.3 и 1.2.4</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #fffbf2;
+        background: #091c28 radial-gradient(ellipse at top left, #153b46, transparent 65%) fixed;
+        font:
+          16px/1.45 system-ui,
+          sans-serif;
+      }
+      main {
+        width: min(1280px, 94vw, calc((100svh - 200px) * 1.778));
+        min-width: min(94vw, 1024px);
+        margin: clamp(16px, 3vh, 44px) auto;
+      }
+      header,
+      nav,
+      footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      h1 {
+        font:
+          normal clamp(27px, 3vw, 42px) / 1.1 Georgia,
+          serif;
+        letter-spacing: -0.03em;
+        margin: 0;
+      }
+      p {
+        margin: 0;
+      }
+      h2 {
+        font-size: 13px;
+        margin: 0;
+        color: #b1c9d2;
+        font-weight: 500;
+      }
+      section {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      nav {
+        margin: 18px 0 12px;
+      }
+      a,
+      button {
+        border: none;
+        color: inherit;
+        font:
+          600 14px/1.2 system-ui,
+          sans-serif;
+        border-radius: 20px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      a {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        background: #ffc785;
+        color: #1a2934;
+        text-decoration: none;
+        padding: 12px 19px;
+      }
+      a:hover {
+        background: #ffe0b5;
+      }
+      [role='group'] {
+        display: flex;
+        padding: 3px;
+        border-radius: 24px;
+        background: #08202b;
+        border: 1px solid #ffffff36;
+      }
+      button {
+        padding: 9px 13px;
+        background: none;
+        color: #bbd3db;
+      }
+      button:hover {
+        color: white;
+      }
+      button[aria-pressed='true'] {
+        background: #c9e8e4;
+        color: #092d38;
+      }
+      figure {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        aspect-ratio: 16/9;
+        margin: 0;
+        border-radius: 14px;
+        background: #153640;
+        box-shadow: 0 12px 42px #04121d55;
+        --split: 48%;
+      }
+      img {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        inset: 0;
+        object-fit: cover;
+      }
+      #before {
+        clip-path: inset(0 calc(100% - var(--split)) 0 0);
+      }
+      #edge {
+        position: absolute;
+        left: var(--split);
+        top: 0;
+        bottom: 0;
+        transform: translateX(-50%);
+        width: 2px;
+        background: #fff;
+        box-shadow: 0 0 4px #0e324c77;
+      }
+      #edge::after {
+        content: '‹  ›';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 42px;
+        height: 42px;
+        text-align: center;
+        border-radius: 50%;
+        font: 600 24px/39px system-ui;
+        color: #11384a;
+        background: white;
+        box-shadow: 0 2px 9px #0b182c55;
+        white-space: pre;
+      }
+      span {
+        position: absolute;
+        top: 14px;
+        left: 14px;
+        font-weight: 650;
+        font-size: 13px;
+        border-radius: 18px;
+        color: white;
+        background: #0a1a2ecd;
+        padding: 6px 12px;
+      }
+      span + span {
+        left: auto;
+        right: 14px;
+      }
+      input {
+        position: absolute;
+        margin: 0;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: ew-resize;
+        touch-action: pan-y;
+      }
+      figure:focus-within,
+      a:focus-visible,
+      button:focus-visible {
+        outline: 3px solid #ffc785;
+        outline-offset: 3px;
+      }
+      footer {
+        margin-top: 13px;
+        font-size: 14px;
+        color: #b1c9d2;
+      }
+      footer p:last-child {
+        white-space: nowrap;
+      }
+      @media (max-width: 1120px) {
+        section {
+          display: grid;
+          gap: 4px;
+        }
+        main {
+          min-width: 0;
+          width: 94vw;
+        }
+      }
+      @media (max-width: 823px) {
+        section {
+          width: 100%;
+        }
+        nav button {
+          font-size: clamp(12px, 3.45vw, 14px);
+          padding: 11px 3px;
+        }
+        main {
+          margin: 22px auto;
+        }
+        header {
+          flex-wrap: wrap;
+        }
+        a {
+          font-size: 13px;
+          padding: 10px 12px;
+        }
+        nav {
+          flex-wrap: wrap;
+          gap: 8px;
+          margin: 17px 0;
+        }
+        [role='group'] {
+          width: 100%;
+        }
+        button {
+          flex: 1;
+          padding: 11px 6px;
+        }
+        footer {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 6px;
+        }
+        span {
+          top: 8px;
+          left: 8px;
+          font-size: 11px;
+          padding: 4px 9px;
+        }
+        span + span {
+          left: auto;
+          right: 8px;
+        }
+        #edge::after {
+          width: 34px;
+          height: 34px;
+          line-height: 30px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Анапа. Красиво</h1>
+        <a id="open" href="../?view=fly&amp;spot=optic&amp;time=16:40">Открыть в 3D ↗</a>
+      </header>
+      <nav aria-label="Ракурс">
+        <section>
+          <h2>По концепту</h2>
+          <div role="group" aria-label="По концепту">
+            <button data-view="walk" aria-pressed="false">Прогулка</button>
+            <button data-view="ruby" aria-pressed="false">Линза</button>
+            <button data-view="villa" aria-pressed="false">Дом</button>
+            <button data-view="art" aria-pressed="false">Сверху</button>
+          </div>
+        </section>
+        <section>
+          <h2>По карте</h2>
+          <div role="group" aria-label="По карте">
+            <button data-view="promenade" aria-pressed="false">Прогулка</button>
+            <button data-view="optic" aria-pressed="true">Линза</button>
+            <button data-view="roofs" aria-pressed="false">Крыши</button>
+            <button data-view="miniature" aria-pressed="false">Сверху</button>
+          </div>
+        </section>
+      </nav>
+      <figure>
+        <img id="after" alt="Маяк и набережная в версии 1.2.4" />
+        <img id="before" alt="Маяк и набережная в версии 1.2.3" />
+        <span>До · 1.2.3</span><span>После · 1.2.4</span>
+        <div id="edge" aria-hidden="true"></div>
+        <input
+          type="range"
+          min="0"
+          max="100"
+          value="48"
+          aria-label="Доля кадра до обновления"
+          aria-describedby="hint"
+        />
+      </figure>
+      <footer>
+        <p id="hint">Двигайте границу мышью, пальцем или стрелками на клавиатуре.</p>
+        <p>Одна точка съёмки · <time>16:40</time> · 1280 × 720</p>
+      </footer>
+    </main>
+    <script>
+      const slider = document.querySelector('input')
+      const scene = document.querySelector('figure')
+      const link = document.querySelector('#open')
+      const params = new URLSearchParams(location.search)
+      const poses = {
+        walk: 'layout=art&view=promenade',
+        art: 'layout=art&view=miniature',
+        promenade: 'view=promenade',
+        miniature: 'view=miniature',
+        ruby: 'layout=art&view=fly&spot=optic',
+        villa: 'layout=art&view=fly&spot=roofs',
+        optic: 'view=fly&spot=optic',
+        roofs: 'view=fly&spot=roofs',
+      }
+      let view = Object.hasOwn(poses, params.get('spot')) ? params.get('spot') : 'optic'
+      const buttons = document.querySelectorAll('button')
+      function split() {
+        scene.style.setProperty('--split', slider.value + '%')
+        slider.setAttribute(
+          'aria-valuetext',
+          slider.value + '% до обновления, ' + (100 - slider.value) + '% после',
+        )
+      }
+      function update() {
+        for (const button of buttons)
+          button.setAttribute(
+            'aria-pressed',
+            String(button.dataset.view === view),
+          )
+        const active = document.querySelector('[aria-pressed="true"]')
+        const where = active.parentElement.getAttribute('aria-label') + ' · ' + active.textContent
+        for (const stage of ['before', 'after']) {
+          const image = document.getElementById(stage)
+          image.src = 'ANAPA-124-' + view + '-' + stage + '.jpg'
+          image.alt = where + ' · ' + (stage === 'before' ? '1.2.3' : '1.2.4')
+        }
+        const time = view === 'ruby' ? '18:40' : '16:40'
+        document.querySelector('time').textContent = time
+        const query = '?' + poses[view] + '&time=' + time
+        link.href = (location.protocol === 'file:' ? '../../Anapa-Krasivo.html' : '../') + query
+        if (location.protocol !== 'file:') history.replaceState(null, '', '?spot=' + view)
+      }
+      slider.addEventListener('input', split)
+      for (const button of buttons)
+        button.addEventListener('click', () => {
+          view = button.dataset.view
+          update()
+        })
+      split()
+      update()
+    </script>
+  </body>
+</html>

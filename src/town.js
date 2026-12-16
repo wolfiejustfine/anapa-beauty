@@ -1,10 +1,11 @@
 import { T, V, s, c, pi, tau, cream, gold, iron, stone, gloss, standard, Batch, col } from './kit.js'
-import { site, level, axis, garden, road, rand, pick, clamp } from './site.js'
+import { site, level, axis, garden, road, rand, pick } from './site.js'
 import { coastalCanopy } from './facades.js'
 import { hotelId, sideHeight } from './krepost.js'
 import { seasideHotel } from './hotel.js'
 import { mapped, blocks, cafeCanopy } from './geography.js'
 import { plaster, facade } from './details.js'
+import { ridge, tiles } from './roofing.js'
 import { roofTiles } from './surfaces.js'
 import { windows, lightFacade } from './lights.js'
 import { resort, grounds } from './resort.js'
@@ -15,6 +16,25 @@ const terra = '#d35429',
   umber = '#763922',
   trim = '#fff4d8',
   glass = '#396076'
+function drain(b, L, H, z) {
+  const copper = '#a16a49',
+    x = 0.5 * L - 0.152
+  b.rod(
+    copper,
+    [-0.5 * L - 0.25, H - 0.113, z + 0.293],
+    [0.5 * L + 0.25, H - 0.113, z + 0.293],
+    0.062,
+    0.062,
+    9,
+    gloss,
+  )
+  b.rod(copper, [x, H - 0.11, z + 0.292], [x, H - 0.413, z + 0.163], 0.064, 0.046, 9, gloss)
+  b.cyl(copper, x, H * 0.5 - 0.128, z + 0.163, 0.046, H - 0.53, 0.046, 9, 0, gloss)
+  for (const height of [0.422, H - 0.61]) {
+    b.cyl(gold, x, height, z + 0.163, 0.058, 0.068, 0.058, 9, 0, gloss)
+    b.box(iron, x, height, z + 0.113, 0.116, 0.048, 0.105)
+  }
+}
 function villa(b, x, z, w, d, floors, color, detail, cottage = false) {
   const h = 3.34 * floors + 0.39,
     rise = 1.94,
@@ -28,7 +48,9 @@ function villa(b, x, z, w, d, floors, color, detail, cottage = false) {
     b.ao(0, 0, w * 1.7, d * 1.7, -0.049)
     const W = w + 0.86,
       D = d + 0.86
-    b.add(roof, tint, 0, h + 0.047, 0, W, rise, D)
+    const close = cottage || (detail && Math.abs(z) < 27)
+    const slopes = []
+    if (!close) b.add(roof, tint, 0, h + 0.047, 0, W, rise, D)
     if (!detail) return
     for (let j = 0; j < 4; j++)
       b.local(0, 0, 0, (j * pi) / 2, () => {
@@ -36,31 +58,16 @@ function villa(b, x, z, w, d, floors, color, detail, cottage = false) {
           r = (j % 2 ? w : d) / 2,
           L = l + 0.86,
           R = r + 0.43
-        b.rod('#fa8750', [L / 2, h + 0.11, R], [0, h + rise + 0.09, 0], 0.103, 0.103, 9)
-        if (cottage || Math.abs(z) < 27) {
+        if (close) {
+          const angle = (j * pi) / 2
+          const eave = (x) => V(x * c(angle) + R * s(angle), h + 0.047, R * c(angle) - x * s(angle))
+          const peak = V(0, h + rise + 0.047, 0)
           const n = Math.floor(L / (cottage ? 0.176 : 0.32))
-          for (let i = 1; i < n; i++) {
-            let X = (i / n - 0.5) * L,
-              beg = (Math.abs(X) * 2) / L
-            b.rod(
-              pick(['#e66531', '#ed7238', '#cd4e25', '#e75b2f', '#f4804b']),
-              [X, h + 0.074, R],
-              [X * (1 - beg) * 0.015, h + rise + 0.075, 0.01],
-              cottage ? 0.066 : 0.091,
-              0.024,
-              7,
-            )
-          }
-          for (let i = 1; i < 13; i++) {
-            let q = 1 - i / 13
-            b.rod(
-              '#a64021',
-              [-L * q * 0.5, h + 0.083 + rise * (1 - q), R * q],
-              [L * q * 0.5, h + 0.083 + rise * (1 - q), R * q],
-              0.027,
-            )
-          }
-        }
+          const tones = Array.from({ length: n - 1 }, () => rand(0.87, 1.17))
+          slopes.push([eave(-L / 2), eave(L / 2), peak, peak, tones])
+          ridge(b, eave(L / 2), peak, '#e96a37')
+          if (cottage) drain(b, l, h, r)
+        } else b.rod('#fa8750', [L / 2, h + 0.11, R], [0, h + rise + 0.09, 0], 0.103, 0.103, 9)
         b.box(cream, 0, h - 0.39, r + 0.024, l + 0.075, 0.081, 0.133)
         for (let i = -1; i <= 1; i += 2) {
           b.box(trim, i * (l / 2 - 0.138), h / 2, r + 0.035, 0.236, h, 0.127)
@@ -133,7 +140,16 @@ function villa(b, x, z, w, d, floors, color, detail, cottage = false) {
           }
         }
       })
+    if (close) tiles(b, slopes, cottage ? '#e96133' : '#d9562a', cottage ? 0.224 : 0.275)
     for (let t of [-1, 1]) {
+      if (close) {
+        for (const y of [2.196, 2.618]) b.box('#ffebc5', t * 1.68, h + y, t * 0.67, 0.569, 0.056, 0.575)
+        for (let side of [-1, 1]) {
+          b.box('#f5bb78', t * 1.68 + side * 0.151, h + 2.49, t * 0.67, 0.056, 0.215, 0.49)
+          b.box('#f5bb78', t * 1.68, h + 2.49, t * 0.67 + side * 0.151, 0.49, 0.215, 0.056)
+        }
+        b.box('#b9472a', t * 1.68, h + 2.771, t * 0.67, 0.52, 0.057, 0.52)
+      }
       b.box(cream, t * 1.68, h + 1.578, t * 0.67, 0.506, 1.746, 0.481)
       b.box(stone, t * 1.68, h + 2.32, t * 0.67, 0.595, 0.129, 0.589)
       b.box(umber, t * 1.68, h + 2.53, t * 0.67, 0.465, 0.246, 0.466)
@@ -166,6 +182,28 @@ function hip(b, points, h, tint, detail) {
   const u = start.clone().lerp(end, drop),
     v = end.clone().lerp(start, drop)
   u.y = v.y = h + Math.min(width * 0.19, 2.55)
+  if (detail && Math.abs(a.x) < 42 && Math.abs(a.z) < 45) {
+    tiles(
+      b,
+      [
+        [a, e, u, u],
+        [c, d, v, v],
+        [a, c, u, v],
+        [e, d, u, v],
+      ],
+      tint,
+      0.279,
+    )
+    for (const [A, B] of [
+      [a, u],
+      [e, u],
+      [c, v],
+      [d, v],
+      [u, v],
+    ])
+      ridge(b, A, B, tint)
+    return
+  }
   const vertices = [],
     uv = []
   function facet(A, B, C, edgeA = A, edgeB = B) {
@@ -199,19 +237,6 @@ function hip(b, points, h, tint, detail) {
     [u, v],
   ])
     b.rod(trim, A.toArray(), B.toArray(), 0.077)
-  for (const [A, B, C, D] of [
-    [a, c, u, v],
-    [e, d, u, v],
-    [a, e, u, u],
-    [c, d, v, v],
-  ]) {
-    const count = Math.ceil(A.distanceTo(B) / 0.52)
-    for (let j = 1; j < count; j++) {
-      const f = j / count,
-        g = C === D ? 0 : clamp((f - drop) / (1 - 2 * drop), 0, 1)
-      b.rod(trim, A.clone().lerp(B, f).toArray(), C.clone().lerp(D, g).toArray(), 0.027)
-    }
-  }
 }
 export function town(scene, b) {
   if (mapped) {
@@ -312,6 +337,7 @@ export function town(scene, b) {
           }
           if (id === '223519457' && L > 6 && (Math.sin(edge) < -0.8 || Math.cos(edge) > 0.8))
             coastalCanopy(b, L, H)
+          if (detailed && low.has(+id) && L > 4) drain(b, L, H, 0)
           if (detailed && L > 2.6) {
             b.box(cream, 0, H - 0.265, 0, L + 0.29, 0.096, 0.43)
             b.box('#b59174', 0, H - 0.364, 0, L + 0.15, 0.065, 0.29)
@@ -323,7 +349,15 @@ export function town(scene, b) {
             for (let y = 0.81; y < H - 0.44; y += 0.51) b.box('#c9a881', -L * 0.5, y, 0, 0.298, 0.03, 0.334)
           }
           b.box(umber, 0, H - 0.1, 0, L + 0.38, 0.21, 0.56)
-          b.box(tint, 0, H + (p.length === 4 ? 0.03 : 0.27), 0, L + 0.25, 0.17, 0.51)
+          b.box(
+            tint,
+            0,
+            H + (p.length === 4 ? 0.014 : 0.27),
+            0,
+            L + 0.25,
+            p.length === 4 ? 0.104 : 0.17,
+            0.51,
+          )
           b.box(stone, 0, 0.24, 0, L + 0.14, 0.51, 0.19)
           b.box(trim, -L * 0.5, H * 0.5, 0, 0.28, H, 0.32)
           for (let f = 0; f < floors; f++) {
@@ -352,9 +386,13 @@ export function town(scene, b) {
               b.box(cream, X, y + 0.39, 0, 1.52, 0.077, 0.32)
               b.box(stone, X, y - 0.94, 0, 1.74, 0.12, 0.43)
               if (detailed) {
+                b.box('#ac8460', X, y + 0.947, 0.155, 1.707, 0.059, 0.127)
+                b.box('#ffeac4', X, y - 0.837, 0.167, 1.736, 0.076, 0.25)
                 b.box(cream, X, y + 1.013, 0.14, 1.88, 0.072, 0.191)
                 for (let side of [-1, 1]) {
                   b.box('#ffe2b7', X + 0.763 * side, y, 0.117, 0.072, 1.87, 0.082)
+                  b.box('#af8969', X + 0.694 * side, y, 0.157, 0.041, 1.824, 0.064)
+                  b.box(cream, X + 0.763 * side, y + 0.895, 0.161, 0.215, 0.121, 0.156)
                   b.box(cream, X + 0.629 * side, y - 0.988, 0.111, 0.138, 0.212, 0.157, [-0.28, 0, 0])
                 }
               }
