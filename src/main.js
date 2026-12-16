@@ -12,6 +12,7 @@ import { grade } from './port-path.js'
 import { coast } from './coast.js'
 import { lighthouse } from './tower.js'
 import { town } from './town.js'
+import { roofDetail } from './roofing.js'
 import { gardenLife, park, foliageDetail } from './garden.js'
 import { growSouth } from './grove.js'
 import { highBank } from './high-bank.js'
@@ -78,9 +79,13 @@ buildClearance(b)
 b.finish()
 const enterInterior = buildInteriors(scene)
 const updateVisibility = foliageDetail(scene, sun)
+const updateRoofs = roofDetail(scene)
 // Archive and overhead views render with their own cameras.
 scene.onBeforeRender = (_, __, view) => {
-  if (view !== rear?.camera) updateVisibility(view, q)
+  if (view !== rear?.camera) {
+    updateVisibility(view, q)
+    updateRoofs(view, q)
+  }
 }
 const audio = sound()
 const animate = activity(scene, audio)

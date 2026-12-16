@@ -2,7 +2,19 @@ import { T, V } from './kit.js'
 
 // Static instances share their original draw call. Compact only the transform and
 // colour streams, leaving collision geometry and each batch's full bounds intact.
-function layer(mesh, detail, coarse) {
+// A single instanced draw carries all shadow casters first. The shadow pass
+// can then stop at that prefix without uploading a second set of transforms.
+function shadowPrefix(mesh) {
+  let total = 0
+  mesh.onBeforeShadow = () => {
+    total = mesh.count
+    mesh.count = mesh.userData.shadowCount ?? total
+  }
+  mesh.onAfterShadow = () => {
+    mesh.count = total
+  }
+}
+function layer(mesh, detail, coarse, sun) {
   const matrix = mesh.instanceMatrix,
     tint = mesh.instanceColor
   matrix.setUsage(T.DynamicDrawUsage)
@@ -37,8 +49,15 @@ function layer(mesh, detail, coarse) {
     far.boundingSphere = mesh.boundingSphere.clone()
   }
   // Fine sprays sit on opaque crowns, which already cast their own shadows.
-  if (detail) mesh.castShadow = false
-  return { mesh, source, colors, bounds, detail, far }
+  if (detail) {
+    mesh.castShadow = false
+    if (far) far.castShadow = false
+  }
+  if (sun && mesh.castShadow) {
+    shadowPrefix(mesh)
+    if (far) shadowPrefix(far)
+  }
+  return { mesh, source, colors, bounds, detail, far, order: new Int32Array(mesh.count) }
 }
 function inside(planes, x, y, z, r) {
   for (let j = 0; j < 6; j++) {
@@ -59,7 +78,7 @@ export function staticVisibility(scene, isDetail, sun, lod = () => null) {
   for (const mesh of scene.children) {
     if (!mesh.isInstancedMesh || !mesh.instanceColor) continue
     const detail = isDetail(mesh.geometry)
-    if (detail || mesh.count >= 150) layers.push(layer(mesh, detail, lod(mesh.geometry)))
+    if (detail || mesh.count >= 150) layers.push(layer(mesh, detail, lod(mesh.geometry), sun))
   }
   for (const { far } of layers) if (far) scene.add(far)
   const last = V(),
@@ -110,9 +129,12 @@ export function staticVisibility(scene, isDetail, sun, lod = () => null) {
     const zoom = projection.elements[5]
     const range = zoom * (q === 0 ? 215 : q === 1 ? 390 : 650)
     const close = zoom * (q === 0 ? 13 : q === 1 ? 23 : 37)
-    for (const { mesh, source, colors, bounds, detail, far } of layers) {
+    const minShadow = sun ? (span * (q === 0 ? 1.4 : 0.85)) / sun.shadow.mapSize.x : 0
+    for (const { mesh, source, colors, bounds, detail, far, order } of layers) {
       let n = 0,
-        distant = 0
+        distant = 0,
+        casters = 0,
+        tail = order.length
       for (let j = 0; j < bounds.length; j += 4) {
         const x = bounds[j],
           y = bounds[j + 1],
@@ -125,17 +147,23 @@ export function staticVisibility(scene, isDetail, sun, lod = () => null) {
         const reach = detail ? 10 + close * radius : 18 + range * radius
         if (!ortho && d2 > reach * reach) continue
         const extra = ortho ? 0 : 2 + 0.06 * Math.sqrt(d2)
-        if (
-          !inside(clip.planes, x, y, z, radius + extra) &&
-          !(shadow && mesh.castShadow && inside(shadow, x, y, z, radius + 4))
-        )
-          continue
+        const casts = shadow && mesh.castShadow && radius >= minShadow && inside(shadow, x, y, z, radius + 4)
+        if (!casts && !inside(clip.planes, x, y, z, radius + extra)) continue
+        const limit = 9 + close * radius
+        const slot = casts ? casters++ : --tail
+        order[slot] = far && !ortho && d2 > limit * limit ? ~j : j
+      }
+      mesh.userData.shadowCount = 0
+      if (far) far.userData.shadowCount = 0
+      for (let index = 0; index < casters + order.length - tail; index++) {
+        const entry = order[index < casters ? index : order.length - 1 - (index - casters)]
+        const simplified = entry < 0
+        const j = simplified ? ~entry : entry
         const k = j * 4,
-          i = (j / 4) * 3,
-          limit = 9 + close * radius
-        const simplified = far && !ortho && d2 > limit * limit
+          i = (j / 4) * 3
         const out = simplified ? far : mesh,
           slot = simplified ? distant++ : n++
+        if (index < casters) out.userData.shadowCount++
         const matrices = out.instanceMatrix.array,
           tints = out.instanceColor.array
         for (let l = 0; l < 16; l++) matrices[slot * 16 + l] = source[k + l]

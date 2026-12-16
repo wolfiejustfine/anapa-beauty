@@ -111,7 +111,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
   }
   el('settings').onclick = () => {
     open(
-      `<small>Анапа. Красиво · 1.2.4</small><h2>Настройки</h2>
+      `<small>Анапа. Красиво · 1.3.0</small><h2>Настройки</h2>
       <section class="settingsBody">
         <label class="layout">Планировка<select id="layout"><option value="art">По концепту</option><option value="geo">По карте</option></select></label><label>Графика<select id="quality"><option value="0">Экономичная</option><option value="1">Стандартная</option><option value="2">Высокая</option></select></label>${mode === 'mini' ? '<button id="home">Исходный ракурс</button>' : ''}
         <p>При смене планировки город откроется в исходном ракурсе.</p>

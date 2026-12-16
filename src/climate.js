@@ -74,6 +74,8 @@ export const air = Object.assign(u, {
   haze: { value: 0 },
   density: { value: 0 },
   sunset: { value: 0 },
+  golden: { value: 0 },
+  morning: { value: 0 },
   daylight: { value: 0 },
   skyDetail: { value: 1 },
   windTravel: { value: 0 },
@@ -161,6 +163,7 @@ export function climate(params, scene, sun, fill) {
     const az =
       (h - 12.5) * 0.255 +
       0.4764 +
+      0.128 * smooth(15, 18, h) * (1 - smooth(18, 19.5, h)) +
       0.42 * smooth(18, 19.65, h) -
       (24 * 0.255 + 0.42 - tau) * smooth(20, 24, h)
     u.solar.value.set(-Math.sin(az) * Math.cos(elev), Math.sin(elev), Math.cos(az) * Math.cos(elev))
@@ -168,12 +171,26 @@ export function climate(params, scene, sun, fill) {
     const ma = (h * tau) / 24
     u.lunar.value.set(-0.56 - 0.46 * Math.sin(ma), 0.365 * Math.cos(ma), -0.96).normalize()
     u.daylight.value = smooth(-0.064, 0.075, u.solar.value.y)
+    const lowSun = (1 - smooth(0.09, 0.64, u.solar.value.y)) * u.daylight.value
     const gold = sunset * (1 - night)
-    color('horizon', 0xffc674, 0.46 * gold)
+    const morning = 1 - smooth(8, 11, h)
+    u.golden.value = lowSun * (1 - cloud * 0.89) * (1 - mist * 0.84)
+    u.morning.value = morning * gold
+    // Warm stone in direct light, blue open shade under the pines.
+    color('skyFill', 0xadcaff, 0.38 * lowSun)
+    color('ground', 0xf3b4ad, 0.29 * lowSun)
+    color('zenith', 0x135eeb, 0.35 * lowSun * (1 - gold))
+    color('middle', 0x589efc, 0.41 * lowSun * (1 - gold))
+    color('cloudTone', 0xffdcb7, 0.44 * lowSun)
+    color('mist', 0xe8c5c6, 0.35 * lowSun)
+    color('horizon', 0xff915d, 0.62 * gold)
+    color('horizon', 0xff9f9e, 0.46 * u.morning.value)
+    color('middle', 0x7d83c9, 0.37 * u.morning.value)
+    color('mist', 0xf3a9bc, 0.48 * u.morning.value)
     color('middle', 0x7966aa, 0.23 * gold)
     color('skyFill', 0xacc7ff, 0.46 * gold)
-    color('ground', 0xffb769, 0.55 * gold)
-    color('mist', 0xffce96, 0.35 * gold)
+    color('ground', 0xcf9ba1, 0.38 * gold)
+    color('mist', 0xffaf86, 0.33 * gold * (1 - 0.82 * morning))
     color('deep', 0x043561, 0.4 * night)
     const fogTint = tmp.set(0xa6c0d0).lerp(temp.set(0x30486a), night)
     const grey = Math.max(cloud * 0.84, mist)
@@ -187,19 +204,22 @@ export function climate(params, scene, sun, fill) {
     sun.position.y = Math.max(0.038, sun.position.y)
     sun.position.setLength(Math.hypot(44, 16, 14))
     sun.color.copy(u.direct.value).lerp(tmp.set(0xffbf67), gold * 0.52 * (1 - grey))
+    sun.color.lerp(tmp.set(0xffbb78), 0.28 * u.golden.value)
     sun.intensity =
       mix(a[2], b[2], f) *
       (1 - 0.9 * grey) *
       (1 - 0.62 * rain) *
       (1 + 0.19 * gold + 0.24 * night) *
       mix(0.09 + 0.91 * u.daylight.value, 1, moonWeight)
-    fill.color.copy(u.skyFill.value)
+    fill.color.copy(u.skyFill.value).lerp(tmp.set(0x9abbff), 0.24 * u.golden.value)
     fill.groundColor.copy(u.ground.value)
     fill.intensity = mix(a[5], b[5], f) * (1 + 0.22 * grey - 0.26 * rain + 0.13 * night)
+    // Low-angle haze separates the skyline without bleaching the near field.
+    fill.intensity *= 1 - 0.064 * u.golden.value
     scene.fog.color.copy(u.mist.value)
     const lift = smooth(3, 31, state.height || 0)
     scene.fog.density = u.density.value =
-      base * (1 + 0.56 * sunset + 0.12 * night) +
+      base * (1 + 0.62 * sunset + 0.12 * night + 0.19 * u.golden.value) +
       (0.0027 * cloud + 0.0041 * rain + mist * 0.022) * mix(1, mapped ? 0.198 : 0.316, lift)
   }
   function write(url) {

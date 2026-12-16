@@ -50,7 +50,7 @@ function limestone() {
   })
 }
 export function strata(scene, b, tide) {
-  const { pos, rgb, uv, idx, at, contact } = buildBluff()
+  const { pos, rgb, uv, idx, at, contact, sections, stride } = buildBluff()
   const chalk = limestone()
   const rock = wetLimestone(chalk.map)
   const shapes = [outcrop(1), outcrop(2), outcrop(5), outcrop(7, 1), outcrop(8, 1)]
@@ -207,7 +207,23 @@ export function strata(scene, b, tide) {
       }
     }
   }
-  surface(scene, pos, idx, chalk, uv, rgb)
+  // Each chunk shares its last row with the next. Frustum culling can now
+  // skip the kilometre of cliff behind the camera without moving any vertex.
+  for (let first = 0; first < sections.length - 1; first += 128) {
+    const last = Math.min(first + 128, sections.length - 1)
+    const begin = first * stride,
+      end = (last + 1) * stride
+    const width = 6 * (stride - 1)
+    const faces = idx.slice(first * width, last * width).map((v) => v - begin)
+    surface(
+      scene,
+      pos.slice(begin * 3, end * 3),
+      faces,
+      chalk,
+      uv.slice(begin * 2, end * 2),
+      rgb.slice(begin * 3, end * 3),
+    )
+  }
   for (let i = 0; i < 4900; i++) {
     const z = baseNoise() * 240 - 120,
       h = baseNoise() ** 2 * 0.37 + 0.045

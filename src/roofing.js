@@ -1,3 +1,4 @@
+import { roofTiles } from './surfaces.js'
 import { T, V, col, pi, s } from './kit.js'
 
 // Each slope is a trapezoid ordered eave-left, eave-right, ridge-left,
@@ -72,7 +73,46 @@ export function tiledSlopes(panels, pitch = 0.26) {
 }
 const firedClay = new T.MeshPhongMaterial({ vertexColors: true, shininess: 21, specular: 0x26170d })
 export function tiles(b, panels, color, pitch) {
-  b.add(tiledSlopes(panels, pitch), color, 0, 0, 0, 1, 1, 1, 0, firedClay)
+  const close = tiledSlopes(panels, pitch)
+  const pos = [],
+    uv = []
+  for (const [a, b, c, d] of panels) {
+    const x = b.clone().sub(a).normalize()
+    const n = x.clone().cross(c.clone().sub(a)).normalize()
+    const y = n.clone().cross(x)
+    const points = c === d ? [a, b, c] : [a, b, c, c, b, d]
+    if (n.y < 0) points.reverse()
+    for (const p of points) {
+      const offset = p.clone().sub(a)
+      pos.push(p.x, p.y + 0.043, p.z)
+      uv.push(offset.dot(x) / (12 * pitch), offset.dot(y) / (8 * 0.37))
+    }
+  }
+  const far = new T.BufferGeometry()
+  far.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+  far.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  far.computeVertexNormals()
+  close.userData.roof = far
+  b.add(close, color, 0, 0, 0, 1, 1, 1, 0, firedClay)
+}
+// The same roof silhouette and caps remain when the tile relief falls
+// below a few pixels. Hysteresis prevents flicker near a boundary.
+export function roofDetail(scene) {
+  const roofs = []
+  for (const mesh of scene.children) {
+    const far = mesh.geometry?.userData.roof
+    if (!far) continue
+    roofs.push({ mesh, far, close: mesh.geometry, center: mesh.boundingSphere.center })
+  }
+  return (view, q) => {
+    const range = [16, 31, 46][q] * view.projectionMatrix.elements[5]
+    for (const { mesh, far, close, center } of roofs) {
+      const limit = range * (mesh.geometry === close ? 1.12 : 1)
+      const detailed = view.isOrthographicCamera || center.distanceToSquared(view.position) < limit * limit
+      mesh.geometry = detailed ? close : far
+      mesh.material = detailed ? firedClay : roofTiles
+    }
+  }
 }
 export function ridge(b, a, c, tint) {
   const count = Math.ceil(a.distanceTo(c) / 0.387)

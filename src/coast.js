@@ -1,3 +1,4 @@
+import { headlands } from './headland.js'
 import { cellTexture, seabed, waterVertex } from './sea.js'
 import { mineral } from './mineral.js'
 import { atmosphere, cloudVolume } from './atmosphere.js'
@@ -34,7 +35,7 @@ function surfMap() {
   return map
 }
 const noise = `
-uniform float clock, night, overcast, haze, rain, sunset, gust, density, daylight;
+uniform float clock, night, overcast, haze, rain, sunset, gust, density, daylight, golden, morning;
 uniform vec3 solar,lunar,zenith,middle,horizon,cloudTone,deep,mist;
 vec3 tone(vec3 x){return pow(max(x,vec3(0.)),vec3(.454545));}
 uniform sampler2D field, surfField;
@@ -257,7 +258,8 @@ function oceans(scene, tide) {
  float wet=(1.-overcast*.92)*(1.-haze*.94);
  float sunVisible=daylight*(1.-night);
  float spread=.64+.43*gust;
- vec3 sunTint=mix(vec3(1.,.88,.62),vec3(1.,.59,.195),sunset);
+ vec3 sunTint=mix(vec3(1.,.88,.62),vec3(1.,.54,.20),max(golden*.75,sunset));
+ sunTint=mix(sunTint,vec3(1.,.64,.42),morning*.65);
  vec3 horizonHue=mix(mix(vec3(.53,.71,.93),tone(horizon),max(sunset,night)),tone(mist),overcast);
  float edgeLight=exp(-abs(dir.y)*12.);
  hue=mix(hue,horizonHue,smoothstep(178.,1120.,dist)*.82);
@@ -268,6 +270,10 @@ function oceans(scene, tide) {
  float broad=smoothstep(.53,.85,grain+.44*(wave-.5));
  float gold=pathLight(dot(viewXZ,normalize(solar.xz)),spread,facets,flecks,broad,edgeLight);
  float silver=pathLight(dot(viewXZ,normalize(lunar.xz)),spread*.88,facets,flecks,broad,edgeLight);
+ float towardSun=max(dot(viewXZ,normalize(solar.xz)),0.);
+ float skirt=pow(towardSun,9.)*golden*smoothstep(12.,83.,dist);
+ hue+=sunTint*skirt*(.05+1.09*flecks+1.14*facets+.15*broad);
+ hue=mix(hue,vec3(.29,.34,.61),.14*sunset*edgeLight*(1.-towardSun));
  hue+=wet*(sunTint*sunVisible*gold+vec3(.61,.79,1.)*night*.76*silver)*smoothstep(.5,8.,dep);
  // Short wavelets catch the light beyond the centre of the solar path.
  float alignment=clamp(dot(reflected,solar),0.,1.);
@@ -478,16 +484,13 @@ export function coast(scene, b) {
       rand(-0.7, 0.7),
     ])
   }
-  for (let i = 0; i < 70; i++)
-    b.rock(
-      0x899aa1,
-      rand(mapped ? -138 : -315, 110),
-      mapped ? -75 : -12,
-      rand(-650, -600),
-      rand(30, 140),
-      rand(13, mapped ? 26 : 40),
-      90,
-      0,
-      true,
-    )
+  const landscape = Array.from({ length: 70 }, () => [
+    rand(mapped ? -138 : -315, 110),
+    rand(-650, -600),
+    rand(30, 140),
+    rand(13, mapped ? 26 : 40),
+  ])
+  if (mapped) {
+    for (const [x, z, r, h] of landscape) b.rock(0x899aa1, x, -75, z, r, h, 90, 0, true)
+  } else headlands(scene, landscape)
 }

@@ -61,7 +61,7 @@ export const atmosphere = `
    float t=(1.03-origin.y)*path;
    float sunward=pow(max(0.,dot(d,light)),6.);
    float rim=glare*.47+sunward*.32;
-   float twilight=sunset*(1.-night);
+   float twilight=max(sunset*(1.-night),golden*.41);
    vec3 top=mix(tone(cloudTone),vec3(1.,.91,.73),twilight*.46);
    vec3 bottom=mix(tone(middle)*vec3(.79,.74,.91),vec3(.64,.39,.53),twilight*.72);
    vec3 silver=mix(vec3(1.,.85,.61),vec3(.31,.43,.78),night);
@@ -74,12 +74,15 @@ export const atmosphere = `
      vec3 p=origin+d*(t+stepLen*(float(i)+.5));
      float profile=pow(abs(f*2.-1.),2.);
      float cloud=vaporAt(p);
-     float density=max(0.,cloud-.593+.156*overcast-.143*profile);
+     float density=max(0.,cloud-.598+.164*overcast-.149*profile);
      if(density<.001)continue;
      float lit=clamp(.53+4.4*(cloud-texture(vapor,(p+light*.23)*vec3(.263,.66,.263)).r)+.32*f,0.,1.);
      float weight=1.-exp(-density*min(.31,stepLen)*22.);
      vec3 tint=mix(bottom,top,lit*.74+f*.23);
-     tint+=silver*(.12+rim)*lit*(1.-smoothstep(.0,.13,density));
+     float edge=1.-smoothstep(.008,.127,density);
+     tint+=silver*(.14+rim)*lit*edge;
+     tint=mix(tint,vec3(1.,.51,.35)+vec3(.31,.41,.38)*lit,twilight*(.19+.38*sunward));
+     tint+=vec3(.35,.15,.035)*golden*edge*lit;
      tint=mix(tint,shade*(.77+.47*lit+.25*f),overcast*.87);
      scatter+=trans*weight*tint;
      trans*=1.-weight;
@@ -94,16 +97,24 @@ export const atmosphere = `
    float gold=sunset*(1.-night);
    float facing=max(0.,dot(d,solar));
    vec3 sky=mix(tone(horizon),tone(middle),up);
-   sky=mix(sky,tone(zenith),smoothstep(.2,.94,height));
-   sky=mix(sky,vec3(.74,.49,.69),gold*(1.-facing)*.39*exp(-height*4.));
-   vec3 solarHue=mix(vec3(1.,.92,.76),vec3(1.,.55,.18),gold);
+   sky=mix(sky,tone(zenith),smoothstep(.18,.88,height));
+   float nearHorizon=exp(-height*6.);
+   float toward=pow(facing,4.);
+   float clear=(1.-overcast*.92)*(1.-haze*.94);
+   // Blue in the upper sky, rose opposite the sun, apricot at grazing angles.
+   vec3 afterglow=mix(vec3(.64,.39,.61),vec3(.82,.59,.78),morning);
+   sky=mix(sky,afterglow,gold*(1.-toward)*.68*nearHorizon);
+   sky=mix(sky,vec3(.40,.60,.97),golden*(1.-gold)*.19*smoothstep(.15,.55,height));
+   vec3 solarHue=mix(vec3(1.,.86,.68),vec3(1.,.51,.18),gold);
+   solarHue=mix(solarHue,vec3(1.,.61,.42),.55*morning);
    float halo=exp(-sep*9.);
-   float sun=daylight*(1.-overcast*.92);
-   sky+=sun*(solarHue*(.51*halo+.43*exp(-sep*28.))+
-     vec3(.24,.105,.015)*pow(facing,4.)*exp(-height*1.6));
+   float sun=daylight*clear;
+   sky+=sun*(solarHue*(.24*halo+.39*exp(-sep*36.))+
+     vec3(.20,.096,.014)*toward*exp(-height*1.6));
+   sky+=golden*vec3(.23,.096,.021)*pow(facing,2.)*nearHorizon;
+   sky+=golden*(1.-gold)*pow(facing,2.4)*vec3(.39,.155,.037)*exp(-height*3.1);
    float width=max(.00065,fwidth(sep)*.72);
-   float disk=1.-smoothstep(.022-width,.022+width,sep);
-   sky=mix(sky,vec3(1.,.999,.86),disk*sun);
+   float disk=1.-smoothstep(.0185-width,.0185+width,sep);
    vec2 starUV=d.xz/(1.+abs(d.y))*194.;
    float seed=textureLod(field,(floor(starUV)+.5)/256.,0.).r;
    vec2 offset=fract(vec2(seed*36.7,seed*88.9))*.64+.18;
@@ -120,6 +131,21 @@ export const atmosphere = `
    float veil=smoothstep(.56,.82,wisps)*smoothstep(.01,.17,d.y);
    sky=mix(sky,tone(cloudTone)+sun*halo*solarHue*.24,veil*.36);
    sky=cumulus(sky,d,halo*sun);
+   // A second bank of low clouds is foreshortened towards the horizon.
+   // Sample at angular coordinates so a camera turn never drags the cloud line.
+   if(height<.39 && night<.99){
+     vec3 band=vec3(d.xz*1.35+windTravel*vec2(.00039,.00016),height*3.8);
+     float nimbus=texture(vapor,band).r+.32*(texture(vapor,band*4.3).r-.49);
+     float strength=smoothstep(.50,.678,nimbus)*smoothstep(.004,.045,height)*(1.-smoothstep(.11,.38,height));
+     float lining=exp(-abs(nimbus-.547)*32.);
+     vec3 light=mix(tone(cloudTone),vec3(1.,.70,.57),gold);
+     vec3 base=mix(tone(middle)*vec3(.83,.78,.85),light,1.-smoothstep(.48,.68,nimbus));
+     base+=solarHue*(lining*.41+.43*toward)*golden;
+     sky=mix(sky,base,strength*(.25+.26*golden)*clear*(1.-night));
+   }
+   sky=mix(sky,vec3(1.42,1.26,.94),disk*sun);
+   sky+=solarHue*golden*(.119*exp(-sep*6.)+.22*exp(-sep*24.));
+
    sky=mix(sky,tone(mist)*(.77+.25*wisps),overcast*.58);
    sky=mix(sky,tone(mist),min(.96,haze*(1.-.52*smoothstep(0.,.74,d.y))+overcast*.26*(1.-smoothstep(.01,.22,d.y))));
    gl_FragColor=vec4(pow(max(sky,vec3(0.)),vec3(2.2)),1.);

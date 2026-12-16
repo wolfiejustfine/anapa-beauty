@@ -32,6 +32,11 @@ export const viewpoints = [
       : { target: [8, 3.35, 2], angle: -0.397, distance: 14.2, elevation: 0.286, fov: 36 },
   ],
   [
+    'dawn',
+    'Рассвет над городом',
+    { target: [0, mapped ? 12 : 8, 0], angle: -1.64, elevation: 0.107, distance: mapped ? 76 : 56, fov: 36 },
+  ],
+  [
     'horizon',
     'Закат над морем',
     { target: [-98, 5, -12], angle: 0.73, distance: 83, elevation: 0.095, fov: 56 },

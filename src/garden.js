@@ -153,12 +153,20 @@ const tuft = foliageGeo(1),
   leaf = foliageGeo(0),
   bush = foliageGeo(3)
 
+const farSphere = new T.SphereGeometry(1, 8, 5)
 export function foliageDetail(scene, sun) {
   const update = staticVisibility(
     scene,
     (g) => g === sprig || g === needles || g === brushTips || g === scallops,
     sun,
     (g) => {
+      if (
+        g.type === 'SphereGeometry' &&
+        g.parameters.radius === 1 &&
+        g.parameters.widthSegments === 16 &&
+        g.parameters.heightSegments === 10
+      )
+        return farSphere
       if (g === tuft || g === pad) return leaf
       if (g === bush) return tuft
       if (g === spray) return smallSpray

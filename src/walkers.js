@@ -105,16 +105,11 @@ export function model(scene, solid, woman, index, outfit) {
       if (woman) {
         b.ball(gold, 0.113 * j, 1.575, 0.01, 0.012)
         for (let n = 0; n < 4; n++)
-          b.ball(
-            hair,
-            j * (0.114 - 0.015 * n),
-            1.585 - n * 0.037,
-            -0.044 - n * 0.026,
-            0.043,
-            0.151,
-            0.055,
-            [0.11, 0, j * 0.06],
-          )
+          b.ball(hair, j * (0.114 - 0.015 * n), 1.585 - n * 0.037, -0.044 - n * 0.026, 0.043, 0.151, 0.055, [
+            0.11,
+            0,
+            j * 0.06,
+          ])
       }
     }
     for (const j of [-1, 1]) {
@@ -319,8 +314,17 @@ export function model(scene, solid, woman, index, outfit) {
   }
   const shadow = new Batch(group)
   shadow.ao(0, 0, 0.81, 0.56)
+  // One draw for the soft body shadow and the two shoe contacts. Seated
+  // characters and riders only use the first instance.
+  shadow.ao(0, 0, 0.24, 0.39)
+  shadow.ao(0, 0, 0.24, 0.39)
   shadow.finish(false)
+  const contact = group.children.at(-1)
+  contact.count = 1
+  contact.boundingSphere.radius = 1.1
+  contact.instanceMatrix.setUsage(T.DynamicDrawUsage)
   return {
+    contact,
     group,
     scale,
     body,
@@ -395,6 +399,14 @@ export function blink(w, t) {
     w.eyes.scale.y = 0.035 + 0.965 * T.MathUtils.smoothstep(Math.abs(phase - 0.1), 0.01, 0.094)
   }
 }
+const printMatrix = new T.Matrix4(),
+  footSize = V()
+export function footContact(out, foot, angle, lift) {
+  const planted = 1 - T.MathUtils.smoothstep(lift, 0, 0.126)
+  out.makeRotationY(angle)
+  out.scale(footSize.set(0.088 + 0.168 * planted, 1, 0.14 + 0.261 * planted))
+  return out.setPosition(foot.x + s(angle) * 0.041, foot.y - 0.073 - lift + 0.014, foot.z + c(angle) * 0.041)
+}
 export function pose(w, ds, clock = 0) {
   const { group, scale, body, legs, arms } = w
   group.position.set(w.x, w.port ? grade(w.x) : level(w.z), w.z)
@@ -430,13 +442,14 @@ export function pose(w, ds, clock = 0) {
       f = swing * swing * (3 - 2 * swing)
     const foot = L.anchor.clone()
     if (L.next) foot.lerp(L.next, f)
-    foot.y += (0.103 + 0.035 * c(pi * swing)) * scale * s(pi * swing)
+    const lift = (0.103 + 0.035 * c(pi * swing)) * s(pi * swing)
+    foot.y += lift * scale
     foot.sub(group.position).applyQuaternion(inv).divideScalar(scale)
     // Transfer weight over the supporting foot on slopes and during sidesteps.
     const lateral = foot.x - L.j * 0.098
     const reach = Math.sqrt(Math.max(0, 0.894 ** 2 - lateral ** 2 - foot.z ** 2))
     pelvis = Math.min(pelvis, Math.max(0.765, foot.y + reach))
-    feet.push({ foot, swing, f, u })
+    feet.push({ foot, swing, f, u, lift })
   }
   // Rotate about the waist, then attach shoulders and neck in that frame.
   const weight = -0.024 * s(beat)
@@ -450,7 +463,7 @@ export function pose(w, ds, clock = 0) {
   w.neck.rotation.z = 0.019 * c(w.phase * tau)
   for (let i = 0; i < 2; i++) {
     const L = legs[i],
-      { foot, swing, f, u } = feet[i]
+      { foot, swing, f, u, lift } = feet[i]
     const hip = V(weight + L.j * 0.098, pelvis + 0.008 * L.j * s(beat), -L.j * 0.019 * c(beat))
     knees.push(placeLeg(L, hip, foot))
     L.yaw ??= w.yaw
@@ -460,6 +473,7 @@ export function pose(w, ds, clock = 0) {
       0,
       'YXZ',
     )
+    w.contact.setMatrixAt(i + 1, footContact(printMatrix, foot, L.shoe.rotation.y, lift))
     const swingAngle = u * tau - 0.18
     attach(arms[i].position, L.j * (w.skirt ? 0.156 : 0.208), 1.395)
     arms[i].rotation.x = (0.285 + 0.052 * c(w.index * 2)) * c(swingAngle) + 0.046
@@ -467,6 +481,8 @@ export function pose(w, ds, clock = 0) {
     arms[i].rotation.y = -L.j * 0.104
     w.forearms[i].rotation.x = -0.14 + 0.135 * c(swingAngle - 0.52)
   }
+  w.contact.count = 3
+  w.contact.instanceMatrix.needsUpdate = true
   if (w.skirt) {
     const attr = w.skirt.children[0].geometry.attributes.position
     w.skirt.position.set(weight, pelvis - 0.898, 0)
@@ -568,8 +584,7 @@ export function walkers(scene, solid) {
       w.oldZ = w.z
       w.slope = (lane(w, w.z + 0.3) - lane(w, w.z - 0.3)) / 0.6
       const talk = Math.max(0, Math.cos(clock * 0.37 + w.index * 3.1)) ** 6
-      const pace =
-        0.962 + 0.114 * s(w.z * 0.118) + 0.04 * s(0.31 * clock + w.index) + 0.22 * (w.pace - 0.95)
+      const pace = 0.962 + 0.114 * s(w.z * 0.118) + 0.04 * s(0.31 * clock + w.index) + 0.22 * (w.pace - 0.95)
       w.z += (w.side * pace * (1 - 0.26 * talk) * dt) / Math.hypot(1, w.slope)
       if (w.z < activityLimits[0] || w.z > activityLimits[1]) {
         w.oldZ = w.z = (w.side > 0 ? activityLimits[0] : activityLimits[1]) + 0.01 * w.side

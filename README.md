@@ -4,7 +4,23 @@
 
 [![Анапа. Красиво · «Москвич-412» у Анапского маяка](preview/anapa-krasivo.jpg)](https://wolfiejustfine.github.io/anapa-beauty/)
 
-**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.2.4](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.2.4/Anapa-Krasivo.html)
+**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.3.0](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.3.0/Anapa-Krasivo.html)
+
+## Свет и атмосфера · 1.3.0
+
+**[Рассвет над городом](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=dawn&time=05:30)** · [Закат над морем](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=horizon&time=19:40) · [Вечер у маяка](https://wolfiejustfine.github.io/anapa-beauty/?view=promenade&time=19:40) · [Сравнить с 1.2.4](https://wolfiejustfine.github.io/anapa-beauty/preview/compare-130.html)
+
+[![Зажигаются фонари на набережной у Анапского маяка](preview/ANAPA-130-evening-after.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=promenade&time=19:40)
+
+В 05:30 с моря видно, как солнце поднимается над крышами за маяком. К вечеру облака розовеют, по воде тянется солнечная дорожка, на брусчатке загораются блики от фонарей. Новая точка «Рассвет над городом» доступна в ориентирах свободного полёта. Время в игре можно менять отдельно.
+
+| [По концепту · прогулка](https://wolfiejustfine.github.io/anapa-beauty/?layout=art&view=promenade&time=18:00) | [По карте · прогулка](https://wolfiejustfine.github.io/anapa-beauty/?view=promenade&time=18:00) |
+| --- | --- |
+| ![Набережная и море в 18 часов](preview/ANAPA-130-walk-after.jpg) | ![Маяк с уровня глаз в 18 часов](preview/ANAPA-130-promenade-after.jpg) |
+| [По концепту · сверху](https://wolfiejustfine.github.io/anapa-beauty/?layout=art&view=miniature&time=18:00) | [По карте · сверху](https://wolfiejustfine.github.io/anapa-beauty/?view=miniature&time=18:00) |
+| ![Вид сверху на мыс и променад](preview/ANAPA-130-art-after.jpg) | ![Маяк и кварталы Высокого берега](preview/ANAPA-130-miniature-after.jpg) |
+
+В галерее десять пар кадров с одинаковыми точками съёмки и временем внутри каждой пары. Для утреннего вида в 1.2.4 перенесено только положение новой камеры. Освещение передаёт летний день в художественной интерпретации. Новые силуэты дальних мысов видны только в планировке по концепту. В режиме «По карте» сохранено расположение зданий. Геометрия города © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0.
 
 ## Фонарь маяка и набережная · 1.2.4
 
