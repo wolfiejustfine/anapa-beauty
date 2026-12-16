@@ -1,7 +1,9 @@
 import { c, s, pi, cream, gold, iron, V } from './kit.js'
 import { pick, rand, mix } from './site.js'
 import { pier, trail, centralBlocks } from './central-data.js'
-import { crown } from './garden.js'
+import { crown, shrub } from './garden.js'
+import { geranium, heads } from './blossoms.js'
+import { pad, spray } from './conifers.js'
 import { globe, quayLights } from './lights.js'
 import { nearest } from './district.js'
 import { route, atDistance, radius, grade, quayY, tripLength, sea, rim } from './port-path.js'
@@ -27,6 +29,7 @@ export function pine(b, x, y, z, h, slim = false) {
         h * 0.16,
         0.71 * w,
         pick(green),
+        spray,
       )
     }
     return
@@ -37,10 +40,29 @@ export function pine(b, x, y, z, h, slim = false) {
       d = r * rand(0.55, 1.08),
       X = x + c(q) * d,
       Z = z + s(q) * d,
-      Y = y + h * rand(0.66, 0.84)
+      Y = y + h * rand(0.68, 0.84) - 0.07 * d
     b.rod('#855333', [x, y + h * 0.428, z], [X, Y, Z], h * 0.024, h * 0.012, 5)
-    crown(b, X, Y, Z, r * 0.85, r * 0.56, r * 0.76, leaf)
-    crown(b, X, Y + 0.27 * r, Z, r * 0.68, r * 0.51, r * 0.71, pick(green))
+    crown(b, X, Y, Z, r * 0.86, r * 0.49, r * 0.8, leaf, pad)
+    const tint = pick(green)
+    crown(b, X, Y + 0.24 * r, Z, r * 0.72, r * 0.48, r * 0.73, tint, pad)
+    if (z > 1400 && z < 1820) {
+      for (let k = 0; k < 4; k++) {
+        const a = k * 2.39 + q,
+          reach = r * (0.39 + 0.22 * c(q + k))
+        const size = r * (0.29 + 0.058 * c(k * 3.1 + x + z))
+        shrub(
+          b,
+          k % 2 ? leaf : tint,
+          X + reach * c(a),
+          Y + r * (0.5 + 0.067 * s(k + q)),
+          Z + reach * s(a),
+          size,
+          size * 0.91,
+          size * 1.1,
+          a,
+        )
+      }
+    }
   }
   crown(b, x, y + 0.88 * h, z, r, r * 0.49, r, leaf)
 }
@@ -59,11 +81,12 @@ export function light(b, x, y, z) {
 export function plant(b, x, y, z, r) {
   b.ao(x, z, r * 3, r * 3, y + 0.032)
   b.cyl('#f2cc98', x, y + 0.143, z, 0.81 * r, 0.467, r, 10)
-  b.rock('#688327', x, y + 0.48, z, r, 0.57 * r, r, 0, true)
+  shrub(b, '#688327', x, y + 0.48, z, r, 0.57 * r, r, 0)
   for (let k = 0; k < 22; k++) {
     const a = k * 2.4,
       f = 0.72 * Math.sqrt(k / 22)
-    b.rock(
+    b.add(
+      geranium,
       flowers[Math.floor(x * x) % flowers.length],
       x + r * f * c(a),
       y + 0.51 + r * (0.65 - 0.36 * f),
@@ -71,14 +94,15 @@ export function plant(b, x, y, z, r) {
       0.101,
       0.134,
       0.093,
-      k,
-      true,
+      [0.64, pi * 0.5 - a, 0.27],
+      heads,
     )
   }
   const col = pick(flowers)
   for (let j = 0; j < 11; j++) {
     const h = r * rand(0.11, 0.72)
-    b.rock(
+    b.add(
+      geranium,
       col,
       x + h * c(2.4 * j),
       y + 0.49 + (1 - (h / r) * 0.5) * r * 0.58,
@@ -86,8 +110,8 @@ export function plant(b, x, y, z, r) {
       r * 0.209,
       r * 0.19,
       r * 0.21,
-      j,
-      true,
+      [0.56, pi * 0.5 - j * 2.4, 0.26],
+      heads,
     )
   }
 }
@@ -118,12 +142,7 @@ function walk(b) {
       b.rod(cream, [x, y - 0.027, z], [x, y + 1.07, z], 0.099)
       b.ball(cream, x, y + 1.111, z, 0.133)
       for (let dy of [0.106, 0.846, 1.018])
-        b.rod(
-          dy === 1.018 ? '#bd9057' : cream,
-          [x, y + dy, z],
-          [u, h + dy, v],
-          dy === 1.018 ? 0.066 : 0.044,
-        )
+        b.rod(dy === 1.018 ? '#bd9057' : cream, [x, y + dy, z], [u, h + dy, v], dy === 1.018 ? 0.066 : 0.044)
       for (let j = 1; j <= 6; j++) {
         const t = j / 7
         b.cyl(cream, mix(x, u, t), mix(y, h, t) + 0.489, mix(z, v, t), 0.032, 0.758, 0.032, 5)
@@ -327,7 +346,8 @@ function hedges(b) {
       crown(b, X, y + 0.18, Z, 0.56, h, 0.62, colour)
       if (s(d * 0.29) > 0.08)
         for (let k = 0; k < 4; k++) {
-          b.rock(
+          b.add(
+            geranium,
             flowers[Math.floor(d * 0.284) % flowers.length],
             X + 0.23 * c(k * 2),
             y + 0.116 + h,
@@ -335,8 +355,8 @@ function hedges(b) {
             0.098,
             0.114,
             0.093,
-            k,
-            true,
+            [0.46, k, 0.26],
+            heads,
           )
         }
     }

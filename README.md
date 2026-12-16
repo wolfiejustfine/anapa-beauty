@@ -4,7 +4,23 @@
 
 [![Анапа. Красиво · «Москвич-412» у Анапского маяка](preview/anapa-krasivo.jpg)](https://wolfiejustfine.github.io/anapa-beauty/)
 
-**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.2.2](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.2.2/Anapa-Krasivo.html)
+**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.2.3](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.2.3/Anapa-Krasivo.html)
+
+## Пинии и цветники · 1.2.3
+
+**[Прогулка по концепту](https://wolfiejustfine.github.io/anapa-beauty/?layout=art&view=promenade&time=16:40)** · [Цветник у маяка](https://wolfiejustfine.github.io/anapa-beauty/?view=flowers&time=16:40) · [Сравнить с 1.2.2](https://wolfiejustfine.github.io/anapa-beauty/preview/compare-123.html)
+
+[![Ветви пиний, кипарисы и лаванда на набережной у маяка](preview/ANAPA-123-walk-after.jpg)](https://wolfiejustfine.github.io/anapa-beauty/preview/compare-123.html)
+
+На набережной между ветвями сосен видно небо. У скамейки цветёт герань, за ней колышется лаванда. Откройте вид на клумбу и смените ясную погоду на дождь. Порывы ветра двигают траву и стебли, а вместе с ними смещаются и тени.
+
+| [У скамейки](https://wolfiejustfine.github.io/anapa-beauty/?view=flowers&time=16:40) | [Ореховая роща](https://wolfiejustfine.github.io/anapa-beauty/?view=grove-air&time=16:40) |
+| --- | --- |
+| ![Цветник у фонаря](preview/ANAPA-123-bed-after.jpg) | ![Кроны вокруг фонтана](preview/ANAPA-123-grove-after.jpg) |
+| [Маяк по концепту](https://wolfiejustfine.github.io/anapa-beauty/?layout=art&view=miniature&time=16:40) | [Маяк по карте](https://wolfiejustfine.github.io/anapa-beauty/?view=miniature&time=16:40) |
+| ![Пиния над набережной](preview/ANAPA-123-art-after.jpg) | ![Зелень на Высоком берегу](preview/ANAPA-123-miniature-after.jpg) |
+
+На странице сравнения можно перетащить ползунок между двумя версиями и открыть выбранный вид в 3D. В каждой паре кадров совпадают камера и время суток. Растения смоделированы по художественным ориентирам. Геометрия города © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0.
 
 ## Скалы Высокого берега · 1.2.2
 

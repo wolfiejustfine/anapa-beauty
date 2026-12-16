@@ -20,15 +20,26 @@ import {
 import { seeded, site, level, axis, road, rail, cliff, garden, rand, pick, clamp } from './site.js'
 import { mapped, occupied } from './geography.js'
 import { needles, noise, barkMat } from './details.js'
-import { grasses, velvet, bloom, sprig, whorl, petals, distantPlant } from './botany.js'
+import { grasses, velvet, bloom, sprig, reed, reedDepth, petals, distantPlant } from './botany.js'
+import {
+  scallops,
+  geranium,
+  farGeranium,
+  lavender,
+  farLavender,
+  heads,
+  stalks,
+  stalkDepth,
+} from './blossoms.js'
 import { air } from './climate.js'
+import { branch, pad, spray, smallSpray, brushTips } from './conifers.js'
 import { alley, sidewalk, nearest } from './district.js'
 const nearPath = (x, z) =>
   mapped &&
   ((z > -32 && z < 43 && Math.abs(x - 76) < 10) ||
     (z > 6 && z < 52 && Math.min(nearest(x, z, alley).dist, nearest(x, z, sidewalk).dist) < 8))
 const bark = '#8b5636',
-  herbs = ['#266936', '#497d24', '#71921c', '#305917', '#80a623']
+  herbs = ['#276439', '#437522', '#758b23', '#335e1f', '#789c2c']
 // A mipmapped pair of skew projections hides seams at the top and sides of each crown.
 let grainSeed = 5729
 const grain = new T.DataTexture(
@@ -112,8 +123,10 @@ leaves.onBeforeCompile = (shader) => {
       vec3 sunRay=normalize(mat3(viewMatrix)*solar);
       float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.);
       float light=smoothstep(-.4,.74,dot(sunRay,normal));
-      float wrap=(1.-night)*(1.-cover)*(.235+.765*light)*(.76+.63*dapple);
-      outgoingLight+=wrap*diffuseColor.rgb*vec3(1.66,1.26,.28)*(.26+1.24*edge);
+      float wrap=(1.-night)*(1.-cover)*(.28+.79*light)*(.81+.57*dapple);
+      outgoingLight+=wrap*diffuseColor.rgb*vec3(1.69,1.29,.31)*(.29+1.38*edge);
+      float transmission=(1.-night)*(1.-cover*.68)*smoothstep(-.4,.74,-normal.y);
+      outgoingLight+=transmission*diffuseColor.rgb*vec3(.39,.34,.12);
       #include <opaque_fragment>`,
       )
 }
@@ -141,12 +154,29 @@ const tuft = foliageGeo(1),
   bush = foliageGeo(3)
 
 export function foliageDetail(scene, sun) {
-  return staticVisibility(
+  const update = staticVisibility(
     scene,
-    (g) => g === sprig || g === needles,
+    (g) => g === sprig || g === needles || g === brushTips || g === scallops,
     sun,
-    (g) => (g === tuft ? leaf : g === bush ? tuft : distantPlant(g)),
+    (g) => {
+      if (g === tuft || g === pad) return leaf
+      if (g === bush) return tuft
+      if (g === spray) return smallSpray
+      if (g === lavender) return farLavender
+      if (g === geranium) return farGeranium
+      return distantPlant(g)
+    },
   )
+  for (const mesh of scene.children) {
+    if (mesh.material === reed) mesh.customDepthMaterial = reedDepth
+    if (mesh.material === stalks) mesh.customDepthMaterial = stalkDepth
+  }
+  return update
+}
+// A single canopy for mass plantings. Pass the rotation explicitly so that
+// adding surface detail leaves the tree and path layout unchanged.
+export function shrub(b, color, x, y, z, w, h, d, yaw) {
+  b.add(tuft, color, x, y, z, w, h, d, yaw, leaves)
 }
 export const crown = (b, x, y, z, w, h, d, color, geo = tuft) => {
   const yaw = rand(0, tau)
@@ -168,12 +198,15 @@ export const crown = (b, x, y, z, w, h, d, color, geo = tuft) => {
     b.add(sprig, color, x, y, z, w * 1.04, h * 1.08, d * 1.04, yaw, velvet)
   b.add(geo, color, x, y, z, w, h, d, yaw, leaves)
   if ((geo === tuft && w < 0.65 && Math.abs(z) < 42) || (geo === bush && Math.abs(z) < 45 && h < 3 * w))
-    b.add(needles, color, x, y, z, w, Math.min(h, 1.8 * w), d, yaw, sprays)
+    b.add(needles, color, x, y, z, w * 0.92, Math.min(h, 1.8 * w) * 0.93, d * 0.92, yaw, sprays)
 }
 export function pine(b, x, z, h) {
   x = Math.max(garden(z) + 0.74, x)
   const turn = rand(0, 6),
-    coastal = z === -9
+    coastal = !mapped && z === -9
+  // The windswept pine in the illustration leans seaward above head height.
+  const lean = coastal ? -5.16 : 0.35 + 0.49 * s(turn * 2)
+  const crownY = coastal ? 8.78 : 8.06 + 0.53 * c(turn + z)
   b.local(
     x,
     level(z) - 0.12,
@@ -181,62 +214,55 @@ export function pine(b, x, z, h) {
     coastal ? 0 : turn,
     () => {
       b.ao(0, 0, 4, 4, 0.073)
-      let trunk = [
+      const trunk = [
         [0, 0, 0],
-        [0.22, 1.93, 0.11],
-        [-0.49, 4.27, 0.1],
-        [0.08, 5.91, -0.29],
-        [0.3, 6.89, -0.06],
+        [coastal ? -0.68 : 0.19, coastal ? 2.54 : 1.93, 0.11],
+        [coastal ? -2.68 : -0.38, coastal ? 4.51 : 4.14, 0.19],
+        [lean * 0.77, 5.63, -0.36],
+        [lean, 6.91, -0.07],
       ]
-      if (coastal)
-        trunk = [
-          [0, 0, 0],
-          [-0.65, 2.1, 0],
-          [-1.88, 4.27, 0.1],
-          [-2.49, 5.91, -0.29],
-          [-3.13, 6.89, -0.06],
-        ]
-      for (let j = 0; j < 4; j++)
-        b.rod(bark, trunk[j], trunk[j + 1], 0.32 - 0.053 * j, 0.286 - 0.053 * j, 13, barkMat)
+      for (let i = 0; i < 4; i++) branch(b, trunk[i], trunk[i + 1], 0.328 - 0.048 * i, i * 2.7)
       for (let j = 0; j < 13; j++) {
-        let a = j * 2.4,
-          r = j > 8 ? rand(0.32, 1.68) : rand(1.8, 3.54),
-          y = 8 - r * 0.38 + rand(-0.39, 0.31),
-          X = r * c(a) - (coastal ? 3.5 : 0),
-          Z = r * s(a),
-          start = trunk[j > 8 ? 3 : 2]
-        const arm = [
-          X * 0.5 - (coastal ? 1.39 : 0.25) + 0.23 * s(j),
-          y - 1.24 + 0.37 * c(j * 4),
-          Z * 0.5 + 0.31 * c(j),
+        const a = j * 2.39996 + 0.3 * c(turn + j)
+        const r = j > 8 ? rand(0.25, 1.62) : rand(1.86, 3.44)
+        const y = crownY - r * 0.34 + rand(-0.31, 0.4)
+        const X = lean + r * c(a),
+          Z = r * s(a)
+        const joint = j > 8 ? trunk[4] : j % 3 === 0 ? trunk[2] : trunk[3]
+        const elbow = [
+          joint[0] + (X - joint[0]) * 0.57 + 0.28 * s(a),
+          y - 1.07 - 0.23 * c(j * 4),
+          joint[2] + (Z - joint[2]) * 0.55 - 0.26 * c(a),
         ]
-        b.rod(bark, start, arm, 0.143, 0.09, 9, barkMat)
-        b.rod(bark, arm, [X, y, Z], 0.093, 0.037, 8, barkMat)
-        for (let u of [-1, 1]) {
+        const end = [X, y, Z]
+        branch(b, joint, elbow, 0.146 - 0.025 * (j % 3), a)
+        branch(b, elbow, end, 0.089, 0.5 * a)
+        for (const sign of [-1, 1]) {
           const fork = [
-            0.31 * arm[0] + 0.69 * X + 0.42 * u,
-            y - 0.74 + 0.13 * u * c(j),
-            0.25 * arm[2] + 0.75 * Z - 0.26 * u,
+            elbow[0] * 0.47 + X * 0.53 + sign * 0.68 * s(a),
+            y - 0.62 + 0.15 * sign,
+            elbow[2] * 0.47 + Z * 0.53 - sign * 0.68 * c(a),
           ]
-          b.rod('#996141', arm, fork, 0.065, 0.044, 6, barkMat)
-          b.rod(bark, fork, [X + 0.69 * u, y - 0.041, Z - 0.42 * u], 0.045, 0.019, 6, barkMat)
+          branch(b, elbow, fork, 0.056, a)
+          branch(b, fork, [X + sign * 0.92 * s(a), y + 0.17, Z - sign * 0.92 * c(a)], 0.033, a + 2)
         }
-        const color = pick(['#476c24', '#517824', '#75962a', '#558824', '#537320'])
-        crown(b, X, y, Z, 1.49, 0.674, 1.34, color, bush)
+        const color = pick(['#486823', '#50762c', '#769026', '#607b21', '#4b7627'])
+        const rotation = rand(0, tau)
+        b.add(bush, color, X, y + 0.15, Z, 1.51, 0.59, 1.36, rotation, leaves)
+        // Broad overlapping fans at the centre, smaller lit shoots on the rim.
         for (let k = 0; k < 27; k++) {
-          let t = k * 2.399,
-            r1 = Math.sqrt(rand()) * 1.67,
-            size = rand(0.21, 0.565)
-          crown(
-            b,
-            X + r1 * c(t),
-            y + 0.59 - r1 * 0.29 + rand(-0.15, 0.22),
-            Z + r1 * s(t),
-            size,
-            size * (0.85 + 0.22 * c(t * 1.7)),
-            size,
-            pick([color, '#8eaa1d', '#769816', '#afbc2a']),
-          )
+          const angle = k * 2.399 + rotation
+          const reach = Math.sqrt(rand()) * 1.61
+          const size = rand(0.29, 0.625) * (1.09 - 0.14 * reach)
+          const px = X + reach * c(angle),
+            pz = Z + reach * s(angle)
+          const py = y + 0.81 - 0.26 * reach ** 1.52 + rand(-0.103, 0.16)
+          const shade = pick([color, '#80962d', '#618629', '#9aa720'])
+          const yaw = rand(0, tau)
+          const width = size * 1.17,
+            height = size * (0.91 + 0.14 * c(angle))
+          b.add(pad, shade, px, py, pz, width, height, size, yaw, leaves)
+          b.add(brushTips, shade, px, py, pz, width, height, size, yaw, sprays)
         }
       }
     },
@@ -244,56 +270,64 @@ export function pine(b, x, z, h) {
   )
 }
 export function spire(b, x, z, h) {
-  b.cyl(bark, x, level(z) + h * 0.27, z, 0.115, h * 0.65)
-  crown(b, x, level(z) + h * 0.5, z, h * 0.062, h * 0.448, h * 0.062, '#265327', bush)
+  const base = level(z)
+  const twist = rand(0, tau)
+  b.cyl(bark, x, base + h * 0.27, z, 0.115, h * 0.65)
+  b.add(bush, '#214c29', x, base + h * 0.5, z, h * 0.061, h * 0.445, h * 0.061, twist, leaves)
+  // Narrow, overlapping upright shoots wind around the leader.
   for (let i = 0; i < 36; i++) {
-    let a = i * 2.4,
-      t = rand(0.14, 0.94),
-      f = h * 0.105 * Math.pow(1 - t, 0.56)
-    crown(
-      b,
-      x + c(a) * f,
-      level(z) + h * t,
-      z + s(a) * f,
-      f * 0.661,
-      h * rand(0.073, 0.17),
-      f * 0.71,
-      pick(['#2d6027', '#275828', '#51721b', '#164f2d']),
-      leaf,
-    )
+    const a = twist + i * 2.39996
+    const t = (i + rand(0.12, 0.88)) / 36
+    const width = h * 0.089 * (1 - t) ** 0.64
+    const depth = width * (0.86 + 0.09 * s(i * 4.11))
+    const height = h * rand(0.082, 0.151) * (1 - 0.37 * t)
+    const shade = pick(['#38692a', '#325829', '#64832a', '#1d5035'])
+    const yaw = rand(-0.26, 0.26) - a
+    const X = x + depth * c(a),
+      Y = base + h * (0.148 + 0.82 * t),
+      Z = z + depth * s(a)
+    const r = width * 0.64
+    b.add(spray, shade, X, Y, Z, r, height, r * 1.12, yaw, leaves)
+    b.add(brushTips, shade, X, Y, Z, r, height, r * 1.13, yaw, sprays)
   }
 }
-export function flower(b, x, y, z, k, lavender = false) {
-  if (lavender) {
+export function flower(b, x, y, z, k, isLavender = false) {
+  if (isLavender) {
     for (let j = 0; j < 25; j++) {
       const u = rand(-0.18, 0.18),
         v = rand(-0.17, 0.17),
         h = rand(0.186, 0.605)
-      b.rod('#4d762f', [x, y, z], [x + u, y + h, z + v], 0.007, 0.004, 4)
-      for (let i = 0; i < 4; i++)
-        b.add(
-          whorl,
-          pick(['#7032ad', '#b046cd', '#df91fd', '#9656f0']),
-          x + u * (1 + i * 0.068),
-          y + h + i * 0.055,
-          z + v * (1 + i * 0.068),
-          0.052 - i * 0.007,
-          0.087,
-          0.051 - i * 0.007,
-          [v * 2, i * 2.4, -u * 2],
-          petals,
-        )
+      // Preserve the planting seed. Each of the former four whorls now
+      // controls an aspect of one continuous flower spike.
+      const tone = pick(['#7138c5', '#a84ad4', '#c783f2', '#8450d4'])
+      const spread = rand(0.75, 1.27),
+        width = rand(0.84, 1.17)
+      const yaw = rand(0, tau)
+      const rise = 0.22 + h * 0.91
+      b.add(
+        lavender,
+        tone,
+        x + u * spread,
+        y - 0.14,
+        z + v * spread,
+        0.86 * width,
+        rise,
+        0.86 * width,
+        [v * 1.41, yaw, -u * 1.41],
+        stalks,
+      )
     }
     return
   }
+  b.add(scallops, '#599839', x, y + 0.013, z, 0.397, 0.37, 0.385, x + z, velvet)
   for (let j = 0; j < 17; j++) {
     const a = j * 2.4,
       r = rand(0.012, 0.212),
       X = x + c(a) * r,
       Z = z + s(a) * r,
       Y = y + 0.177 - r * 0.63 + rand(-0.023, 0.018)
-    b.add(bloom, k, X, Y, Z, 0.113, 0.088, 0.116, [0.52 * c(a), a, 0.63 * s(a)], petals)
-    b.rock('#ffd04c', X, Y + 0.049, Z, 0.023, 0.024, 0.021)
+    const size = 0.114 + 0.018 * c(j * 9.3)
+    b.add(geranium, k, X, Y + 0.052, Z, size, size, size, [0.37 + 1.9 * r, pi * 0.5 - a, 0.27 * s(a)], heads)
   }
 }
 export function gardenLife(scene, b) {
@@ -506,7 +540,7 @@ export function gardenLife(scene, b) {
       const b = target(x, z)
       const r = 2 + noise() * 5
       if ((z < -132 && z > -189) || (z > 0 && x < 69)) continue
-      b.rock(herbs[i % herbs.length], x, r * 0.52, z, r, r * 1.16, r, 0.4)
+      shrub(b, herbs[i % herbs.length], x, r * 0.52, z, r, r * 1.16, r, 0.4)
     }
   }
   if (mapped) {
@@ -557,20 +591,51 @@ export function gardenLife(scene, b) {
     for (let j = 0; j < 89; j++) {
       const a = rand(0, tau),
         l = Math.sqrt(rand()),
-        X = x + 0.68 * c(a) * l,
-        Z = z + (r - 0.12) * s(a) * l
-      crown(b, X, 0.348, Z, 0.32, 0.282, 0.374, pick(herbs))
-      b.add(sprig, j % 3 ? '#659334' : '#41903b', X, 0.37, Z, 0.34, 0.305, 0.38, a, velvet)
+        X = x + 0.43 * c(a) * l,
+        Z = z + (r - 0.41) * s(a) * l
+      const base = pick(['#39702b', '#4a8126', '#637f25', '#387132'])
+      b.add(pad, base, X, 0.412, Z, 0.33, 0.251, 0.365, rand(0, tau), leaves)
+      b.add(scallops, j % 3 ? '#619439' : '#528433', X, 0.572, Z, 0.367, 0.33, 0.4, a, velvet)
       if (j % 2 === 0)
         flower(
           b,
           X,
-          0.641 + 0.086 * s(a * 3 + Z),
+          0.744 + 0.092 * s(a * 3 + Z),
           Z,
-          pick(['#da0626', '#ff2032', '#fd3561']),
+          pick(['#d8072c', '#fc1c2b', '#eb2751']),
           Math.abs(Z - z) > 1.24 || j % 7 === 0,
         )
     }
+    // A lower fringe follows the ellipse of the stone curb.
+    seeded(1735, () => {
+      for (let j = 0; j < 39; j++) {
+        const a = (tau * j) / 39
+        const X = x + 0.53 * c(a),
+          Z = z + (r - 0.46) * s(a)
+        const y = 0.551 + 0.051 * s(9 * a)
+        b.add(scallops, '#629735', X, y, Z, 0.311, 0.29, 0.33, a, velvet)
+        b.add(scallops, '#4e8c34', X + 0.063 * c(a), y - 0.114, Z, 0.275, 0.27, 0.31, a + 1.7, velvet)
+        if (c(a) > 0.25 || (j % 7 === 1 && Math.abs(Z - z) > 1.1)) continue
+        const shade = pick(['#ea1834', '#ed3046', '#ff5361', '#fbab31'])
+        for (let i = 0; i < 8; i++) {
+          const u = 2.399 * i,
+            radius = rand(0.074, 0.166)
+          const size = rand(0.065, 0.096)
+          b.add(
+            geranium,
+            shade,
+            X + c(u) * radius,
+            y + 0.152 - radius * 0.43,
+            Z + radius * s(u),
+            size,
+            size,
+            size,
+            [0.83, pi * 0.5 - u, 0.24],
+            heads,
+          )
+        }
+      }
+    })
   }
 }
 
@@ -711,7 +776,8 @@ export function park(b) {
           b.rod(bark, [x, h * 0.41, z], [x + c(a) * r * 0.58, h * 0.75, z + s(a) * r * 0.58], 0.115, 0.067)
           continue
         }
-        b.rock(
+        shrub(
+          b,
           color,
           x + c(a) * r * 0.58,
           h * (0.78 + 0.1 * c(i * 5)),
@@ -720,7 +786,6 @@ export function park(b) {
           h * 0.27,
           r * 0.96,
           a,
-          true,
         )
       }
       b.ao(x, z, r * 3, r * 3, -0.05)

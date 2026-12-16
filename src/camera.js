@@ -116,6 +116,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
     fov: 66 + 4 * mobileFactor(),
   }
   const locations = new Map([
+    ['flowers', { ...start(), yaw: -0.958, pitch: -0.133 }],
     ['car', parking],
     ['drive', parking],
     ['moskvich', parking],

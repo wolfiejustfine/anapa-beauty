@@ -1,7 +1,7 @@
-import { T, V, tau, s, c, texture } from './kit.js'
+import { T, V, tau, s, c } from './kit.js'
 import { level, rail, cliff } from './site.js'
 import { air } from './climate.js'
-import { time } from './kit.js'
+import { bendPlants, windDepth } from './breeze.js'
 let state = 441
 const rnd = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296
 // Folded blades and petals have different normals and brightness on either side of the crease.
@@ -33,11 +33,11 @@ function fan(n, kind, distant = false) {
     let base, mid, tip, w, l
     if (kind === 'grass') {
       const h = 0.29 + 0.75 * rnd()
-      base = V(x * r * 0.62, 0, z * r * 0.62)
-      mid = V(x * r * 0.84, h * 0.6, z * r * 0.84)
-      tip = V(x * r * 1.23 + 0.16, h, z * r * 1.23)
-      w = 0.063 + rnd() * 0.041
-      l = 0.62 + rnd() * 0.7
+      base = V(x * r * 0.55, 0, z * r * 0.55)
+      mid = V(x * r * 0.71, h * 0.68, z * r * 0.71)
+      tip = V(x * r * 1.17 + 0.086, h * (1 - 0.18 * r), z * r * 1.17)
+      w = 0.033 + rnd() * 0.03
+      l = 0.64 + rnd() * 0.68
     } else if (kind === 'flower') {
       const d = 0.55 + 0.47 * r,
         y = 1.09 - d * 0.79
@@ -52,9 +52,9 @@ function fan(n, kind, distant = false) {
         u = V(x * d, h, z * d)
       base = u.clone().multiplyScalar(0.82)
       mid = u.clone().multiplyScalar(1.015)
-      tip = u.clone().multiplyScalar(1.055 + 0.124 * rnd())
+      tip = u.clone().multiplyScalar(1.058 + 0.1 * rnd())
       tip.y += 0.09
-      w = 0.076 + rnd() * 0.086
+      w = 0.065 + rnd() * 0.077
       l = 0.78 + 0.39 * h + 0.43 * rnd()
     }
     if (distant) {
@@ -76,6 +76,19 @@ function fan(n, kind, distant = false) {
     }
     const left = mid.clone().addScaledVector(side, w),
       right = mid.clone().addScaledVector(side, -w)
+    if (kind === 'grass') {
+      // Wider, anchored base and narrow curled tip. The crease catches light
+      // along the blade instead of across a wide triangular point.
+      const foot = base.clone().addScaledVector(side, -w * 1.12)
+      const other = base.clone().addScaledVector(side, w * 1.12)
+      mid.y += w * 0.68
+      tri(foot, left, other, l * 0.74)
+      tri(other, left, right, l * 0.83)
+      tri(left, mid, tip, l * 1.19)
+      tri(mid, right, tip, l)
+      tri(mid, right, left, l * 0.96)
+      continue
+    }
     mid.y += w * 0.69
     tri(base, left, mid, l)
     tri(base, mid, right, l * 0.86)
@@ -131,20 +144,9 @@ petals.onBeforeCompile = (shader) => {
     )
 }
 export const reed = velvet.clone()
-reed.onBeforeCompile = (shader) => {
-  shader.uniforms.seconds = time
-  shader.uniforms.wind = air.gust
-  shader.vertexShader =
-    'uniform float seconds,wind;\n' +
-    shader.vertexShader.replace(
-      '#include <begin_vertex>',
-      `
- #include <begin_vertex>
- vec2 pos=instanceMatrix[3].xz;
- transformed.x+=position.y*position.y*wind*(.11+.074*sin(dot(pos,vec2(.73,.41))-seconds*2.7));
- `,
-    )
-}
+export const grassFlex = 0.34
+reed.onBeforeCompile = (shader) => bendPlants(shader, grassFlex)
+export const reedDepth = windDepth(grassFlex)
 export function grasses(b) {
   for (let i = 0; i < 3420; i++) {
     const z = (rnd() - 0.5) * 205,
@@ -168,7 +170,7 @@ export function grasses(b) {
     if (i % 11 === 0) {
       for (let j = 0; j < 5; j++)
         b.add(
-          bloom,
+          j === 1 ? bloom : whorl,
           j === 1 ? '#fff5c3' : '#ffb317',
           x + rnd() * 0.42,
           level(z) + h * 0.73 - 0.09,
@@ -182,22 +184,38 @@ export function grasses(b) {
     }
   }
 }
+// Smoothly interpolate a tile of random values at three scales. Broad
+// patches of dry grass remain visible as the fine texture fades with distance.
 export function meadow() {
+  let seed = 3394
+  const pixels = Uint8Array.from({ length: 128 * 128 }, () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return seed >>> 24
+  })
+  const grain = new T.DataTexture(pixels, 128, 128, T.RedFormat)
+  grain.magFilter = T.LinearFilter
+  grain.minFilter = T.LinearMipmapLinearFilter
+  grain.wrapS = grain.wrapT = T.RepeatWrapping
+  grain.generateMipmaps = true
+  grain.needsUpdate = true
   const m = new T.MeshLambertMaterial({ color: '#899741' })
   m.onBeforeCompile = (shader) => {
+    shader.uniforms.pasture = { value: grain }
     shader.vertexShader =
       'varying vec2 lawn;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n lawn=position.xz;')
     shader.fragmentShader =
-      'varying vec2 lawn;\n' +
+      'varying vec2 lawn; uniform sampler2D pasture;\n' +
       shader.fragmentShader.replace(
         '#include <color_fragment>',
         `
- #include <color_fragment>
- float r=sin(lawn.x*.65+sin(lawn.y*.29))*cos(lawn.y*.35+lawn.x*.19);
- float q=sin(lawn.x*4.4+lawn.y*.3)*sin(lawn.y*5.2-lawn.x*2.);
- diffuseColor.rgb*=vec3(.99+.22*r,1.+.085*r,1.-.052*r)*(.94+.092*q);
- `,
+      #include <color_fragment>
+      vec2 uv=mat2(.73,.68,-.68,.73)*lawn;
+      float wide=texture2D(pasture,uv*.0015).r-.5;
+      float patchiness=texture2D(pasture,lawn*.0069+wide*.013).r-.5;
+      float blade=texture2D(pasture,uv*vec2(.31,.17)).r-.5;
+      diffuseColor.rgb*=vec3(1.+.42*wide,1.+.16*wide,1.-.25*wide)*(.97+.23*patchiness+.31*blade);
+      `,
       )
   }
   return m

@@ -1,7 +1,7 @@
 import { T, pi, tau, s, c, col, cream, iron, surface, texture } from './kit.js'
 import { axis, cliff, rail, garden, shore, seeded, pick, rand, site } from './site.js'
 import { pine, seat, light } from './port-park.js'
-import { pine as umbrella, spire, flower, crown } from './garden.js'
+import { pine as umbrella, spire, flower, crown, shrub } from './garden.js'
 import { globe, quayLights } from './lights.js'
 import { bloom, velvet, tuft, reed } from './botany.js'
 import { fountain, parkOutline, alleys, southHouses } from './south-data.js'
@@ -167,7 +167,7 @@ function planter(b, x, z, angle) {
       const u = c(a) * r,
         v = s(a) * r,
         y = 0.66 - 0.17 * r
-      b.rock(pick(['#547822', '#648839', '#355723']), u, y - 0.08, v, 0.37, 0.31, 0.36, a, true)
+      shrub(b, pick(['#547822', '#648839', '#355723']), u, y - 0.08, v, 0.37, 0.31, 0.36, a)
       flower(b, u, y + 0.063, v, palette[j % 3], j < 6)
     }
   })
@@ -286,7 +286,7 @@ function coastalPark(b, free) {
     const x = cliff(z) + 0.34 + (gap - 0.94) * rand()
     const r = rand(0.19, 0.62)
     b.add(tuft, pick(['#d4ab42', '#9ca441', '#9db358']), x, -0.074, z, r, r, r, rand(0, tau), reed)
-    if (i % 6 === 0) b.rock('#929638', x, r * 0.3, z, r * 0.72, r * 0.71, r, i, true)
+    if (i % 6 === 0) shrub(b, '#929638', x, r * 0.3, z, r * 0.72, r * 0.71, r, i)
     const edge = shore(z)
     b.rock(
       pick(['#b9a186', '#98765f', '#e3c9a8']),
@@ -310,7 +310,8 @@ function coastalPark(b, free) {
       const h = rand(5, 11)
       b.cyl('#735037', x, h * 0.31, z, 0.197, h * 0.64, 0.112)
       for (let j = 0; j < 3; j++)
-        b.rock(
+        shrub(
+          b,
           pick(['#9ca83b', '#52822b', '#768c2a']),
           x + c(j * 2.1) * 1.12,
           h * (0.64 + 0.092 * j),
@@ -319,7 +320,6 @@ function coastalPark(b, free) {
           h * 0.33,
           h * 0.27,
           j,
-          true,
         )
       b.ao(x, z, 10, 9, 0.012)
     }
