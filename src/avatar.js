@@ -7,17 +7,17 @@ const canvas = '#e79938',
   leather = '#733d2a',
   trim = '#ffc56a',
   navy = '#153857'
-export function traveler(scene, cycling = false) {
+export function traveler(scene, cycling = false, dress) {
   const w = model(scene, solid, false, 0, ['#e7a06c', '#4b271c', '#087caa', null, '#fff5dc'])
   w.group.name = 'Путешественник'
-  solid(w.neck, (b) => {
+  const hat = solid(w.neck, (b) => {
     b.cyl('#f7d58d', 0, 0.258, 0, 0.199, 0.014, 0.206, 36)
     b.cyl('#f9db99', 0, 0.303, 0, 0.135, 0.102, 0.15, 36)
     b.ball('#f5d490', 0, 0.346, 0, 0.136, 0.024, 0.136)
     b.cyl(navy, 0, 0.282, 0, 0.148, 0.033, 0.153, 36)
     for (const r of [0.166, 0.181, 0.198]) b.hoop('#dba158', 0, 0.266, 0, r, r, 0.002, [pi / 2, 0, 0], 36)
   })
-  solid(w.body, (b) => {
+  const pack = solid(w.body, (b) => {
     for (const j of [-1, 1]) {
       const x = j * 0.145
       b.curve(
@@ -78,6 +78,7 @@ export function traveler(scene, cycling = false) {
         0.003,
       )
   })
+  dress?.(w.group, hat, pack)
   if (cycling) return w
   // Pivot the torso, straps, shoulders and neck together at the waist.
   const spine = new T.Group()
@@ -88,8 +89,8 @@ export function traveler(scene, cycling = false) {
   return { ...w, spine }
 }
 export const turn = (a) => Math.atan2(s(a), c(a))
-export function avatar(scene) {
-  const { group, spine, neck, legs, arms, forearms } = traveler(scene)
+export function avatar(scene, dress) {
+  const { group, spine, neck, legs, arms, forearms } = traveler(scene, false, dress)
   let phase = 0,
     clock = 0,
     weight = 0,
@@ -132,16 +133,10 @@ export function avatar(scene) {
       const beat = phase * tau,
         breath = s(clock * 2.7),
         lean = weight * (0.052 + 0.153 * run)
-      const pelvis =
-        0.95 + weight * (-0.038 - 0.035 * run - (0.032 + run * 0.028) * c(beat * 2 + run * 1.1))
+      const pelvis = 0.95 + weight * (-0.038 - 0.035 * run - (0.032 + run * 0.028) * c(beat * 2 + run * 1.1))
       const shift = -0.018 * s(beat) * weight
       spine.position.set(shift, pelvis + 0.003 * breath, 0)
-      spine.rotation.set(
-        lean,
-        0.123 * weight * s(beat),
-        0.021 * weight * s(beat + 1) - 0.012 * breath,
-        'YXZ',
-      )
+      spine.rotation.set(lean, 0.123 * weight * s(beat), 0.021 * weight * s(beat + 1) - 0.012 * breath, 'YXZ')
       neck.rotation.set(
         -lean * 0.8 + 0.016 * s(beat * 2) * weight,
         clamp(delta, -0.5, 0.5) * 0.55 + 0.088 * s(clock * 1.17) * (1 - weight),

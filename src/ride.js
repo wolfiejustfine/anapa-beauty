@@ -23,7 +23,7 @@ const groundClear = (x, z) => {
 }
 // Both tyres and the seat must stay on the promenade. Sample the swept
 // path at short intervals even when rendering a slow frame.
-function fits(x, z, yaw) {
+export function fits(x, z, yaw) {
   for (const d of [0, 0.71, -0.71]) {
     if (!groundClear(x + d * s(yaw), z + d * c(yaw))) return false
   }
@@ -110,14 +110,24 @@ export class Ride {
     this.place(p)
     return true
   }
+  approach(traffic) {
+    if (this.docked) return approach()
+    const point = {}
+    // Survey the same dismount positions without moving or unlocking the bike.
+    return this.exitSpot(point, traffic) ? point : null
+  }
   leave(p, traffic) {
+    this.halt()
+    if (!this.exitSpot(p, traffic)) return false
+    this.riding = false
+    return true
+  }
+  exitSpot(p, traffic) {
     for (const forward of [0, 0.42, -0.42, 0.84, -0.84, 1.38, -1.38]) {
       for (const side of [-0.84, 0.84, -1.22, 1.22]) {
         const x = this.x + side * c(this.yaw) + forward * s(this.yaw),
           z = this.z - side * s(this.yaw) + forward * c(this.yaw)
         if (!groundClear(x, z) || nearTraffic(x, z, this.yaw, traffic)) continue
-        this.halt()
-        this.riding = false
         Object.assign(p, {
           x,
           z,
@@ -129,7 +139,6 @@ export class Ride {
         return true
       }
     }
-    this.speed = 0
     return false
   }
   place(p) {

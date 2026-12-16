@@ -5,8 +5,8 @@ import { boomLimit } from './flight.js'
 import { avatar, turn } from './avatar.js'
 
 // Never feed a displaced camera position back into movement, POIs or route guidance.
-export function followCamera(scene, traffic) {
-  const hero = avatar(scene)
+export function followCamera(scene, traffic, dress) {
+  const hero = avatar(scene, dress)
   let active = false,
     blend = 0,
     distance = 0,
@@ -14,7 +14,9 @@ export function followCamera(scene, traffic) {
     pitch,
     limit = 1,
     zoom = 4.12,
-    targetZoom = zoom
+    targetZoom = zoom,
+    offset = 0,
+    targetOffset = 0
   function reset() {
     active = false
     blend = distance = 0
@@ -22,11 +24,20 @@ export function followCamera(scene, traffic) {
   }
   return {
     reset,
+    setShoulder(side) {
+      targetOffset = side * 0.52
+    },
+    restoreZoom(value) {
+      if (Number.isFinite(value)) zoom = targetZoom = clamp(value, 2.45, 5.6)
+    },
+    get targetZoom() {
+      return targetZoom
+    },
     zoom(delta) {
       targetZoom = clamp(targetZoom * Math.exp(delta * 0.001), 2.45, 5.6)
     },
     get state() {
-      return { ...hero.state, distance, zoom, limited: limit < 1, blend }
+      return { ...hero.state, distance, zoom, offset, limited: limit < 1, blend }
     },
     update(p, dt, dx, dz, enabled, riding = false) {
       if (!enabled && !blend) {
@@ -51,8 +62,11 @@ export function followCamera(scene, traffic) {
       zoom = mix(zoom, targetZoom, 1 - Math.exp(-dt * 9))
       yaw += turn(p.yaw - yaw) * ease
       pitch += (p.pitch - pitch) * ease
-      const ax = s(yaw),
-        az = c(yaw)
+      offset = mix(offset, targetOffset, 1 - Math.exp(-dt * 8))
+      // Sweep the actual offset boom. Moving the lens afterwards could put it through a wall.
+      const orbit = yaw + Math.asin(offset / zoom)
+      const ax = s(orbit),
+        az = c(orbit)
       const lookingUp = T.MathUtils.smoothstep(pitch, 0.12, 0.2)
       const tilt = clamp(0.25 - pitch * 0.81, -0.055, 1.14)
       const pivot = { x: p.x, y: ground + site.eye, z: p.z }
@@ -63,7 +77,7 @@ export function followCamera(scene, traffic) {
         for (const pool of [traffic.people, traffic.port, traffic.riders]) {
           for (const w of pool) {
             const x = (w.position?.x ?? w.x) - p.x,
-              z = w.z - p.z
+              z = (w.position?.z ?? w.z) - p.z
             const along = x * ax + z * az,
               side = x * az - z * ax
             if (along > 0 && along < zoom + 0.42 && Math.abs(side) < 0.42 && along * tilt < 0.24)
@@ -82,11 +96,7 @@ export function followCamera(scene, traffic) {
         z: p.z + az * span,
         y: mix(p.y, pivot.y, k) + span * tilt,
         yaw: p.yaw + turn(yaw - p.yaw) * k,
-        pitch: mix(
-          p.pitch,
-          clamp(0.8 * pitch + 0.064 * lookingUp, -0.86, 0.55) - Math.atan2(0.67, zoom),
-          k,
-        ),
+        pitch: mix(p.pitch, clamp(0.8 * pitch + 0.064 * lookingUp, -0.86, 0.55) - Math.atan2(0.67, zoom), k),
         shoulder: k,
         fov: mix(p.fov, 73 + 7 * lookingUp + clamp((4.12 - zoom) * 3, 0, 5), k),
       }

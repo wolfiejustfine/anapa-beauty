@@ -58,6 +58,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
      ? `<button id="toCar" class="round" title="К «Москвичу-412»" aria-label="К «Москвичу-412»">${icon('car')}</button>
  <div id="dash" hidden><button id="carRead" aria-haspopup="dialog" title="Режим вождения и возврат на стоянку"><b id="carSpeed">0</b> км/ч <span id="carLabel"><span id="carStreet"></span><span id="carMode"></span></span>${icon('down')}</button>
  <button class="round" id="carRadio" title="Радио «Маяк» (T)" aria-label="Радио «Маяк»" aria-keyshortcuts="T" aria-pressed="false">${icon('radio')}</button>
+ <button id="carPark" class="round" aria-keyshortcuts="P" title="Стояночный тормоз (P)" aria-label="Стояночный тормоз" aria-pressed="false">P</button>
  <button class="round" id="carTurn" title="Развернуться (R)" aria-label="Развернуться">${icon('turn')}</button>
  <button id="carBrake" title="Тормоз (Пробел)">Тормоз</button></div><div id="carTip" hidden></div>`
      : ''
@@ -71,6 +72,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
  <div id="sceneTools"></div>
  <div id="preferences">
  <button id="volume" data-keep-open aria-label="Выключить звук" aria-pressed="true">${icon('sound')}Звук<span>Вкл</span></button>
+ <button id="wardrobe">${icon('person')}Мой персонаж</button>
  <button id="settings">${icon('settings')}Настройки и управление</button>
  <button id="showStart">${icon('back')}На стартовый экран</button>
  </div></dialog>
@@ -111,12 +113,12 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
   }
   el('settings').onclick = () => {
     open(
-      `<small>Анапа. Красиво · 1.4.0</small><h2>Настройки</h2>
+      `<small>Анапа. Красиво · 1.5.0</small><h2>Настройки</h2>
       <section class="settingsBody">
         <label class="layout">Планировка<select id="layout"><option value="art">По концепту</option><option value="geo">По карте</option></select></label><label>Графика<select id="quality"><option value="0">Экономичная</option><option value="1">Стандартная</option><option value="2">Высокая</option></select></label>${mode === 'mini' ? '<button id="home">Исходный ракурс</button>' : ''}
-        <p>При смене планировки город откроется в исходном ракурсе.</p>
-        <details><summary>Как управлять</summary><p>${mode === 'free' ? 'WASD или джойстик перемещают камеру по горизонтали. E — вверх, Q — вниз. Shift ускоряет полёт. Мышь, палец или стрелки меняют направление взгляда. Колесо и щипок меняют угол обзора. Высота указана над морем. Кнопка × меняет скорость. Через «Ориентиры» можно сразу перейти к другой точке. Для прогулки нажмите «Пешком» или G и выберите свободное место на подсвеченной поверхности. При переходе велосипед вернётся к маяку. F или Esc возвращают к исходному виду без перехода.' : mode === 'mini' ? 'Вращайте вид одним пальцем или мышью. Для перемещения используйте два пальца или правую кнопку. Для масштаба — щипок или колесо. Для свободного полёта откройте «Меню» или нажмите F.' : 'Идите с помощью WASD, стрелок или джойстика. Можно переходить улицы и гулять по открытым участкам вне тротуаров. Для обзора ведите пальцем или тяните мышью. Вид камеры меняется в меню или клавишей V. Колесо меняет расстояние до персонажа. Для бега удерживайте Shift или тяните джойстик за край. E — сесть на велосипед или сойти. На велосипеде W — разгон, A и D — поворот, S или пробел — тормоз, B — звонок. На телефоне потяните джойстик вниз для торможения. M — мини-карта. F — свободный полёт. Esc — назад.'}</p></details>
-        ${mapped ? '<details><summary>За рулём «Москвича»</summary><p>«Москвич-412» стоит на Крепостной. Нажмите E у машины, чтобы сесть, или после остановки, чтобы выйти. W — газ, S — тормоз и задний ход, A и D — поворот. Можно использовать стрелки. Нажмите на скорость, чтобы выбрать режим. T — радио. Пробел — тормоз, V — смена камеры, R — разворот после остановки. На телефоне используйте джойстик и кнопки.</p></details>' : ''}
+        <p>${act.storage() ? 'Прогулка сохраняется в этом браузере отдельно для каждой планировки.' : 'Хранилище недоступно. Прогулка сохранится только до закрытия страницы.'}</p>
+        <details><summary>Как управлять</summary><p>${mode === 'free' ? 'WASD или джойстик перемещают камеру по горизонтали. E — вверх, Q — вниз. Shift ускоряет полёт. Мышь, палец или стрелки меняют направление взгляда. Колесо и щипок меняют угол обзора. Высота указана над морем. Кнопка × меняет скорость. Через «Ориентиры» можно сразу перейти к другой точке. Для прогулки нажмите «Пешком» или G и выберите свободное место на подсвеченной поверхности. Велосипед и машина останутся на месте. F или Esc возвращают к исходному виду без перехода.' : mode === 'mini' ? 'Вращайте вид одним пальцем или мышью. Для перемещения используйте два пальца или правую кнопку. Для масштаба — щипок или колесо. Для свободного полёта откройте «Меню» или нажмите F.' : 'Идите с помощью WASD, стрелок или джойстика. Можно переходить улицы и гулять по открытым участкам вне тротуаров. Для обзора ведите пальцем или тяните мышью. Вид камеры меняется в меню или клавишей V. Колесо или щипок меняют расстояние до персонажа. В разделе «Мой персонаж» можно выбрать внешность и положение камеры. Для бега удерживайте Shift или тяните джойстик за край. E — воспользоваться транспортом, присесть на скамейку или встать. Вернуться к транспорту можно через меню. На велосипеде W — разгон, A и D — поворот, S или пробел — тормоз, B — звонок. На телефоне потяните джойстик вниз для торможения. M — мини-карта. F — свободный полёт. Esc — назад.'}</p></details>
+        ${mapped ? '<details><summary>За рулём «Москвича»</summary><p>В начале прогулки «Москвич-412» стоит на Крепостной. Вернуться к нему можно через меню. Нажмите E у машины, чтобы сесть, или после остановки, чтобы выйти. W — газ, S — тормоз и задний ход, A и D — поворот. Можно использовать стрелки. Нажмите на скорость, чтобы выбрать режим. T — радио. P — стояночный тормоз. Shift — медленный ход. При движении назад в ручном режиме включается разметка парковки на внешней камере. Пробел — тормоз, V — смена камеры, R — разворот после остановки. На телефоне используйте джойстик и кнопки.</p></details>' : ''}
         <details><summary>О проекте</summary><p>${mapped ? 'Линии берега и улиц взяты из OpenStreetMap. Высоты и внешний вид домов приблизительны.' : 'Художественная реконструкция Высокого берега у Анапского маяка.'}</p></details>
       </section>
       <footer>Создано Аланом Кодзаевым · Anapa AI Lab</footer>`,
@@ -191,7 +193,16 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
       const street = (car.speed < -0.1 ? 'R · ' : '') + car.street
       if (el('carStreet').textContent !== street) el('carStreet').textContent = street
       manualMode = car.manual
-      const steering = car.manual ? 'Вручную' : 'По маршруту'
+      const park = el('carPark')
+      if ((park.getAttribute('aria-pressed') === 'true') !== car.handbrake)
+        park.setAttribute('aria-pressed', String(car.handbrake))
+      const steering = car.handbrake
+        ? 'Стоянка'
+        : car.creep
+          ? 'Медленно'
+          : car.manual
+            ? 'Вручную'
+            : 'По маршруту'
       if (el('carMode').textContent !== steering) el('carMode').textContent = steering
       el('carTurn').hidden = (!car.manual && car.entry) || Math.abs(car.speed) > 0.12
       const radio = el('carRadio')
@@ -201,6 +212,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
       const touch = matchMedia('(pointer:coarse)').matches
       const msg =
         car.reason ||
+        (car.handbrake ? 'Нажмите P, чтобы снять со стояночного тормоза' : '') ||
         (car.manual && car.x > 60 && car.x < 77 && Math.abs(car.z + 31) < 3 && Math.sin(car.yaw) > 0.87
           ? '← ул. Кирова · ↑ Прямо · ул. Протапова →'
           : car.meters < 5
@@ -248,7 +260,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
       tip.hidden = !msg
       if (tip.textContent !== msg) tip.textContent = msg
       el('fly').hidden = seated
-      el('person').hidden = seated
+      el('person').hidden = false
       const btn = el('info')
       btn.hidden = !label
       el('inspectCar').hidden = !parked || label !== 'Сесть в «Москвич»'
@@ -279,6 +291,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
     },
     actions(a) {
       act = a
+      el('wardrobe').onclick = () => a.wardrobe(open)
       el('fly').onclick = () => a.fly()
       el('land').onclick = a.land
       el('flySpot').onchange = (e) => {
@@ -318,6 +331,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
       el('toBike').onclick = a.toBike
       if (mapped) {
         el('toCar').onclick = a.toCar
+        el('carPark').onclick = a.park
         el('carTurn').onclick = a.turnCar
         el('carRadio').onclick = () => sound.toggleRadio()
         el('carRead').onclick = () => {
@@ -326,7 +340,7 @@ export function interfaceUI(params, sound, quality, sky, showArchive) {
           <div class="driveOptions">
           <button id="manualDrive" aria-pressed="${manual}"><b>Ручное управление</b><span>Поворачивайте сами с помощью A и D, стрелок или джойстика.</span></button>
           <button id="guidedDrive" aria-pressed="${!manual}"><b>По маршруту</b><span>${manual ? 'Старт со стоянки. ' : ''}Машина проходит повороты сама. Вы управляете скоростью.</span></button>
-          </div><p>Пробел — тормоз. Удерживайте S или ↓ для заднего хода. R — разворот после остановки. T — радио.</p>
+          </div><p>P — стояночный тормоз. Для точной парковки удерживайте Shift в ручном режиме или слегка отклоните джойстик. При движении назад нажмите V для вида снаружи. Цветные линии показывают траекторию. Красная черта отмечает границу свободного места. После выхода машина останется здесь. Вернуться можно через меню.</p><p>Пробел — тормоз. Удерживайте S или ↓ для заднего хода. R — разворот после остановки. T — радио.</p>
           <button id="returnCar">${icon('car')}Вернуться на стоянку</button>`)
           function choose(next, reset) {
             dlg.close()

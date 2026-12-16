@@ -229,7 +229,7 @@ function sedan(b, brake, glass, metal) {
   disc(b, chrome, 0, 0.698, -2.054, 0.019)
   disc(b, dash, 0.532, 0.245, -2.022, 0.037, 0.19)
 }
-export function moskvich(scene, mirrorTexture) {
+export function moskvich(scene, mirrorTexture, dress) {
   const brake = new T.MeshBasicMaterial({ color: '#891219' })
   const body = part(scene, 0, 0, 0, (b) => {
     b.ao(0, 0, 3.1, 5.9, 0.065)
@@ -346,6 +346,7 @@ export function moskvich(scene, mirrorTexture) {
       b.ball('#202735', j * 0.053, 1.338, 0.171, 0.058, 0.039, 0.018)
     }
   })
+  dress?.(driver)
   function draw(car, external, radioOn = false) {
     body.position.set(car.x, -0.012, car.z)
     body.rotation.y = car.yaw

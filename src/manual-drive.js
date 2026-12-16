@@ -68,7 +68,7 @@ export function nearTraffic(x, z, traffic) {
     traffic.some((body) => nearBody(x, z, body.position, body.rotation.y))
   )
 }
-function obstacle(p, traffic) {
+export function obstacle(p, traffic) {
   const sin = Math.sin(p.yaw),
     cos = Math.cos(p.yaw)
   for (const end of [-2.04, 0, 2.04])
@@ -106,13 +106,30 @@ function approach(x, target, delta) {
   return x + clamp(target - x, -delta, delta)
 }
 
+// Use the very same rear axle and steering lock for the parking marks.
+export function steeringPose(car, steer, travel) {
+  const yaw = car.yaw + (Math.tan(steer) * travel) / 2.4
+  const mid = (yaw + car.yaw) / 2
+  return {
+    x: car.x + travel * Math.sin(mid) + 1.2 * (Math.sin(yaw) - Math.sin(car.yaw)),
+    z: car.z + travel * Math.cos(mid) + 1.2 * (Math.cos(yaw) - Math.cos(car.yaw)),
+    yaw,
+  }
+}
+
 // Integrate about the rear axle. The front wheels and steering wheel use the
 // very same steering angle, including while stationary or in reverse.
 export function manualStep(car, h, gas, turn, brake, traffic) {
   const speed = Math.abs(car.speed)
   const angle = 0.59 / (1 + 0.012 * speed * speed)
   car.steer = approach(car.steer, -turn * angle, (turn ? 1.64 : 2.65) * h)
-  const target = brake ? 0 : gas < 0 ? gas * 3.5 : Math.min(gas * 11, speedLimit(car))
+  const target = brake
+    ? 0
+    : car.creep
+      ? gas * 1.35
+      : gas < 0
+        ? gas * 3.5
+        : Math.min(gas * 11, speedLimit(car))
   const acceleration = brake ? 11 : !gas ? 4.8 : car.speed * gas < 0 ? 7 : Math.abs(target) < speed ? 5 : 3.85
   const next = approach(car.speed, target, acceleration * h)
   car.braking = !!brake || Math.abs(next) < speed
@@ -121,13 +138,7 @@ export function manualStep(car, h, gas, turn, brake, traffic) {
     return
   }
   const travel = next * h
-  const yaw = car.yaw + (Math.tan(car.steer) * travel) / 2.4
-  const mid = (yaw + car.yaw) / 2
-  const pose = {
-    x: car.x + travel * Math.sin(mid) + 1.2 * (Math.sin(yaw) - Math.sin(car.yaw)),
-    z: car.z + travel * Math.cos(mid) + 1.2 * (Math.cos(yaw) - Math.cos(car.yaw)),
-    yaw,
-  }
+  const pose = steeringPose(car, car.steer, travel)
   const hit = obstacle(pose, traffic)
   if (hit) {
     car.speed = 0

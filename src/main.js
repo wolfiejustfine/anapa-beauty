@@ -258,8 +258,8 @@ renderer.setAnimationLoop((t) => {
   }
   beaconTime = (beaconTime + elapsed) % beaconPeriod
   light(beaconTime)
-  cafeRoom(nav.room)
-  enterInterior(nav.room)
+  cafeRoom(nav.renderRoom)
+  enterInterior(nav.renderRoom)
   shower(!!nav.room && nav.room !== 'terrace')
   ui.refresh()
   animate(time.value, dt, nav.observer)
@@ -268,6 +268,7 @@ renderer.setAnimationLoop((t) => {
   renderer.info.reset()
   rear?.draw(renderer, animate.crowd.driver, t, q, nav.inCabin)
   post.draw()
+  nav.captureDoor()
   show.ready()
   if (!show.active) updateGuide()
 })

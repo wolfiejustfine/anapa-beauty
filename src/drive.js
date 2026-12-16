@@ -1,5 +1,6 @@
 import { openGround } from './roam.js'
-import { manualStep, streetAt, nearBody, nearTraffic } from './manual-drive.js'
+import { validPoint } from './journey.js'
+import { obstacle, manualStep, streetAt, nearBody, nearTraffic } from './manual-drive.js'
 import { T, V, s, c, pi } from './kit.js'
 import { clamp, site } from './site.js'
 import { roadLength, laneGaps, lanePose, bendSpeed } from './transit.js'
@@ -56,6 +57,9 @@ export class Driver {
     Object.assign(this, {
       manual,
       active: false,
+      handbrake: false,
+      reverse: 0,
+      creep: false,
       side: 1,
       at: 0,
       entry: true,
@@ -72,8 +76,51 @@ export class Driver {
       ...parkedCenter,
     })
   }
+  restore(data) {
+    this.home(true)
+    if (!validPoint(data)) return
+    if (data.manual === false) {
+      if (
+        !Number.isFinite(data.at) ||
+        data.at < 0 ||
+        data.at > (data.entry ? driveway : roadLength) ||
+        !Number.isFinite(data.offset) ||
+        Math.abs(data.offset) > 0.35 ||
+        ![1, -1].includes(data.side)
+      )
+        return
+      this.manual = false
+      this.entry = data.entry === true
+      this.at = data.at
+      this.offset = data.offset
+      this.side = data.side
+      this.place({})
+      if (Math.hypot(data.x - this.x, data.z - this.z) > 0.1) {
+        this.home(true)
+        return
+      }
+    } else {
+      if (obstacle(data, [])) return
+      const { x, z, yaw } = data
+      Object.assign(this, {
+        x,
+        z,
+        yaw,
+        entry: data.entry === true && Math.hypot(x - parkedCenter.x, z - parkedCenter.z) < 0.01,
+      })
+    }
+    this.handbrake = true
+    if (Number.isFinite(data.meters)) this.meters = clamp(data.meters, 0, 1e9)
+  }
+  togglePark() {
+    if (!this.active) return
+    this.handbrake = !this.handbrake
+    this.reason = ''
+    this.creep = false
+  }
   halt() {
     this.speed = 0
+    this.reverse = 0
     this.braking = true
     this.steer = 0
   }
@@ -92,10 +139,14 @@ export class Driver {
     if (!this.canBoard(p)) return false
     this.halt()
     this.active = true
+    this.handbrake = false
     this.reason = ''
     this.look = this.tilt = 0
     this.place(p)
     return true
+  }
+  blockedAt(p) {
+    return !!obstacle(p, this.#traffic)
   }
   exitSpot() {
     // Look along the car, not straight at the door. If a wall blocks
@@ -116,12 +167,14 @@ export class Driver {
     const spot = this.exitSpot()
     this.halt()
     if (!spot) {
-      this.home()
-      Object.assign(p, parking)
-    } else {
-      this.active = false
-      Object.assign(p, spot)
+      this.reason = 'Нет места для выхода · Немного отъедьте'
+      return false
     }
+    this.active = false
+    this.handbrake = true
+    this.creep = false
+    Object.assign(p, spot)
+    return true
   }
   turn(p, gaps = laneGaps) {
     if (!this.active || Math.abs(this.speed) > 0.12) return false
@@ -177,17 +230,20 @@ export class Driver {
       -1,
       1,
     )
-    const brake = key('Space') || player.carBrake
+    const brake = key('Space') || player.carBrake || this.handbrake
+    this.creep = this.manual && !brake && !!(key('ShiftLeft') || key('ShiftRight'))
     const turn = clamp(
       (key('KeyD') || key('ArrowRight')) - (key('KeyA') || key('ArrowLeft')) + stick(player.ax),
       -1,
       1,
     )
-    if (!looking && gas) {
+    if (!looking && gas && !brake) {
       this.look *= Math.exp(-dt * 3)
       this.tilt *= Math.exp(-dt * 3)
     }
-    if (gas || brake) this.reason = ''
+    const reverse = this.manual && !brake && (this.speed < -0.08 || (gas < 0 && this.speed <= 0))
+    this.reverse += ((reverse ? 1 : 0) - this.reverse) * (1 - Math.exp(-dt * 5.5))
+    if (gas || player.carBrake || key('Space')) this.reason = ''
     const steps = Math.max(1, Math.ceil(dt / 0.025))
     if (this.manual) {
       for (let i = 0; i < steps; i++) manualStep(this, dt / steps, gas, turn, brake, this.#traffic)
@@ -276,6 +332,20 @@ export class Driver {
       }
     const a = V(this.x, 1.18, this.z),
       b = V(this.x - 6.1 * s(yaw), 0, this.z - 6.1 * c(yaw))
+    if (this.reverse > 0.001) {
+      const k = T.MathUtils.smoothstep(this.reverse, 0, 1)
+      b.y = 2.87 - this.tilt * 4 + 3.65 * k
+      if (boomLimit(a, b) >= 0.999 && !blocked(b)) {
+        return {
+          x: b.x,
+          z: b.z,
+          y: b.y,
+          yaw: yaw - pi,
+          pitch: -Math.atan2(b.y - 0.98 + 0.85 * k, 8.6 - 4.1 * k),
+          fov: 58 + 11 * k,
+        }
+      }
+    }
     // Lower the boom under branches before shortening it. Keep the camera behind the boot.
     for (const height of [2.87 - this.tilt * 4, 2.14, 1.85, 1.51]) {
       b.y = height

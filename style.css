@@ -488,8 +488,6 @@ footer {
 #hud[data-room]:not([data-room='']) #person {
   display: none;
 }
-#hud:not([data-mode='mini']) #toCar,
-#hud:not([data-mode='mini']) #toBike,
 .editing :is(#ridePanel, #rideTip) {
   display: none;
 }
@@ -4159,4 +4157,127 @@ body.showing {
   .visitTicket b {
     font-size: 22px;
   }
+}
+
+/* Свободное путешествие */
+.doorFrame {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#carPark {
+  font: 800 17px 'Segoe UI', sans-serif;
+  border: 2px solid #fff9;
+}
+#carPark[aria-pressed='true'] {
+  background: #ffe091;
+  color: #233843;
+  border-color: #fff3cc;
+}
+#hud:is([data-mode='free'], [data-mode='flight']) :is(#toCar,#toBike),
+#hud[data-room]:not([data-room='']) :is(#toCar,#toBike),
+#hud.driving #toCar,
+#hud.cycling #toBike {
+  display: none;
+}
+#panel:has(#outfit) {
+  width: min(475px, 94vw);
+  max-width: 94vw;
+}
+#panel:has(#outfit) article {
+  padding: clamp(16px,5vw,28px);
+}
+#outfit {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) max-content;
+  gap: 14px 20px;
+  margin-top: 16px;
+}
+#portrait {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  padding: 0;
+  border-radius: 22px;
+  background: radial-gradient(ellipse 32% 4% at 50% 81%, #946b4960, transparent),
+    linear-gradient(#a3d8e6, #fff5da 73%, #edd3ab 74%, #ffebc8);
+  color: #163649;
+  box-shadow: none;
+}
+#portrait canvas {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: -4% 0 0;
+  object-fit: contain;
+  pointer-events: none;
+}
+#portrait span {
+  position: absolute;
+  bottom: 8px;
+  font-size: 13px;
+}
+#outfit fieldset {
+  margin: 0 0 7px;
+  border: 0;
+  padding: 0;
+  display: flex;
+  gap: 6px;
+}
+#outfit legend {
+  padding: 0;
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+#outfit .swatch {
+  padding: 0;
+  margin: 0;
+  width: clamp(24px, 7vw, 32px);
+  height: auto;
+  aspect-ratio: 1;
+  background: var(--dye);
+  border-radius: 50%;
+  border: 2px solid #fffcf6;
+  box-shadow: 0 0 0 1px #10273820;
+}
+#outfit .swatch[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px #147a75;
+}
+#outfit :is(#gear,#offset,#dressDone) {
+  grid-column: 1/-1;
+  margin: 0;
+}
+#gear,#outfit label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+#gear,#offset {
+  justify-content: space-between;
+}
+#gear input {
+  width: 18px;
+  height: 18px;
+  accent-color: #087c75;
+}
+#offset select {
+  font: inherit;
+  color: inherit;
+  padding: 9px;
+  border: 0;
+  border-radius: 12px;
+  background: #e2eee8;
+}
+#dressDone {
+  background: #116c67;
+  justify-content: center;
+  min-height: 44px;
+}
+@media (max-width: 395px) {
+  #outfit {gap: 10px 12px}
+  #outfit fieldset {gap: 4px}
+  #outfit label {font-size: 14px}
 }

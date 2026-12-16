@@ -7,13 +7,13 @@ const bronze = '#73503a',
   leather = '#9a4724',
   mint = '#0de2d1'
 // The original bicycle points along -X. Parent both it and the rider to a +Z chassis.
-export function cycleModel(scene) {
+export function cycleModel(scene, dress) {
   const chassis = new T.Group(),
     frame = new T.Group()
   scene.add(chassis)
   chassis.add(frame)
   frame.rotation.y = pi / 2
-  const rider = traveler(chassis, true)
+  const rider = traveler(chassis, true, dress)
   const shade = new Batch(frame)
   shade.ao(0, 0, 2.1, 0.38)
   for (const x of [-0.56, 0.56]) shade.ao(x, 0, 0.42, 0.23)

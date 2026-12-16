@@ -81,7 +81,7 @@ export function pets(scene, solid) {
   const pup = pet(scene, solid, false),
     tabby = pet(scene, solid, true)
   const [a, z] = site.bench
-  tabby.root.position.set(a - 0.017, level(z) + 0.489, z + 0.432)
+  tabby.root.position.set(a - 0.017, level(z) + 0.489, z + 0.765)
   tabby.root.rotation.y = -0.83
   tabby.root.scale.set(0.76, 0.56, 0.78)
   const dog = { x: NaN, z: -12.72 }

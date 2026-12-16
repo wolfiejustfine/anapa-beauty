@@ -63,7 +63,12 @@ import {
   front,
   world,
 } from './district.js'
-import { Ride, approach } from './ride.js'
+import { wardrobe } from './wardrobe.js'
+import { journal, poseOf, validPoint } from './journey.js'
+import { seats, seatNearby, restCamera } from './rest.js'
+import { parkingMarks } from './parking.js'
+import { doorway } from './door.js'
+import { Ride, approach, fits } from './ride.js'
 import { aheadOnWalk } from './outings.js'
 import { cycleModel } from './cycle-model.js'
 import { parking } from './drive.js'
@@ -73,29 +78,196 @@ import { followCamera } from './follow-camera.js'
 import { Walker, resolve, walkable } from './walk.js'
 import { clearFooting, openGround } from './roam.js'
 export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorTexture) {
+  const store = journal(mapped)
+  const outfit = wardrobe(store.outfit)
+  const rest = restCamera(scene, outfit.dress),
+    door = doorway(canvas)
+  const params = new URLSearchParams(location.search)
+  let lastSave = 0
+  function vehicleState(v) {
+    return { x: v.x, z: v.z, yaw: v.yaw, meters: v.meters, look: v.look }
+  }
+  function remember() {
+    if (mode !== 'walk' || flight) return
+    store.save({
+      point: poseOf(seating?.from ?? p),
+      mode: room ? 'room' : seating ? 'seat' : car?.active ? 'car' : bike.riding ? 'bike' : 'walk',
+      outside: room && outside ? poseOf(outside.p) : undefined,
+      room,
+      seat: seating?.index,
+      seatYaw: seating?.yaw,
+      seatPitch: seating?.pitch,
+      third,
+      zoom: rig.targetZoom,
+      outfit: outfit.value,
+      bike: bike.docked ? null : vehicleState(bike),
+      car: car
+        ? {
+            ...vehicleState(car),
+            manual: car.manual,
+            entry: car.entry,
+            at: car.at,
+            offset: car.offset,
+            side: car.side,
+            tilt: car.tilt,
+            handbrake: car.handbrake,
+          }
+        : null,
+    })
+  }
+  function restoreVehicles(data, initial = false) {
+    const cycle = data?.bike,
+      auto = data?.car
+    if (!initial || !['bike', 'ride'].includes(view)) {
+      bike.home()
+      if (validPoint(cycle) && fits(cycle.x, cycle.z, cycle.yaw)) {
+        const { x, z, yaw } = cycle
+        Object.assign(bike, { x, z, yaw, docked: false, meters: mileage(cycle) })
+        bike.place({})
+      }
+      drawBike(bike)
+    }
+    if (car && (!initial || !['car', 'drive', 'moskvich'].includes(view))) {
+      car.restore(auto)
+      drawCar(car, true)
+    }
+  }
+  function mileage(v) {
+    return Number.isFinite(v.meters) ? clamp(v.meters, 0, 1e9) : 0
+  }
+  function groundPose(point) {
+    const { x, z } = point
+    const [u, v] = walkable(x, z)
+    if (!openGround(x, z) && (Math.hypot(u - x, v - z) > 0.05 || !clearFooting(x, z))) return null
+    return { ...poseOf(point), y: level(z) + floor(x, z) + site.eye }
+  }
+  function resume(data) {
+    if (!data) return false
+    const kind = data.mode,
+      prev = kind === 'room' ? groundPose(data.outside) : groundPose(data.point)
+    restoreVehicles(data)
+    if (kind === 'room') {
+      if (!mapped || !prev || !isVisit(data.room) || !visitClear(data.room, data.point)) return false
+      outside = { p: prev, mode: 'walk' }
+      room = data.room
+      p = { ...visitPose(room), ...poseOf(data.point) }
+      audio.room(room !== 'terrace')
+    } else if (
+      kind === 'car' &&
+      car &&
+      validPoint(data.car) &&
+      Math.hypot(car.x - data.car.x, car.z - data.car.z) < 0.06
+    ) {
+      p = { ...start() }
+      car.active = true
+      car.handbrake = data.car.handbrake === true
+      car.look = bounded(data.car.look, pi * 0.68)
+      car.tilt = bounded(data.car.tilt, 0.35)
+      car.place(p)
+    } else if (kind === 'bike' && !bike.docked) {
+      p = { ...start(), pitch: data.point.pitch }
+      bike.riding = true
+      bike.look = bounded(data.bike.look, pi)
+      bike.place(p)
+    } else {
+      if (!prev) return false
+      p = prev
+      if (kind === 'seat' && data.seat >= 0 && seatNearby(prev) === data.seat) {
+        takeSeat(data.seat)
+        seating.u = 1
+        if (Number.isFinite(data.seatYaw)) seating.yaw = bounded(data.seatYaw, 1e6)
+        seating.pitch = bounded(data.seatPitch, 1.33)
+        sit(0)
+      }
+    }
+    mode = 'walk'
+    third = data.third === true
+    rig.restoreZoom(data.zoom)
+    ui.show(mode)
+    ui.room(room)
+    ui.person(third)
+    if (car?.active) ui.driving(car)
+    apply(p)
+    return true
+  }
+  function bounded(v, n) {
+    return Number.isFinite(v) ? clamp(v, -n, n) : 0
+  }
+  function dismount() {
+    if (car?.active) {
+      if (!car.leave(p)) {
+        car.active = false
+        car.handbrake = true
+        p = start()
+      }
+      drawCar(car, true)
+      ui.driving(null)
+    }
+    if (bike.riding) {
+      if (!bike.leave(p, traffic)) {
+        bike.riding = false
+        bike.halt()
+        p = start()
+      }
+      drawBike(bike)
+    }
+  }
+  function vehiclePose(key) {
+    if (key === 'bike') return bike.approach(traffic)
+    if (!car) return null
+    if (car.entry && car.at === 0) return { ...parking }
+    const q = car.exitSpot()
+    if (!q) return null
+    return { ...q, yaw: Math.atan2(q.x - car.x, q.z - car.z), pitch: -0.26 }
+  }
+  function goToVehicle(key) {
+    if (flight || mode === 'free' || room) return
+    const point = vehiclePose(key)
+    if (!point) {
+      alertUntil = performance.now() + 1650
+      return
+    }
+    if (mode === 'mini' && key === 'bike' && bike.docked) {
+      home()
+      animate(true, point)
+      return
+    }
+    if (mode === 'mini' && key === 'car' && car.entry && car.at === 0) {
+      harborOverview({ ...m, target: [43, 0, -31], distance: 87 })
+      animate(true, point)
+      return
+    }
+    clear()
+    dismount()
+    seating = null
+    rest.hide()
+    rig.reset()
+    mode = 'walk'
+    p = point
+    ui.show(mode)
+    apply(p)
+    canvas.animate([{ opacity: 0.12 }, { opacity: 1 }], { duration: 280 })
+  }
   const mobileFactor = () => clamp((1.38 - camera.aspect) / 0.92, 0, 1)
   let following = false,
     autoPath = harborRoute
   const bike = (traffic.bike = new Ride()),
-    drawBike = cycleModel(scene)
+    drawBike = cycleModel(scene, outfit.dress)
   drawBike(bike)
   const car = traffic.driver,
-    model = mapped ? moskvich(scene, mirrorTexture) : null,
-    drawCar = model?.draw
-  function resetCar() {
-    if (!car) return
-    car.home()
-    drawCar(car, true)
-    ui.driving(null)
-  }
-  resetCar()
+    model = mapped ? moskvich(scene, mirrorTexture, outfit.dress) : null,
+    drawCar = model?.draw,
+    marks = car ? parkingMarks(scene) : null
+
   const free = new FreeFlight()
   let returnMode
-  const rig = followCamera(scene, traffic)
+  const rig = followCamera(scene, traffic, outfit.dress)
+  rig.setShoulder(outfit.value.shoulder)
+  rig.restoreZoom(store.current?.zoom)
   let cabin = false
   let third = new URLSearchParams(location.search).get('person') === '3'
   function changeView() {
-    if (mode !== 'walk' || room || seating || ui.busy()) return
+    if (mode !== 'walk' || room || ui.busy()) return
     third = !third
     ui.person(third)
   }
@@ -110,6 +282,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
       yaw: site.promenade.yaw - (mapped ? 0.082 : 0.169) * mobileFactor(),
     })
   const view = new URLSearchParams(location.search).get('view')
+  restoreVehicles(store.current, true)
   const gatePose = {
     ...harborGate,
     yaw: harborGate.yaw - 0.284 * mobileFactor(),
@@ -173,14 +346,10 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
   }
   function enter(next) {
     if (!mapped || flight || mode === 'free' || (next && !isVisit(next))) return
-    if (car.active) {
-      Object.assign(p, parking)
-      resetCar()
-    }
-    if (!bike.docked) {
-      bike.home()
-      drawBike(bike)
-    }
+    if (next === room || door.previous !== null) return
+    if (mode === 'walk' && !document.getElementById('loading')?.isConnected) door.begin(room)
+    dismount()
+    rest.hide()
     clear()
     select(false)
     if (!room && next) {
@@ -203,20 +372,23 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
     ui.show(mode)
     ui.room(room)
     audio.room(!!room && room !== 'terrace')
-    canvas.animate([{ opacity: 0.06 }, { opacity: 1 }], { duration: 380 })
+    if (door.previous === null) canvas.animate([{ opacity: 0.06 }, { opacity: 1 }], { duration: 380 })
   }
   let seating,
     ringUntil = 0
-  const chair = { x: site.bench[0] - 0.12, z: site.bench[1] + 0.45 }
+  function takeSeat(index) {
+    const yaw = p.yaw + Math.atan2(Math.sin(pi / 2 - p.yaw), Math.cos(pi / 2 - p.yaw))
+    seating = { index, from: { ...p }, u: 0, to: 1, yaw, pitch: -0.08 }
+    rig.reset()
+  }
   const distance = ([x, z]) => Math.hypot(p.x - x, p.z - z)
   let alertUntil = 0
   function useCar() {
     clear()
-    if (car.active) car.leave(p)
-    else {
+    if (car.active) {
+      if (!car.leave(p)) return
+    } else {
       if (!car.board(p)) return
-      bike.home()
-      drawBike(bike)
       canvas.dispatchEvent(new Event('explore'))
     }
     rig.reset()
@@ -255,12 +427,12 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
     if (room) return ui.visits?.action(room, p) ?? ''
     if (seating) return 'Встать'
     if (bike.riding) return 'Сойти'
-    if (car?.active) return car.exitSpot() ? 'Выйти из авто' : 'К стоянке'
+    if (car?.active) return 'Выйти из авто'
     if (car?.canBoard(p)) return 'Сесть в «Москвич»'
     const d = distance([bike.x, bike.z])
-    if (d < (bike.docked ? 3.2 : 1.55) && (!bike.docked || d < distance(site.bench)))
+    if (d < (bike.docked ? 3.2 : 1.88) && (!bike.docked || d < distance(site.bench)))
       return 'Сесть на велосипед'
-    if (distance(site.bench) < 2.9 && p.x < site.bench[0] - 0.65) return 'Присесть'
+    if (seatNearby(p) >= 0) return 'Присесть'
     const index = pointOfInterest(p.z, p.x)
     return index >= 0 ? stops[index].label : near() ? 'О маяке' : ''
   }
@@ -275,8 +447,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
     if (seating) {
       if (seating.to === 1) seating.to = 0
     } else if (label === 'Присесть') {
-      const yaw = p.yaw + Math.atan2(Math.sin(pi / 2 - p.yaw), Math.cos(pi / 2 - p.yaw))
-      seating = { from: { ...p }, u: 0, to: 1, yaw, pitch: -0.08 }
+      takeSeat(seatNearby(p))
     } else if (car?.active || label === 'Сесть в «Москвич»') useCar()
     else if (bike.riding || label === 'Сесть на велосипед') mount()
     else if (label === 'О маяке') ui.info()
@@ -284,12 +455,14 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
   }
   function sit(dt) {
     const a = seating
+    const [x, z] = seats[a.index],
+      chair = { x: x - 0.12, z }
     a.u = clamp(a.u + (a.to ? 1 : -1) * dt * 1.35, 0, 1)
     const k = a.u * a.u * (3 - 2 * a.u)
     // Approach from the aisle before crossing the bench edge, clear of the reader.
     p.z = mix(a.from.z, chair.z, Math.min(1, k * 1.8))
     p.x = mix(a.from.x, chair.x, k * k)
-    p.y = mix(a.from.y, 1.235, k * k)
+    p.y = mix(a.from.y, level(z) + 1.235, k * k)
     p.yaw = mix(a.from.yaw, a.yaw, k)
     p.pitch = mix(a.from.pitch, a.pitch, k)
     if (!a.to && a.u === 0) {
@@ -523,6 +696,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
       canvas.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 280 })
       return
     }
+    remember()
     const entering = mode !== 'free'
     if (entering) {
       returnMode = mode
@@ -595,9 +769,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
     const yaw = free.pose.yaw
     clear()
     select(false)
-    resetCar()
-    bike.home()
-    drawBike(bike)
+    dismount()
     rig.reset()
     p = { ...start(), x, y, z, yaw, pitch: 0.012 }
     mode = 'walk'
@@ -619,21 +791,11 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
       seating.to = 0
       seating.exit = true
     } else if (mode === 'walk') {
-      if (car?.active) {
+      remember()
+      if (car?.active || bike.riding) {
         clear()
-        p = { ...parking }
+        dismount()
         rig.reset()
-      }
-      resetCar()
-      if (!bike.docked) {
-        if (bike.riding) {
-          p.pitch = 0.09
-          p.yaw = bike.yaw - pi
-          rig.reset()
-        }
-        bike.home()
-        drawBike(bike)
-        clear()
       }
       if (mapped && p.z > 376) {
         const view = p.x > 140 && p.z > 1555 ? southOrbits.grove : southOrbits.headland
@@ -665,6 +827,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
       dx = e.clientX - r.left - r.width / 2,
       dz = e.clientY - r.top - r.height / 2,
       sz = Math.max(36, Math.hypot(dx, dz))
+    if (seating && Math.hypot(dx, dz) > 12) seating.to = 0
     player.stickRun = Math.hypot(dx, dz) > 51
     player.ax = dx / sz
     player.az = dz / sz
@@ -695,6 +858,10 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
     points.clear()
     release()
   }
+  window.addEventListener('pagehide', remember)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) remember()
+  })
   window.addEventListener('blur', clear)
   document.addEventListener('visibilitychange', clear)
   window.addEventListener('keyup', (e) => player.keys.delete(e.code))
@@ -728,13 +895,15 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
     if (mode === 'walk') {
       if (e.code.startsWith('Arrow')) e.preventDefault()
       if (e.code === 'KeyB' && !e.repeat) bell()
+      else if (car?.active && e.code === 'KeyP' && !e.repeat && !e.ctrlKey && !e.metaKey) car.togglePark()
       else if (car?.active && e.code === 'KeyT' && !e.repeat) audio.toggleRadio()
       else if (car?.active && e.code === 'KeyR' && !e.repeat) turnCar()
       else if ((bike.riding || car?.active) && e.code === 'Space') {
         e.preventDefault()
         player.keys.add(e.code)
       } else if (e.code === 'KeyE' && !e.repeat) interact()
-      else if (seating && ['KeyA', 'KeyS', 'KeyW', 'KeyD'].includes(e.code)) seating.to = 0
+      else if (seating && (e.code.startsWith('Arrow') || ['KeyA', 'KeyS', 'KeyW', 'KeyD'].includes(e.code)))
+        seating.to = 0
       else player.keys.add(e.code)
     }
   })
@@ -745,7 +914,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
       free.zoom(e.deltaY)
       return
     }
-    if (mode === 'walk' && third && !room && !seating) {
+    if (mode === 'walk' && third && !room && !car?.active) {
       e.preventDefault()
       rig.zoom(e.deltaY)
     }
@@ -775,7 +944,18 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
         if (before > 2 && after > 2) free.zoom(1000 * Math.log(before / after))
       } else free.rotate(dx, dy)
     } else if (mode === 'walk') {
+      if (third && !room && !car?.active && points.size === 2) {
+        const other = [...points.values()].find((a) => a !== v)
+        const before = Math.hypot(v.x - other.x, v.y - other.y),
+          after = Math.hypot(e.clientX - other.x, e.clientY - other.y)
+        if (before > 2 && after > 2) rig.zoom(1000 * Math.log(before / after))
+        v.x = e.clientX
+        v.y = e.clientY
+        return
+      }
       if (seating) {
+        v.x = e.clientX
+        v.y = e.clientY
         seating.yaw -= dx * 0.004
         seating.pitch = clamp(seating.pitch - dy * 0.004, -1.23, 1.33)
         return
@@ -910,10 +1090,15 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
   }
   const near = () => Math.hypot(p.x, p.z) < (mapped ? 14 : 7)
   ui.actions({
-    toCar: () => {
-      if (!mapped || mode !== 'mini' || flight) return
-      harborOverview({ ...m, target: [43, 0, -31], distance: 87 })
-      animate(true, { ...parking })
+    toCar: () => goToVehicle('car'),
+    park: () => car?.togglePark(),
+    storage: () => store.available,
+    wardrobe(open) {
+      outfit.edit(open, () => {
+        rig.setShoulder(outfit.value.shoulder)
+        if (mode === 'walk') remember()
+        else store.saveOutfit(outfit.value)
+      })
     },
     turnCar,
     driveMode(manual, reset) {
@@ -944,12 +1129,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
       free.rate = value
     },
     bell,
-    toBike: () => {
-      if (mode === 'mini') {
-        home()
-        animate(true, approach())
-      }
-    },
+    toBike: () => goToVehicle('bike'),
     changeView,
     enter,
     act: interact,
@@ -989,6 +1169,16 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
   })
   ui.show(mode)
   if (view === 'fly') switchFlight(new URLSearchParams(location.search).get('spot') || 'light')
+  if (view === 'bench') {
+    p = { ...start(), x: site.bench[0] - 1.64, z: site.bench[1], yaw: pi / 2, pitch: -0.08 }
+    mode = 'walk'
+    third = params.get('person') !== '1'
+    ui.show(mode)
+    ui.person(third)
+    takeSeat(0)
+    seating.u = 1
+    sit(0)
+  }
   if (view === 'ride') mount()
   if (mapped && view === 'drive') useCar()
   const target = new URLSearchParams(location.search).get('visit')
@@ -1001,6 +1191,16 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
   return {
     clear,
     enter,
+    get canResume() {
+      return !!store.current
+    },
+    resume() {
+      return resume(store.current) || resume(store.previous)
+    },
+    get renderRoom() {
+      return door.previous ?? room
+    },
+    captureDoor: door.capture,
     follow(on, path) {
       autoPath = path ?? harborRoute
       clear()
@@ -1070,6 +1270,8 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
     outing(r) {
       if (mode !== 'mini' || !mapped) return false
       if (r.cycle) {
+        bike.home()
+        drawBike(bike)
         home()
         animate(true, approach())
         if (flight) flight.mountBike = true
@@ -1134,7 +1336,10 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
       return {
         mode,
         room,
-        person: third && !room && !seating ? 3 : 1,
+        person: third && !room ? 3 : 1,
+        outfit: outfit.value,
+        saved: !!store.current,
+        storage: store.available,
         bike: { ...bike },
         car: car ? { ...car, street: car.street } : null,
         avatar: rig.state,
@@ -1160,17 +1365,15 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
     },
     tourEndpoints: () => [overview(), start()],
     resetOverview() {
+      remember()
+      door.cancel()
+      rest.hide()
       clear()
-      resetCar()
-      if (!bike.docked) {
-        bike.home()
-        drawBike(bike)
-      }
+      dismount()
       room = ''
       seating = outside = flight = null
       rig.reset()
       mode = 'mini'
-      third = false
       ui.person(third)
       ui.show(mode)
       ui.room(room)
@@ -1187,6 +1390,10 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
     },
     jump(key) {
       this.resetOverview()
+      if (key === 'bike' || (mapped && key === 'car')) {
+        goToVehicle(key)
+        return
+      }
       if (key === 'terrace') {
         p = { ...start(), x: axis(31), z: 31 }
         mode = 'walk'
@@ -1195,11 +1402,9 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
       }
       if (mapped && Object.hasOwn(southOrbits, key)) harborOverview(southOrbits[key])
       const target =
-        key === 'bike'
-          ? approach()
-          : key === 'sea'
-            ? { ...start(), x: rail(15) + 1.18, z: 15, yaw: 0.93, pitch: 0.045 }
-            : locations.get(key)
+        key === 'sea'
+          ? { ...start(), x: rail(15) + 1.18, z: 15, yaw: 0.93, pitch: 0.045 }
+          : locations.get(key)
       p = { ...start(), ...target }
       mode = 'walk'
       apply(p)
@@ -1213,11 +1418,10 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
     },
     resumeWalk(point) {
       // Recheck the surface against the current scene, including the stairs and pier.
-      const { x, z, yaw, pitch } = point
-      const [u, v] = walkable(x, z)
-      if (!openGround(x, z) && (Math.hypot(u - x, v - z) > 0.05 || !clearFooting(x, z))) return false
+      const pose = groundPose({ ...start(), ...point })
+      if (!pose) return false
       this.resetOverview()
-      p = { ...start(), x, z, yaw, pitch, y: level(z) + floor(x, z) + site.eye }
+      p = pose
       mode = 'walk'
       apply(p)
       ui.show(mode)
@@ -1227,7 +1431,19 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
       const { here, mode: vehicle, points } = journey
       clear()
       if (!here) {
-        this.jump(vehicle === 'car' ? 'car' : vehicle === 'bike' ? 'bike' : 'promenade')
+        // A planned ride starts at its published trailhead.
+        if (vehicle === 'car' || vehicle === 'bike') {
+          this.resetOverview()
+          if (vehicle === 'car') {
+            car.home(true)
+            p = { ...parking }
+          } else {
+            bike.home()
+            p = approach()
+          }
+          mode = 'walk'
+          ui.show(mode)
+        } else this.jump('promenade')
       }
       if (seating) {
         p = { ...seating.from }
@@ -1249,12 +1465,16 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
       } else if (vehicle === 'walk' && here) {
         if (car?.active) useCar()
         if (bike.riding) mount()
-        if (bike.riding) return false
+        if (bike.riding || car?.active) return false
       }
       return true
     },
     parked() {
       if (!mapped || mode !== 'mini') return
+      if (!car.entry || car.at !== 0) {
+        goToVehicle('car')
+        return
+      }
       harborOverview({ ...m, target: [43, 0, -31], distance: 87 })
       p = { ...parking }
       mode = 'walk'
@@ -1265,6 +1485,9 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
       switchFlight(a)
     },
     frame(t, dt, featured) {
+      if (marks) marks.hide()
+      if (door.previous !== null) return
+      if (!seating || !third) rest.hide()
       if (featured) {
         apply(featured)
         audio.update(clamp(1 - (featured.y - site.sea) / 115, 0.03, 1), 0)
@@ -1302,11 +1525,16 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
         }
         audio.update(k, 0)
       } else if (mode === 'walk') {
+        if (t - lastSave > 1250) {
+          remember()
+          lastSave = t
+        }
         if (car?.active) {
           if (!ui.busy()) car.step(p, dt, player, points.size > 0)
           const view = car.camera(third)
           cabin = !!view.cabin
           drawCar(car, !cabin, audio.radioOn)
+          if (!cabin && car.reverse > 0.25) marks.show(car)
           apply(view)
           ui.near(action(), false, bike, 0, 0)
           ui.driving(car)
@@ -1372,12 +1600,25 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
                 traffic,
                 room ? (dx, dz) => moveInside(room, p, dx, dz) : null,
               )
-        if (seating) sit(dt)
+        if (seating) {
+          sit(dt)
+          if (!seating) rest.hide()
+        }
         if (!seating && back) {
           animate(false)
           return
         }
-        apply(rig.update(p, dt, p.x - lastX, p.z - lastZ, third && !room && !seating))
+        const lens =
+          seating && third
+            ? rest.view(
+                { ...p, yaw: seating.yaw, pitch: seating.pitch },
+                t,
+                seating.index,
+                rig.targetZoom,
+                seating.u,
+              )
+            : rig.update(p, dt, p.x - lastX, p.z - lastZ, third && !room && !seating)
+        apply(door.arrive(lens))
         ui.near(action(), !!seating, bike, ringUntil, alertUntil, car?.entry && car.at === 0)
         audio.update(room && room !== 'terrace' ? 0.1 : 1, dist)
       } else {

@@ -28,12 +28,13 @@ export function presentation(params, canvas, nav, ui) {
    </div>
    <dialog id="modes" class="choices" aria-labelledby="modesTitle">
     <div class="choicesHeading"><h2 id="modesTitle">Другие режимы</h2><button aria-label="Закрыть">${icon('close')}</button></div>
+    ${option('fromLight', 'pin', 'С начала у маяка', 'Начать новую прогулку пешком')}
     ${option('mapMode', 'pin', 'Карта и маршруты', 'Выбрать место и построить маршрут')}
     ${mapped ? option('excursionMode', 'excursion', 'Экскурсии', 'Зайти в отель, музей и кафе') : ''}
     ${option('albumMode', 'photo', 'Открытки из Анапы', 'Собрать свою серию снимков города')}
     ${option('demo', 'play', 'Обзорный тур', mapped ? 'Увидеть город за минуту' : 'Посмотреть окрестности маяка')}
-    ${mapped ? option('parked', 'car', 'Москвич-412', 'Осмотреть машину или сесть за руль') : ''}
-    ${option('byBike', 'bike', 'Велосипед', 'Подойти к велосипеду у маяка')}
+    ${mapped ? option('parked', 'car', 'Москвич-412', 'Вернуться к машине и сесть за руль') : ''}
+    ${option('byBike', 'bike', 'Велосипед', 'Вернуться к велосипеду')}
     ${option('panorama', 'panorama', 'Панорама 360°', 'Осмотреться с разных точек')}
     ${option('browse', 'cube', 'Город сверху', 'Вращать и приближать миниатюру')}
    </dialog>
@@ -203,6 +204,8 @@ export function presentation(params, canvas, nav, ui) {
     } else if (!last || mode === 'start') {
       el('endTrip')?.click()
       nav.resetOverview()
+      el('startWalk').firstChild.textContent = nav.canResume ? 'Продолжить' : 'Начать прогулку'
+      el('fromLight').hidden = !nav.canResume
     }
     sound()
     canvas.style.cursor = mode === 'demo' ? 'default' : 'grab'
@@ -257,6 +260,10 @@ export function presentation(params, canvas, nav, ui) {
       nav.parked()
     }
   el('startWalk').onclick = () => {
+    display('')
+    if (!nav.resume()) el('walk').click()
+  }
+  el('fromLight').onclick = () => {
     display('')
     el('walk').click()
   }
