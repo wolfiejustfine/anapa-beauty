@@ -1,5 +1,5 @@
 import { site, shore } from './site.js'
-import { sea } from './harbor-data.js'
+import { northSea as sea } from './resort-path.js'
 import { mapped } from './geography.js'
 import { planSVG } from './plan.js'
 import { destinations } from './destinations.js'
@@ -80,7 +80,7 @@ export function mapView(box, onSelect) {
   svg.querySelector('.north')?.remove()
   const drawing = svg.querySelector('.drawing')
   // Wave crests and contours sit behind the shoreline used by the 3D terrain.
-  const coast = Array.from({ length: mapped ? 2161 : 465 }, (_, i) => {
+  const coast = Array.from({ length: mapped ? 5390 : 465 }, (_, i) => {
     const z = i - (mapped ? 200 : 232)
     return [shore(z), z]
   })
@@ -141,7 +141,7 @@ export function mapView(box, onSelect) {
   const sizes = () => [box.clientWidth, box.clientHeight]
   const position = (pt) => north(pt).map((v, i) => (v - center[i]) * scale + sizes()[i] / 2)
   function zoom(ratio, x = box.clientWidth / 2, y = box.clientHeight / 2) {
-    const next = Math.min(13, Math.max(0.075, scale * ratio))
+    const next = Math.min(13, Math.max(0.025, scale * ratio))
     center = center.map((a, i) => a + ([x, y][i] - sizes()[i] / 2) * (1 / scale - 1 / next))
     scale = next
     paint()
@@ -182,8 +182,8 @@ export function mapView(box, onSelect) {
   function paint() {
     const [w, h] = sizes()
     if (!w || !h) return
-    center[0] = Math.max(mapped ? -130 : -50, Math.min(mapped ? 1820 : 80, center[0]))
-    center[1] = Math.max(mapped ? -2080 : -148, Math.min(mapped ? 1610 : 148, center[1]))
+    center[0] = Math.max(mapped ? -130 : -50, Math.min(mapped ? 3460 : 80, center[0]))
+    center[1] = Math.max(mapped ? -4650 : -148, Math.min(mapped ? 4050 : 148, center[1]))
     svg.setAttribute(
       'viewBox',
       `${center[0] - w / 2 / scale} ${center[1] - h / 2 / scale} ${w / scale} ${h / scale}`,

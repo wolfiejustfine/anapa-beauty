@@ -1,3 +1,4 @@
+import { addedPaths } from './resort-path.js'
 import { southStreets, coastLink, parkPaths } from './south-path.js'
 import { axis, site, southLimit } from './site.js'
 import { mapped, roads } from './geography.js'
@@ -99,7 +100,7 @@ if (mapped)
   )
 const cycle = network(coast)
 const walk = network(
-  mapped ? [beach, harbor.slice(4), trail, outings[1].points, coastLink, ...parkPaths] : coast,
+  mapped ? [beach, harbor.slice(4), trail, outings[1].points, coastLink, ...parkPaths, ...addedPaths] : coast,
 )
 if (mapped) {
   for (const net of [walk, cycle]) net.edges.push([beach.at(-1), harbor[4]])

@@ -8,7 +8,7 @@ import { tuft, reed, sprig, velvet } from './botany.js'
 import { buildBluff } from './bluff.js'
 import { bottomDepth } from './sea.js'
 import { crown } from './garden.js'
-function limestone() {
+export function limestone() {
   let seed = 807
   const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const topo = texture(512, (g, n) => {

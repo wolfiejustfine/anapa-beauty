@@ -181,6 +181,7 @@ export const stops = [
   },
 ]
 export function pointOfInterest(z, x = -10) {
+  if (mapped && (x > 2480 || (x > 1375 && z > -201))) return -1
   if (mapped && x > 1160 && x < 1340) {
     const [u, v] = siteUV(x, z)
     if (u > -30 && v > -37 && v < 12) return 12

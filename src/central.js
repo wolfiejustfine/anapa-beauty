@@ -185,7 +185,7 @@ function terrace(b) {
       const { x, z } = along(d, j * land)
       if (!empty(x, z, 1.54) || nearest(x, z, trail).dist < 6.85 || (j === -1 && x > 1160 && x < 1335))
         continue
-      if (j === 1 && x > 1267 && x < 1301) continue
+      if (j === 1 && ((x > 1267 && x < 1301) || (x > 1921 && x < 1954) || (x > 1539 && x < 1553))) continue
       if (j === 1 || (x > 2070 && rand() < 0.46))
         pine(b, x, j > 0 && x < 1399 ? grade(x) : quayY, z, rand(4.4, 8.35), rand() < 0.23)
     }
@@ -224,9 +224,7 @@ function terrace(b) {
 }
 const brass = '#eeb661'
 function beachSand(b, outline) {
-  const geo = new T.ShapeGeometry(new T.Shape(outline.map(([x, z]) => new T.Vector2(x, -z)))).rotateX(
-    -pi / 2,
-  )
+  const geo = new T.ShapeGeometry(new T.Shape(outline.map(([x, z]) => new T.Vector2(x, -z)))).rotateX(-pi / 2)
   const map = texture(512, (g, n) =>
     seeded(771, () => {
       const pixels = g.createImageData(n, n)
@@ -430,7 +428,7 @@ function detail(b) {
       q = nearest(p.x, p.z, trail)
     if (q.dist < 9 || !empty(p.x, p.z, 1.4) || (p.x > 1580 && p.x < 1900) || p.x > 2318) continue
     const y = p.x > 1048 && p.x < 1415 ? grade(p.x) : quayY
-    if (p.x > 1275 && p.x < 1303) continue
+    if ((p.x > 1275 && p.x < 1303) || (p.x > 1921 && p.x < 1954) || (p.x > 1539 && p.x < 1553)) continue
     pine(b, p.x, y, p.z, rand(4.5, 8.75), rand() < 0.4)
   }
   for (let i = 0; i < 610; i++) {
@@ -441,6 +439,12 @@ function detail(b) {
     if (!empty(x, z, 2.4) || q.dist < 23 || nearest(x, z, bridge).dist < 6 || nearest(x, z, river).dist < 5)
       continue
     if ((k === 0 && (z < -772 - (x - 2348) * 1.13 || (x < 2453 && z > -701))) || (k !== 0 && z < q.v + 18))
+      continue
+    if (
+      (x > 1920 && x < 1955 && z < -270) ||
+      (x > 1400 && x < 1550 && z > -199) ||
+      (k === 0 && x > 2435 && z > -700)
+    )
       continue
     if (k === 2 && x > 2000 && z < -245) continue
     pine(b, x, quayY, z, rand(5, 13), rand() < 0.24)

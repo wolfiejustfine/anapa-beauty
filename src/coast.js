@@ -11,14 +11,14 @@ import { tidalZone } from './breakers.js'
 import { T, V, s, c, pi, tau, texture, surface, strip, col, time } from './kit.js'
 import { site, level, axis, rail, garden, road, shore, cliff, rand, pick, clamp } from './site.js'
 import { mapped, sideStreets } from './geography.js'
-import { sea as northShore } from './harbor-data.js'
+import { northSea as northShore } from './resort-path.js'
 function surfMap() {
   const map = texture(mapped ? 2048 : 1, (g, n) => {
     g.fillStyle = 'white'
     g.fillRect(0, 0, n, n)
     if (!mapped) return
-    g.scale(n / 3584, n / 1792)
-    g.translate(112, 1210)
+    g.scale(n / 4460, n / 4690)
+    g.translate(112, 4100)
     g.lineJoin = g.lineCap = 'round'
     g.beginPath()
     for (const [x, z] of northShore) g.lineTo(x, z)
@@ -85,8 +85,8 @@ function swell(scene, water) {
     rows.push(-84, -320, -1500)
   }
   const n = rows.length,
-    end = mapped ? 3150 : 1400
-  for (let z = mapped ? -2030 : -1400; z <= end; z += Math.abs(z) < (mapped ? 382 : 200) ? 0.62 : 4) {
+    end = mapped ? 6110 : 1400
+  for (let z = mapped ? -4080 : -1400; z <= end; z += Math.abs(z) < (mapped ? 382 : 200) ? 0.62 : 4) {
     const edge = shore(z),
       fade = mapped ? 0 : T.MathUtils.smoothstep(Math.abs(z), 460, 485)
     for (let i = 0; i < n; i++) {
@@ -172,7 +172,7 @@ function oceans(scene, tide) {
  float u=fractal(a*vec2(.65,.39));
  float v=fractal(a*vec2(2.33,3.24)+vec2(.8*t,-.6*t)+u*1.6);
  float irregular=fractal(p*.38+vec2(.13*t,-.09*t));
- float depth=${mapped ? 'mix(shore,60.*texture2D(surfField,(p+vec2(112.,1210.))/vec2(3584.,1792.)).r,smoothstep(199.,204.,-p.y))' : 'shore'};
+ float depth=${mapped ? 'mix(shore,60.*texture2D(surfField,(p+vec2(112.,4100.))/vec2(4460.,4690.)).r,smoothstep(199.,204.,-p.y))' : 'shore'};
  // The sloping dry sand reaches the water about six metres out from
  // the coastline polyline. Keep the wash at its foot as the swells pass.
  float beach=smoothstep(1760.,1785.,p.x)*(1.-smoothstep(2250.,2285.,p.x))*smoothstep(325.,350.,-p.y);

@@ -1,3 +1,4 @@
+import { northBank } from './resort-path.js'
 import { T, V, s, c, pi, cream, gold, iron, stone, gloss, texture, surface, col } from './kit.js'
 import { seeded, rand, pick, site, mix } from './site.js'
 import { meadow } from './botany.js'
@@ -22,7 +23,7 @@ function terrain(scene, b) {
     Array.from({ length: pos.length / 3 }, (_, i) => i),
     grass,
   )
-  const outline = [...sea, [3420, 100], [1100, 100], [520, -90], [520, -200]]
+  const outline = northBank
   const quay = new T.ExtrudeGeometry(new T.Shape(outline.map(([x, z]) => new T.Vector2(x, -z))), {
     depth: 3,
     bevelEnabled: false,

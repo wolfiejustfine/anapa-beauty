@@ -6,6 +6,7 @@ import { hotelOrbit } from './krepost.js'
 import { grade, portOrbit, bayOrbit } from './port-path.js'
 import { centerOrbit, beachOrbit } from './central-path.js'
 import { digOrbit, fortOrbit } from './antique-path.js'
+import { overviews, ridge, resortHeight } from './resort-path.js'
 import { highOrbit } from './district.js'
 import { blocked, boomLimit, roofHeight } from './flight.js'
 
@@ -91,6 +92,15 @@ export const viewpoints = [
         ],
         ['street', 'Лечебная', { target: [76, 0, 9], distance: 64, angle: 0.069, elevation: 0.64, fov: 43 }],
         ['river', 'Анапка', river],
+        ...Object.entries({
+          strand: 'Пляж Малой Бухты',
+          arcade: 'Арка Центрального пляжа',
+          victory: 'Парк 30-летия Победы',
+          pioneer: 'Пионерский проспект',
+          mountain: 'Лысая гора',
+          steps: '800 ступеней',
+          shingle: 'У подножия скал',
+        }).map(([k, name]) => [k, name, overviews[k]]),
       ]
     : []),
 ]
@@ -111,7 +121,7 @@ export function viewpoint(id) {
 // Keep the lens above the modelled surfaces even where terrain is a single
 // sheet rather than a solid building. The bluff slopes down towards the sea.
 export function flightFloor(x, z) {
-  const land = level(z) + (mapped ? grade(x) : 0)
+  const land = mapped && z >= 1860 ? ridge(x, z) : (resortHeight(x, z) ?? level(z) + (mapped ? grade(x) : 0))
   if (x < 85 && z > -185) {
     // Stay above the cliff and exposed rocks. Beyond the first five metres
     // descend to open-water altitude before reaching the offshore camera.
@@ -120,7 +130,7 @@ export function flightFloor(x, z) {
   }
   return Math.max(land + 2.25, roofHeight(x, z))
 }
-const limits = mapped ? [-170, 2570, -975, 1850, 185] : [-120, 143, -155, 160, 110]
+const limits = mapped ? [-345, 3940, -2780, 4830, 306] : [-120, 143, -155, 160, 110]
 export class FreeFlight {
   constructor() {
     this.rate = 1

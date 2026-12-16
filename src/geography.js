@@ -1,3 +1,4 @@
+import { headShore } from './resort-data.js'
 import { southBank, southRim, southShore } from './south-data.js'
 import { lines, footprints } from './map-data.js'
 export const mapped = new URLSearchParams(globalThis.location?.search).get('layout') !== 'art'
@@ -22,7 +23,7 @@ function along(raw) {
 }
 export const alignment = along([...lines[46844613], ...lines[174295379], ...southBank]),
   rim = along([...lines[125813146], ...southRim.slice(1)]),
-  waterline = along([...lines[400800619], ...lines[400800611], ...southShore]),
+  waterline = along([...lines[400800619], ...lines[400800611], ...southShore, ...headShore.slice(1)]),
   lechebnaya = trace(38627134)
 export const blocks = footprints.map(([id, n, p]) => {
   let xs = p.map((a) => a[0]),

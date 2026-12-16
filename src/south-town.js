@@ -50,19 +50,25 @@ function face(mesh, points, indices, color) {
   }
   for (const i of indices) mesh.idx.push(base + i)
 }
+import { resortHomes } from './resort-data.js'
+import { homeBase } from './resort-path.js'
 export function southHomes(scene) {
   const walls = fenestration()
   const roof = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
   const cells = new Map()
   const palettes = ['#eecfa5', '#fee9c6', '#ffc988', '#f4ac83', '#e2c3ad', '#fff6db', '#efe1be', '#b2d8d1']
-  for (const [id, n, points] of southHouses) {
+  for (const [id, n, points] of [...southHouses, ...resortHomes]) {
     const [x, z] = points[0],
       k = Math.floor(x / 100) + ':' + Math.floor(z / 112)
     if (!cells.has(k)) cells.set(k, [stream(), stream()])
     const [wall, cap] = cells.get(k)
     const contour = points.map(([a, b]) => new T.Vector2(a, b))
     const triangles = T.ShapeUtils.triangulateShape(contour, []).flat()
-    const { levels, h, hip, top } = houseProfile(id, n, points)
+    const { levels, h: height, hip, top: rise } = houseProfile(id, n, points)
+    const base = homeBase(points),
+      h = base + height,
+      top = base + rise,
+      bottom = base - (z > 1860 ? 2.8 : 0.09)
     const paint = palettes[id % palettes.length]
     const tiles = levels > 5 ? '#b4a69e' : ['#b14b33', '#b96041', '#859390', '#b87250', '#ac4c39'][id % 5]
     const quad = [0, 1, 2, 2, 1, 3]
@@ -73,8 +79,8 @@ export function southHomes(scene) {
       face(
         wall,
         [
-          [a, -0.09, b, 0, 0],
-          [u, -0.09, v, count, 0],
+          [a, bottom, b, 0, 0],
+          [u, bottom, v, count, 0],
           [a, h, b, 0, levels],
           [u, h, v, count, levels],
         ],

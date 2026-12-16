@@ -65,7 +65,7 @@ export function checkFreeFlight() {
   frames(23)
   check(f.pose.fov <= 80 && f.pose.fov > 79, 'zoom out')
   f.start(viewpoint('light'))
-  frames(155, 'ShiftLeft', 'KeyE')
+  frames(mapped ? 420 : 155, 'ShiftLeft', 'KeyE')
   check(f.limit === 'Граница полёта', 'ceiling')
   f.start(viewpoint('light'))
   f.lift(1)

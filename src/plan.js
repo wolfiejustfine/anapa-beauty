@@ -1,3 +1,5 @@
+import { addedPaths, northBank } from './resort-path.js'
+import { prospect, resortHomes, aquarium, headRim, headShore } from './resort-data.js'
 import { southHouses, parkOutline, fountain } from './south-data.js'
 import { coastLink, parkPaths, southStreets } from './south-path.js'
 import { dig, ramparts, enclosure, nearby, avenue } from './antique-data.js'
@@ -39,10 +41,7 @@ export function planSVG(full, route) {
   const id = full ? 'big' : 'small'
   let layers = land(shore, '#edd7b8') + land(cliff, '#dfeacc')
   if (mapped) {
-    layers =
-      polygon([...sea, [3420, 100], [1100, 100], [520, -90], [520, -200]], '#edd7b8') +
-      polygon([...rim, [935, -635], [935, -200]], '#dfeacc') +
-      layers
+    layers = polygon(northBank, '#edd7b8') + polygon([...rim, [935, -635], [935, -200]], '#dfeacc') + layers
     layers +=
       polygon(sand, '#ffe7ac') +
       path(beachAccess, '#ce9965', 2.7) +
@@ -91,6 +90,41 @@ export function planSVG(full, route) {
       ],
       '#f6edd6',
     )
+    layers +=
+      polygon([[68, 1850], ...headShore, [1500, 5190], [1500, 1850]], '#eee0c7') +
+      polygon([[101, 1850], ...headRim, [1300, 4890], [1300, 1850]], '#d9e7bc')
+    layers += polygon(
+      [
+        [1410, -58],
+        [1546, -54],
+        [1546, -204],
+        [1410, -195],
+      ],
+      '#b1d5a5',
+    )
+    layers += polygon(aquarium, '#a4d5e0', '#4287a2')
+    for (const [x, z, r] of [
+      [1498, -106, 19],
+      [1478, -158, 7.5],
+    ])
+      layers +=
+        '<circle cx="' +
+        x +
+        '" cy="' +
+        z +
+        '" r="' +
+        r +
+        '" fill="#ffefbb" stroke="#dc815d" stroke-width="1"/>'
+    for (const [, , p] of resortHomes) layers += polygon(p, '#dec1a3', '#a07259')
+    layers += path(prospect, '#baae9b', 12) + path(prospect, '#fff9ec', 10)
+    for (const p of addedPaths) layers += path(p, '#ce9766', 4.4) + path(p, '#ffecbc', 3.3)
+    if (full)
+      layers +=
+        label(1498, -105, 'Парк Победы', 35, 6) +
+        label(3648, -2284, 'Дельфинарий', 35, 6) +
+        label(3560, -2051, 'Пионерский проспект', -76, 8) +
+        label(398, 4423, '800 ступеней', 35, 5) +
+        label(351, 4080, 'Лысая гора', 35, 8)
     layers += polygon(parkOutline, '#b0d79a', '#8db679')
     for (const [, , p] of southHouses) layers += polygon(p, '#dec1a3', '#a07259')
     for (const p of parkPaths) layers += path(p, '#fff6e8', 3)

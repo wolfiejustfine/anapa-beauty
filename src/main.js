@@ -8,12 +8,13 @@ import { guide } from './guide.js'
 import { T, Batch, time } from './kit.js'
 import { finish } from './render.js'
 import { buildLand } from './port-land.js'
-import { grade } from './port-path.js'
 import { coast } from './coast.js'
 import { lighthouse } from './tower.js'
 import { town } from './town.js'
 import { roofDetail } from './roofing.js'
 import { gardenLife, park, foliageDetail } from './garden.js'
+import { expand } from './resort-land.js'
+import { floor } from './district.js'
 import { growSouth } from './grove.js'
 import { highBank } from './high-bank.js'
 import { street } from './street.js'
@@ -75,6 +76,7 @@ const cafeRoom = buildCafe(scene, b)
 cafeRoom('')
 if (mapped) buildLand(scene, b)
 const updateSouth = mapped ? growSouth(scene, b) : null
+const updateResort = mapped ? expand(scene, b) : null
 buildClearance(b)
 b.finish()
 const enterInterior = buildInteriors(scene)
@@ -252,7 +254,11 @@ renderer.setAnimationLoop((t) => {
       })
       sun.shadow.camera.updateProjectionMatrix()
     }
-    sun.target.position.set(focus.x * weight, focus.z < -200 ? grade(focus.x) : 0, focus.z * weight)
+    sun.target.position.set(
+      focus.x * weight,
+      mapped && (focus.z < -200 || focus.z > 1860) ? floor(focus.x, focus.z) : 0,
+      focus.z * weight,
+    )
     alignShadow()
     sun.position.add(sun.target.position)
   }
@@ -264,6 +270,7 @@ renderer.setAnimationLoop((t) => {
   ui.refresh()
   animate(time.value, dt, nav.observer)
   updateSouth?.(nav.observer)
+  updateResort?.(time.value, camera.position)
   audio.spatial(camera)
   renderer.info.reset()
   rear?.draw(renderer, animate.crowd.driver, t, q, nav.inCabin)

@@ -4,7 +4,28 @@
 
 [![Анапа. Красиво · «Москвич-412» у Анапского маяка](preview/anapa-krasivo.jpg)](https://wolfiejustfine.github.io/anapa-beauty/)
 
-**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.5.0](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.5.0/Anapa-Krasivo.html)
+**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.6.0](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.6.0/Anapa-Krasivo.html)
+
+## Расширение Анапы · 1.6.0
+
+[![Колесо обозрения и карусель в парке 30-летия Победы](preview/ANAPA-160-park.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=victory&time=17:18)
+
+В планировке **По карте** откройте **Меню → Карта и маршруты**. Выберите место и нажмите **Переместиться сюда** или проложите путь пешком. Эти же места можно осмотреть в свободном полёте.
+
+| На берегу | В городе | На юге |
+| --- | --- | --- |
+| [![Настил в Малой Бухте](photos/views/strand.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=strand) | [![В парке](photos/views/victory.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=victory) | [![Лысая гора](photos/views/mountain.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=mountain) |
+| [Малая Бухта](https://wolfiejustfine.github.io/anapa-beauty/?view=strand) | [Парк 30-летия Победы](https://wolfiejustfine.github.io/anapa-beauty/?view=victory) | [Лысая гора](https://wolfiejustfine.github.io/anapa-beauty/?view=mountain) |
+| [![Белая аркада](photos/views/arcade.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=arcade) | [![Дельфинарий](photos/views/pioneer.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=pioneer) | [![Верхний марш](photos/views/steps.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=steps) |
+| [Арка Центрального пляжа](https://wolfiejustfine.github.io/anapa-beauty/?view=arcade) | [Пионерский проспект](https://wolfiejustfine.github.io/anapa-beauty/?view=pioneer) | [«800 ступеней»](https://wolfiejustfine.github.io/anapa-beauty/?view=steps) |
+
+На лестнице идите вперёд и поворачивайте камеру на площадках. Можно начать [у подножия скал](https://wolfiejustfine.github.io/anapa-beauty/?view=shingle) или посмотреть [спуск с моря](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=steps). Новые маршруты пешеходные. Велосипед и машина доступны на прежних участках. Колесо и карусель движутся, посадки на аттракционы в этой версии нет.
+
+### Как устроена модель
+
+Основа [геометрии районов](src/resort-data.js) © [участники OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL 1.0. Сверяли [лестницу](https://www.openstreetmap.org/way/288606740), [колесо в парке](https://www.openstreetmap.org/node/10109570044), [дельфинарий](https://www.openstreetmap.org/way/170506903) и [Гребенскую](https://www.openstreetmap.org/way/178302326). Снимки Esri World Imagery использовались для визуальной проверки. Перепад высот на юге приблизительно восстановлен по [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/). В модели 837 ступеней по разметке OSM. В [описаниях спуска](https://gorbilet.ru/blog/news/spusk-800-stupenej-v-anape) встречаются и другие подсчёты.
+
+У 47 из 380 новых контуров домов указана этажность. Остальные высоты, фасады, дорожки между участками и оформление аттракционов стилизованы. Визуальные ориентиры включают [Малую Бухту](https://gorod-kurort-anapa.ru/plyazhi/anapa/malaya-buhta), [арку на Центральном пляже](https://kubnews.ru/obshchestvo/2026/04/30/v-anape-vosstanovili-vkhodnuyu-arku-na-tsentralnom-plyazhe/) и [колесо обозрения](https://anapastar.ru/articles/koleso-obozreniya-v-anape/). Превью сняты в самой игре.
 
 ## Свободное путешествие · 1.5.0
 

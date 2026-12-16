@@ -140,7 +140,10 @@ export function districtHint({ x, z, yaw }, route) {
   const meters = route.cycle ? q.remaining : q.remaining + q.dist
   return arrow + ' ' + label + ' · ' + Math.round(meters) + '\u00a0м'
 }
+import { resortHeight } from './resort-path.js'
 export function floor(x, z) {
+  const h = resortHeight(x, z)
+  if (h !== null) return h
   if (inPort(x, z)) return grade(x) + deckHeight(x, z)
   if (!mapped || x < 156 || z > 55) return 0
   const [u, v] = local(x, z)

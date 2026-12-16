@@ -3,12 +3,13 @@ import { mapped } from './geography.js'
 import { rail, cliff, site, level } from './site.js'
 import { floor } from './district.js'
 import { blocked, footBarrier } from './flight.js'
-import { topMesh, sea } from './harbor-data.js'
+import { northBank, passage, resortWalk } from './resort-path.js'
+import { topMesh } from './harbor-data.js'
 import { grade, quayY } from './port-path.js'
 
 // The plateau, upper harbour and quay use the same boundaries as coast.js and
 // port-land.js. Keep the existing height-aware paths for stairs, decks and sand.
-const quay = [...sea, [3420, 100], [1100, 100], [520, -90], [520, -200]]
+const quay = northBank
 function inside(points, x, z) {
   let hit = false
   for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
@@ -20,13 +21,15 @@ function inside(points, x, z) {
 }
 function ground(x, z) {
   if (!mapped) return z >= -174 && z <= 174 && x > rail(z) + 0.33 && x < 300
+  if (resortWalk(x, z)) return true
   if (z > 376 && z <= 1860 && x < 519)
     return x > Math.max(cliff(z) + 0.45, z <= 1251 ? rail(z) + 0.29 : -Infinity)
   if (z >= -199.9 && z <= 376 && x < 519) return x > Math.max(rail(z) + 0.29, cliff(z) + 0.32)
   if (z < -199.9 && x < 945 && topMesh.some((triangle) => inside(triangle, x, z))) return true
-  return z < 0 && x > 934.9 && x < 2430 && grade(x) === quayY && inside(quay, x, z)
+  return z < 0 && x > 934.9 && x < 3910 && Math.abs(grade(x) - quayY) < 0.001 && inside(quay, x, z)
 }
 export function clearFooting(x, z) {
+  if (passage(x, z)) return true
   // Low furnishings are below the camera collision probes.
   if (beachSide(x, z))
     for (const [a, b, yaw, picnic] of shade) {

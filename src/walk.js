@@ -1,9 +1,11 @@
+import { resortWalk } from './resort-path.js'
 import { roam } from './roam.js'
 import { walkingSpeed, southLimit, rail, garden, level, site, clamp, rest } from './site.js'
 import { exploreStep } from './explore.js'
 import { blocked } from './flight.js'
 import { northLimit, districtStep, floor } from './district.js'
 export function walkable(x, z, parked = true) {
+  if (resortWalk(x, z)) return [x, z]
   return exploreStep(x, z, districtStep(x, z, resolve(x, z, parked)))
 }
 const blocks = [

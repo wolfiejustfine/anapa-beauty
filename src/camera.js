@@ -43,7 +43,21 @@ import { pointOfInterest, stops } from './stories.js'
 import { T, V, strip, pi } from './kit.js'
 import { southLimit, site, level, axis, garden, rail, mix, clamp } from './site.js'
 import { mapped } from './geography.js'
-import { southOrbits, southViews, streetEnd, coastLink, parkPaths } from './south-path.js'
+import { views, overviews } from './resort-path.js'
+function resortNear(x, z) {
+  if (!mapped) return null
+  if (z > 1860)
+    return z > 4180 && z < 4610 && x < 230
+      ? 'shingle'
+      : Math.hypot(x - 361, z - 4434) < 48
+        ? 'steps'
+        : 'mountain'
+  if (x > 2480) return 'pioneer'
+  for (const k of ['arcade', 'strand', 'victory'])
+    if (Math.hypot(x - views[k].x, z - views[k].z) < (k === 'victory' ? 76 : 34)) return k
+  return null
+}
+import { southOrbits, southViews, coastLink, parkPaths } from './south-path.js'
 import { fountain } from './south-data.js'
 import { places, sand, pavement, forecourt, decks, beachSide } from './explore.js'
 import { floor } from './district.js'
@@ -295,6 +309,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
     ['moskvich', parking],
     ...Object.entries(places),
     ...Object.entries(southViews),
+    ...Object.entries(views),
     ['museum', museumView],
     ['sanatorium', resortView],
     ['gate', gateView],
@@ -564,6 +579,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
     orbit = { ...m, target: V(...m.target) }
     select(false)
   }
+  if (mapped && Object.hasOwn(overviews, view)) harborOverview(overviews[view])
   if (mapped && ['harbor', 'port'].includes(view)) harborOverview(portOrbit)
   if (mapped && ['cove', 'bay'].includes(view)) harborOverview(bayOrbit)
   if (mapped && ['gorgippia', 'entrance', 'ruins'].includes(view)) harborOverview(digOrbit)
@@ -745,7 +761,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
   function land(hit) {
     if (!hit || ui.busy()) return ui.miss()
     const { x: a, z: b } = hit.point
-    const [x, z] = mapped && b > 376 && openGround(a, b) ? [a, b] : walkable(a, b)
+    const [x, z] = mapped && (b > 376 || resortNear(a, b)) && openGround(a, b) ? [a, b] : walkable(a, b)
     const y = site.eye + level(z) + floor(x, z)
     // Reject hidden targets and moving traffic. Keep the original pose until
     // the destination is accepted so cancel still returns to the bicycle.
@@ -797,7 +813,15 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
         dismount()
         rig.reset()
       }
-      if (mapped && p.z > 376) {
+      const district = resortNear(p.x, p.z)
+      if (district) {
+        const m = overviews[district]
+        harborOverview(
+          Math.hypot(m.target[0] - p.x, m.target[2] - p.z) < 145
+            ? m
+            : { ...m, target: [p.x, p.y, p.z], distance: 126 },
+        )
+      } else if (mapped && p.z > 376) {
         const view = p.x > 140 && p.z > 1555 ? southOrbits.grove : southOrbits.headland
         harborOverview(
           Math.hypot(view.target[0] - p.x, view.target[2] - p.z) < 67
@@ -985,11 +1009,11 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
       const f = (orbit.distance / innerHeight) * 0.45,
         ca = Math.cos(overview().yaw),
         sa = Math.sin(overview().yaw)
-      orbit.target.x = clamp(orbit.target.x - (ca * dx + sa * dy) * f, -18, mapped ? 2540 : 42)
+      orbit.target.x = clamp(orbit.target.x - (ca * dx + sa * dy) * f, -18, mapped ? 3940 : 42)
       orbit.target.z = clamp(
         orbit.target.z - (-sa * dx + ca * dy) * f,
-        mapped ? -955 : -88,
-        mapped ? streetEnd : 88,
+        mapped ? -2820 : -88,
+        mapped ? 4850 : 88,
       )
     } else if (!selecting || v.d > 6) {
       orbit.angle -= dx * 0.005
@@ -1136,31 +1160,33 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
     go: () =>
       animate(
         true,
-        mapped && historicZone(orbit.target.x, orbit.target.z)
-          ? { ...(isFort(orbit.target.x, orbit.target.z) ? arch : ruins) }
-          : mapped && orbit.target.z < -200
-            ? {
-                ...(orbit.target.x > 2290
-                  ? riverView
-                  : orbit.target.x > 1750
-                    ? beachView
-                    : orbit.target.x > 1140
-                      ? locations.get('scarlet')
-                      : orbit.target.x > 1055
-                        ? {
-                            ...hotelView,
-                            yaw: hotelView.yaw - 0.406 * mobileFactor(),
-                            fov: hotelView.fov + 5 * mobileFactor(),
-                          }
-                        : orbit.target.x > 785
-                          ? gatePose
-                          : bay),
-              }
-            : mapped && orbit.target.z > 376
-              ? southLanding(orbit.target)
-              : mapped && orbit.target.z > 110
-                ? { ...highView }
-                : undefined,
+        resortNear(orbit.target.x, orbit.target.z)
+          ? { ...views[resortNear(orbit.target.x, orbit.target.z)] }
+          : mapped && historicZone(orbit.target.x, orbit.target.z)
+            ? { ...(isFort(orbit.target.x, orbit.target.z) ? arch : ruins) }
+            : mapped && orbit.target.z < -200
+              ? {
+                  ...(orbit.target.x > 2290
+                    ? riverView
+                    : orbit.target.x > 1750
+                      ? beachView
+                      : orbit.target.x > 1140
+                        ? locations.get('scarlet')
+                        : orbit.target.x > 1055
+                          ? {
+                              ...hotelView,
+                              yaw: hotelView.yaw - 0.406 * mobileFactor(),
+                              fov: hotelView.fov + 5 * mobileFactor(),
+                            }
+                          : orbit.target.x > 785
+                            ? gatePose
+                            : bay),
+                }
+              : mapped && orbit.target.z > 376
+                ? southLanding(orbit.target)
+                : mapped && orbit.target.z > 110
+                  ? { ...highView }
+                  : undefined,
       ),
     exit,
     pick: () => select(!selecting),
@@ -1400,6 +1426,7 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
         enter('terrace')
         return
       }
+      if (mapped && Object.hasOwn(overviews, key)) harborOverview(overviews[key])
       if (mapped && Object.hasOwn(southOrbits, key)) harborOverview(southOrbits[key])
       const target =
         key === 'sea'

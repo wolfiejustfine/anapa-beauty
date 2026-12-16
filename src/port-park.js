@@ -134,6 +134,10 @@ function walk(b) {
   for (let d = 189; d < tripLength - 12; d += 2.34) {
     const center = atDistance(d)
     if (center.x > 933) break
+    if (Math.hypot(center.x - 391.61, center.z + 527.58) < 5) {
+      last = null
+      continue
+    }
     const w = center.x < 859 ? 3.13 : center.x < 900 ? 1.77 : 2.68
     const { x, z } = atDistance(d, -w),
       y = grade(x)
@@ -178,22 +182,6 @@ function contains(p, x, z) {
     if (d > z !== v > z && x < ((u - a) * (z - d)) / (v - d) + a) hit = !hit
   }
   return hit
-}
-function beach(b) {
-  for (let j = 0; j < 2; j++)
-    for (let k = 0; k < 26; k++) {
-      const x = 208 + 5.25 * k,
-        z = -537 - Math.max(0, x - 244) * 0.344 + j * 6.4
-      b.local(x, quayY, z, 0.31, () => {
-        b.cyl(cream, 0, 1, 0, 0.051, 2.31)
-        b.cyl(pick(['#e56237', '#227aa4', '#26a1af', '#e4ac39']), 0, 2.26, 0, 1.96, 0.68, 0.069, 10)
-        b.cyl('#fff6de', 0, 2.51, 0, 0.78, 0.28, 0.044, 10)
-        for (const i of [-1, 1]) {
-          b.box('#fdedcc', i, 0.172, -0.87, 0.72, 0.254, 1.83)
-          b.box('#70b1cc', i, 0.385, -0.21, 0.7, 0.415, 0.68, [-0.39, 0, 0])
-        }
-      })
-    }
 }
 function dock(b) {
   for (const [x, z, r, count] of [
@@ -321,7 +309,6 @@ export function plantPort(b) {
     )
       pine(b, a, grade(a), v, rand(3.2, 8.5), i % 4 === 0)
   }
-  beach(b)
   hedges(b)
   dock(b)
   pierVisitors.length = 0

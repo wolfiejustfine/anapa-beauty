@@ -3,6 +3,8 @@ import { trail } from './central-data.js'
 import { nearest } from './district.js'
 import { grade, inPort, route as promenade } from './port-path.js'
 import { houseProfile } from './south-path.js'
+import { resortHomes } from './resort-data.js'
+import { homeBase } from './resort-path.js'
 import { southHouses } from './south-data.js'
 import { mapped } from './geography.js'
 import { T, V } from './kit.js'
@@ -89,11 +91,12 @@ export function buildClearance(batch) {
   // Southern houses share a tiled render mesh. Slice their actual footprints
   // independently for walking, camera booms and free flight.
   if (mapped)
-    for (const [id, n, plan] of southHouses) {
+    for (const [id, n, plan] of [...southHouses, ...resortHomes]) {
+      const base = homeBase(plan)
       const { top } = houseProfile(id, n, plan)
-      const bound = new T.Box3().setFromPoints(plan.map(([x, z]) => V(x, 0, z)))
-      bound.max.y = top + padding
-      indexBounds(roofs, bound, { plan, y: top + 0.12 })
+      const bound = new T.Box3().setFromPoints(plan.map(([x, z]) => V(x, base, z)))
+      bound.max.y = base + top + padding
+      indexBounds(roofs, bound, { plan, y: base + top + 0.12 })
       buildingSlices(plan, bound, (box) => indexBounds(grid, box, box))
       ceiling = Math.max(ceiling, bound.max.y)
     }
@@ -120,10 +123,10 @@ export function buildClearance(batch) {
       }
       if (
         bound.max.y < (harbor ? grade(bound.max.x) + 1.23 : 1.32) ||
-        bound.min.x > (mapped ? 2900 : 185) ||
+        bound.min.x > (mapped ? 3960 : 185) ||
         bound.max.x < -175 ||
-        bound.min.z > (mapped ? 1940 : 196) ||
-        bound.max.z < (mapped ? -980 : -196)
+        bound.min.z > (mapped ? 4990 : 196) ||
+        bound.max.z < (mapped ? -2960 : -196)
       )
         continue
       if (bound.min.y < 3 && bound.max.x < 6 && geo.type === 'CylinderGeometry') {
@@ -154,6 +157,7 @@ export function buildClearance(batch) {
         extent > 1 &&
         (geo.userData.plan || geo.type === 'BoxGeometry') &&
         (historicZone(center.x, center.z) ||
+          (center.x > 2440 && geo.userData.plan) ||
           nearest(
             center.x,
             center.z,
