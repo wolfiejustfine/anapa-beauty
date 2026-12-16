@@ -28,21 +28,42 @@ export function tidalZone() {
   return { texture, record }
 }
 
+// Keep even the tilted corners of the biggest rock inside the strip tested
+// against the full swing of both moorings. The tallest scale is 1.45 radii.
+export const reefEdge = 8.56
+export const rockExtent = 1.25
+export function reefOffset(offset, radius) {
+  return Math.max(0, Math.min(offset, reefEdge - 1.45 * rockExtent * radius))
+}
+
 // Fractured, uneven blocks with bevelled upper edges. All instances share the meshes.
-export function outcrop(seed) {
-  const g = new T.IcosahedronGeometry(1, 2)
+export function outcrop(seed, detail = 2) {
+  const g = new T.IcosahedronGeometry(1, detail)
   const p = g.attributes.position,
     rgb = []
+  const lean = 0.21 * c(seed * 4.85),
+    tilt = 0.28 * s(seed * 2.7)
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
       y = p.getY(i),
       z = p.getZ(i)
-    const fault = s(5 * x + 7 * z + seed) * c(3 * y - seed) + 0.48 * s(13 * y + 9 * z - 4 * x)
-    const r = 1 + 0.115 * fault
-    const face = Math.min(0.78 + x * 0.19, y + 0.08 * fault)
-    p.setXYZ(i, x * r + 0.14 * y, face, z * r - 0.08 * x)
-    const tint = 0.84 + 0.32 * face + 0.12 * fault
-    rgb.push(tint, tint, tint)
+    // Project rays onto several intersecting cleavage planes. A small bevel
+    // remains at the edges, so a group has both blunt slabs and pointed blocks.
+    const cut = Math.max(
+      Math.abs(x + lean * y) * 1.12,
+      y * 1.35 + tilt * z,
+      -y * 1.1,
+      Math.abs(z - tilt * x) * 1.08,
+      (0.77 * x + 0.58 * y + 0.55 * z) * 1.13,
+      -0.5 * x + 0.66 * y - 0.77 * z,
+      0.82,
+    )
+    const vein = s(5 * x + 7 * z + seed) * c(3 * y - seed) + 0.4 * s(13 * y + 9 * z - 4 * x)
+    const r = Math.min((0.96 + 0.066 * vein) / cut, rockExtent / Math.hypot(x + tilt * y, y, z - lean * y))
+    const h = y * r
+    p.setXYZ(i, x * r + tilt * h, h, z * r - lean * h)
+    const tint = 0.69 + 0.37 * h + 0.115 * vein
+    rgb.push(tint, tint, tint + 0.08 * (1 - h))
   }
   g.setAttribute('color', new T.Float32BufferAttribute(rgb, 3))
   g.computeVertexNormals()
@@ -66,7 +87,7 @@ export function wetLimestone(map) {
         '#include <begin_vertex>',
         `#include <begin_vertex>
       rock = (instanceMatrix * vec4(position,1.)).xyz;
-      vMapUv = (rock.xz + rock.y * vec2(.37,1.8)) * .85;`,
+      vMapUv = (rock.xz + rock.y * vec2(.59,1.3)) * .39;`,
       )
     shader.fragmentShader =
       'varying vec3 rock;uniform float seaLevel,seconds;\n' +
@@ -78,7 +99,7 @@ export function wetLimestone(map) {
       float top=smoothstep(.055,.65,height);
       float moss=1.-smoothstep(.02,.19,abs(height-.13));
       diffuseColor.rgb*=mix(vec3(1.),vec3(.57,.79,.51),.83*moss);
-      diffuseColor.rgb *= mix(vec3(.38,.47,.59),vec3(1.34,1.27,1.23),top);`,
+      diffuseColor.rgb *= mix(vec3(.38,.47,.59),vec3(1.17,1.12,1.08),top);`,
       )
   }
   return stone

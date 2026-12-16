@@ -1,6 +1,6 @@
 import { T } from '../src/kit.js'
 import { shore, site, mooring } from '../src/site.js'
-import { tidalZone, outcrop } from '../src/breakers.js'
+import { tidalZone, outcrop, reefEdge } from '../src/breakers.js'
 import { foliageDetail } from '../src/garden.js'
 import { sprig } from '../src/botany.js'
 import { staticVisibility } from '../src/visibility.js'
@@ -11,12 +11,12 @@ export function checkCoast() {
   const verify = (ok, name) => {
     if (!ok) failures.push(name)
   }
-  // Offshore boulders reach 6.4 + 2.16 metres. Include the whole hull and both
+  // Measure from the outer edge of the reef. Include the whole hull and both
   // axes of drift, regardless of the relative phase of the two oscillations.
   for (const [x, z, size] of site.boats) {
     const radius = 2.38 * size
     for (let dz = -mooring.z - radius; dz <= mooring.z + radius; dz += 0.05) {
-      verify(shore(z + dz) - x - mooring.x - radius > 8.56, 'hull clearance at ' + z)
+      verify(shore(z + dz) - x - mooring.x - radius > reefEdge, 'hull clearance at ' + z)
     }
   }
   const { texture, record } = tidalZone()

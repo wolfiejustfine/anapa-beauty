@@ -20,7 +20,9 @@ export function checkTransit() {
   const z = rider.z + 16 < activityLimits[1] ? rider.z + 16 : activityLimits[0] + 12
   for (let k = 0; k < 3350; k++) {
     if (k < 380) eye.set(rail(z) + 1.03, level(z) + 1.65, z)
-    else eye.set(site.promenade.x, 1.65, site.promenade.z)
+    // Step sideways off the cycle line. Returning to the default camera could
+    // place the same obstacle back in front of this rider in the art layout.
+    else eye.set(rail(z) + 3.36, level(z) + 1.65, z)
     const t = k * 0.05
     crowd.step(t, 0.05, eye)
     crowd.update(0.05, eye)

@@ -1,23 +1,25 @@
 import { T, s, c, pi, col, surface, texture } from './kit.js'
-import { clamp, cliff, level, shore, site, mix, rail } from './site.js'
+import { clamp, cliff, level, shore, site, rail, seeded } from './site.js'
 import { mapped } from './geography.js'
 import { noise as baseNoise } from './details.js'
 import { mineral } from './mineral.js'
-import { outcrop, wetLimestone } from './breakers.js'
+import { outcrop, wetLimestone, reefOffset } from './breakers.js'
 import { tuft, reed, sprig, velvet } from './botany.js'
-// Correlated faults, beds and eroded ledges. Each seam is shared with the next layer.
+import { buildBluff } from './bluff.js'
+import { bottomDepth } from './sea.js'
+import { crown } from './garden.js'
 function limestone() {
   let seed = 807
   const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const topo = texture(512, (g, n) => {
     g.fillStyle = '#fffbf6'
     g.fillRect(0, 0, n, n)
-    for (let j = 0; j < 68; j++) {
+    for (let j = 0; j < 42; j++) {
       const y = rnd() * n
       g.fillStyle = 'rgba(102,61,46,' + (0.03 + rnd() * 0.18) + ')'
-      g.fillRect(0, y, n, rnd() ** 3 * 16 + 1)
+      g.fillRect(rnd() * n, y, n * rnd() ** 2, rnd() ** 3 * 10 + 1)
     }
-    for (let i = 0; i < 78; i++) {
+    for (let i = 0; i < 98; i++) {
       let x = rnd() * n,
         y = rnd() * n,
         dir = rnd() - 0.5
@@ -48,241 +50,171 @@ function limestone() {
   })
 }
 export function strata(scene, b, tide) {
-  const pos = [],
-    rgb = [],
-    uv = [],
-    idx = []
-  let southSeed = 852
-  const southernNoise = () => (southSeed = (Math.imul(southSeed, 1664525) + 1013904223) >>> 0) / 4294967296
-  const noise = baseNoise
-  const bands = mapped ? 26 : 15,
-    heights = [0],
-    tones = []
-  for (let j = 0; j < bands; j++) {
-    heights.push(heights[j] + 0.44 + noise() ** 2 * 1.35)
-    tones.push(col([0xe6c6a5, 0xd3b89e, 0xffddb4, 0xecc499, 0xf4dabc, 0xcab29e][Math.floor(noise() * 6)]))
+  const { pos, rgb, uv, idx, at, contact } = buildBluff()
+  const chalk = limestone()
+  const rock = wetLimestone(chalk.map)
+  const shapes = [outcrop(1), outcrop(2), outcrop(5), outcrop(7, 1), outcrop(8, 1)]
+  const scree = ['#bca891', '#99867a', '#cfb997', '#807575', '#d3c3a9']
+  const stone = ['#a68e7c', '#dbb693', '#beab97', '#c99d73', '#ab9994']
+  const leaves = ['#8f962f', '#65782c', '#ac932e', '#a6a22b', '#718634']
+  let seed = 852
+  const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+  const pick = (group) => group[Math.floor(rnd() * group.length)]
+  // Use the same detail stream for the nearby stone palette and fragments so the
+  // next street's trees keep their original seed in both layouts.
+  const beds = Array.from({ length: mapped ? 26 : 15 }, () =>
+    col('#dfc7ab')
+      .lerp(col('#b6a49b'), baseNoise() * 0.55)
+      .multiplyScalar(0.82 + 0.19 * baseNoise()),
+  )
+  const block = (color, x, y, z, w, h, d, angle) => {
+    if (y > site.sea + 0.08 && w > 0.19) contact(x, y, z, Math.max(w, h * 0.8))
+    const shape = w > 0.63 ? shapes[Math.floor(3 * rnd())] : shapes[3 + Math.floor(2 * rnd())]
+    b.add(shape, color, x, y, z, w, h, d, [0.37 * (rnd() - 0.5), angle, 0.44 * (rnd() - 0.5)], rock)
   }
-  const cross = (z, f) => {
-    const span = cliff(z) - shore(z)
-    const cut = 0.55 * s(z * 0.19 + 0.25) + 0.38 * s(z * 0.44 - 2 * f) + 0.19 * c(z * 0.91 + f * 3.1)
-    const face = mapped ? Math.pow(f, 1.68) : Math.pow(f, 1.22)
-    // At the foot of the southern cliff the slope breaks onto a sliver of shingle.
-    const beach = mapped ? clamp((z - 58) / 44, 0, 1) * (7.8 + 1.24 * c(z * 0.087) + 0.65 * s(z * 0.36)) : 0
-    return (
-      cliff(z) -
-      span * face +
-      beach * (face - Math.pow(f, 42)) +
-      Math.sin(pi * f) * ((mapped ? 2.12 : 0.87) * cut + 0.115 * s(z * 3.8 + 3 * f) + 0.093 * c(z * 6.6 - f))
-    )
+  // Sink a dark, rough pedestal into the submerged shelf. The wet top keeps
+  // its proportions even where the seabed drops several metres between rocks.
+  function reef(x, y, z, r, angle) {
+    const depth = bottomDepth(shore(z) - x, z)
+    const h = (depth + y - site.sea + 0.21) * 0.63
+    b.add(shapes[3], '#666258', x, y - h * 0.7, z, r * 0.97, h, r * 1.03, angle, rock)
+    tide.record(x, z, r)
   }
-  const N = bands * 4 + 2
-  const start = mapped ? 675 : 0
-  // Preserve the close relief at the lighthouse, then use wider cross sections.
-  for (let k = start; k <= (mapped ? 4050 : 2350); k++) {
-    const z = k <= 2350 ? (k - 1175) * 0.4 : 470 + (k - 2350),
-      tilt = 1.1 * s(0.162 * z) + 0.27 * s(0.38 * z) + 0.084 * s(1.09 * z)
-    let u = col('#a8a948')
-    function add(x, y, t) {
-      const i = pos.length / 3
-      pos.push(x, y, z)
-      uv.push((z + 0.23 * x + 0.11 * y) / 4.3, (y - 0.18 * x - 0.16 * tilt + 0.046 * s(2.4 * z)) / 4.3)
-      const damp = Math.min(1, Math.max(0, (y - site.sea) / 2.3))
-      rgb.push(
-        ...t
-          .clone()
-          .multiplyScalar(mapped && z > 90 ? 0.65 + 0.35 * damp : 0.48 + 0.52 * damp)
-          .toArray(),
-      )
-      if (k > start && i % N) idx.push(i - N - 1, i - 1, i, i - N - 1, i, i - N)
+  for (let i = 0; i < (mapped ? 7490 : 4950); i++) {
+    const random = i < 4950 ? baseNoise : rnd
+    const z = i < 4950 ? random() * 270 - 135 : 135 + random() * 206
+    const t = random() ** 0.68
+    const r = 0.065 + random() ** 3.8 * (mapped ? 0.98 : 0.65)
+    const base = i % 3 === 0 || t > 0.922
+    if (base) {
+      const x = shore(z) - random() ** 2 * 4.68
+      const y = site.sea + r * (random() * 0.32 - 0.18)
+      const angle = random() * pi
+      if (r > 0.32) {
+        reef(x, y, z, r, angle)
+        block(pick(stone), x, y, z, 1.12 * r, r, 1.08 * r, angle)
+      } else {
+        const [X, Y] = at(z, 0.953 + 0.046 * t)
+        b.rock(pick(scree), X, Y, z, r, 0.69 * r, r * 1.14, angle)
+      }
+    } else {
+      const angle = (random() - 0.5) * 1.21
+      const [x, y] = at(z, 0.75 + 0.241 * t)
+      const tint = beds[i % beds.length]
+      if (r < 0.24) b.rock(tint, x, y, z, r, 0.81 * r, 1.13 * r, angle)
+      else block(tint, x, y, z, 0.77 * r, r * (0.5 + 0.39 * rnd()), r * (0.79 + 0.71 * rnd()), angle)
     }
-    add(cliff(z) + 0.39, level(z) - 0.056, u)
-    for (let j = 0; j < bands; j++) {
-      const scrub =
-        mapped && z > 345
-          ? clamp((cliff(z) - shore(z) - 18) / 54, 0, 1) *
-            clamp((19 - j + 3.1 * s(0.12 * z) + 2.4 * c(j * 0.46 + z * 0.035)) * 0.15, 0, 1)
-          : 0
-      let t = scrub ? tones[j].clone().lerp(u, 0.82 * scrub) : tones[j],
-        fault = Math.pow(Math.max(0, c(z * 1.26 + j * 0.097 + 0.69 * s(z * 1.08))), 10),
-        shade =
-          0.86 -
-          0.43 * fault +
-          0.105 * c(z * 0.56 + j * 0.5) +
-          0.085 * s(z * 4.44) -
-          0.18 * Math.max(0, c(z * 0.75 + 0.42 * s(z * 1.27) + j * 0.086)) ** 3
-      const y = (f) => level(z) - 0.093 + site.sea * f + tilt * Math.sin(Math.PI * f)
-      for (const [a, ox, light] of [
-        [0, 0.071, 0.28],
-        [0.1, -0.145, 1.17],
-        [0.82, -0.126, 1.04],
-        [0.98, 0.012, 0.52],
-      ]) {
-        let f = mix(heights[j], heights[j + 1], a) / heights[bands]
-        add(
-          cross(z, f) +
-            0.61 * fault * s(pi * f) +
-            ox * (0.88 + 0.53 * c(j * 1.44 + z * 0.59) + 0.28 * s(z * 1.89)) +
-            0.082 * s(5 * z + j) +
-            0.115 * s(j * 3.71 + z * 0.47) +
-            0.15 * s(z * 2.7 + 0.22 * j) * s(pi * f),
-          y(f) +
-            Math.sin(Math.PI * f) *
-              (0.087 * s(z * 1.23 + j * 0.62) + 0.12 * c(z + j * 0.21) + 0.032 * s(z * 4.2 + f * 11)),
-          (mapped && z > 90 && f > 0.957 ? col('#d9c6a9') : t.clone()).multiplyScalar(light * shade),
+  }
+  // Exposed spurs and piles of broken rock underneath them.
+  for (let i = 0; i < (mapped ? 220 : 115); i++) {
+    const z = rnd() * (mapped ? 472 : 268) - 134
+    const size = (0.75 + rnd() ** 2 * 1.65) * (mapped ? 1 : 0.58)
+    const t = 0.19 + 0.64 * rnd()
+    const [x, y] = at(z, t)
+    const angle = (rnd() - 0.5) * 0.75
+    const tint = pick(beds)
+    block(tint, x, y, z, size * 0.79, Math.min(size * 1.39, level(z) - y), size * 1.12, angle)
+    for (let j = 0; j < 3; j++) {
+      const Z = z + (rnd() - 0.5) * size * 2.7
+      const [X, Y] = at(Z, t + 0.13 * rnd())
+      const r = size * (0.31 + 0.35 * rnd())
+      block(tint, X, Y, Z, r, 1.52 * r, 0.89 * r, angle)
+    }
+    for (let k = 0; k < 8; k++) {
+      const Z = z + (rnd() - 0.5) * size * 3.1
+      const [X, Y] = at(Z, 0.88 + rnd() * 0.11)
+      const r = size * (0.11 + 0.49 * rnd() ** 2)
+      block(pick(scree), X, Y, Z, r, 0.87 * r, 1.25 * r, rnd() * pi)
+    }
+  }
+  // Groups at the water's edge with uneven gaps between them.
+  for (let i = 0; i < (mapped ? 123 : 72); i++) {
+    const z = rnd() * (mapped ? 437 : 240) - 120,
+      offset = 0.6 + rnd() * 5.28
+    const size = 0.76 + 1.18 * rnd() ** 2
+    for (let k = 0; k < 5; k++) {
+      const r = k === 0 ? size : size * (0.18 + 0.54 * rnd() ** 2)
+      const Z = z + (k === 0 ? 0 : (rnd() - 0.5) * size * 3.2)
+      const x = shore(Z) - reefOffset(offset + (k === 0 ? 0 : (rnd() - 0.5) * size * 2), r)
+      reef(x, site.sea, Z, r, i)
+      block(pick(stone), x, site.sea + r * 0.14, Z, r, r * (0.73 + 0.72 * rnd()), 1.17 * r, rnd() * pi)
+    }
+  }
+  if (mapped) {
+    for (let i = 0; i < 6900; i++) {
+      const z = 91 + rnd() * 254
+      const [x, y] = at(z, 0.935 + 0.065 * rnd() ** 0.57)
+      const r = 0.042 + 0.23 * rnd() ** 3
+      b.rock(pick(scree), x, y, z, r, r * 0.68, r * 1.24, rnd() * pi)
+    }
+    // Low shrubs on the broad southern slope use the same foliage and distance
+    // levels as the gardens above. Isolate their rotations from the town seed.
+    seeded(9081, () => {
+      for (let i = 0; i < 9000; i++) {
+        const z = 345 + rnd() * 1525
+        const t = 0.04 + 0.94 * rnd()
+        const [x, y] = at(z, t)
+        const green = y > site.sea * 0.56 && rnd() > 0.16
+        const r = 0.43 + rnd() ** 2 * (green ? 1.67 : 2.22)
+        if (x >= cliff(z) - r * 0.71) continue
+        const color = pick(green ? leaves : scree),
+          angle = rnd() * pi
+        contact(x, y, z, r)
+        if (green) {
+          crown(b, x, y, z, 1.08 * r, 0.77 * r, 1.29 * r, color)
+          if (r > 0.95) {
+            const Z = z + 1.23 * r * c(angle * 2)
+            const [X, Y] = at(Z, t + 0.017 * s(angle * 2))
+            contact(X, Y, Z, r * 0.7)
+            crown(b, X, Y, Z, r * 0.7, r * 0.47, r * 0.81, leaves[i % leaves.length])
+          }
+        } else {
+          b.add(shapes[3 + (i % 2)], color, x, y, z, r * 1.12, r * 0.81, r * 1.37, [0.19, angle, 0.31], rock)
+        }
+      }
+    })
+  }
+  // Low scrub catches in pockets below the lip. The roots follow the folds,
+  // even where a single clump straddles two differently inclined triangles.
+  for (let i = 0; i < (mapped ? 690 : 342); i++) {
+    const z = rnd() * (mapped ? 470 : 268) - 134
+    const t = 0.012 + 0.55 * rnd() ** 3.1
+    const size = 0.31 + 0.57 * rnd()
+    for (let j = 0; j < 7; j++) {
+      const Z = z + (rnd() - 0.5) * size * 3
+      const f = clamp(t + (rnd() - 0.5) * 0.049, 0.01, 0.56)
+      const [x, y] = at(Z, f)
+      const r = size * (0.41 + 0.61 * rnd())
+      const color = pick(leaves)
+      if (j % 2 === 0) contact(x, y, Z, r)
+      b.rock(color, x, y, Z, 0.67 * r, 0.54 * r, r * 0.93, rnd() * pi, true)
+      if (j % 2 === 0)
+        b.add(sprig, color, x - 0.09 * r, y + 0.04 * r, Z, 0.84 * r, 0.65 * r, r * 1.17, rnd() * pi, velvet)
+      for (let k = 0; k < 2; k++) {
+        const a = (rnd() - 0.5) * 1.3
+        b.add(
+          tuft,
+          k ? '#c29833' : '#d7b446',
+          x - 0.37 * r,
+          y + 0.2 * r,
+          Z,
+          0.77 * r,
+          r * (1.07 + 0.66 * rnd()),
+          0.85 * r,
+          [a, 0, k ? 1.06 : 0.33],
+          reed,
         )
       }
     }
-    add(shore(z) - 1.4, site.sea - 1.42, tones[0])
   }
-  // Lay each pebble on a terrain triangle, including the wet fringe of the beach.
-  if (mapped) {
-    const tones = ['#bca891', '#99867a', '#cfb997', '#807575', '#d3c3a9']
-    for (let i = 0; i < idx.length; i += 3) {
-      const a = idx[i] * 3,
-        u = idx[i + 1] * 3,
-        v = idx[i + 2] * 3
-      if (pos[a + 2] > 345 && pos[a + 2] < 1870 && pos[a + 1] < -0.6 && i % 93 === 0) {
-        const x = pos[a],
-          y = pos[a + 1],
-          z = pos[a + 2]
-        const green = y > site.sea * 0.57 && southernNoise() > 0.2
-        const r = 0.42 + southernNoise() ** 2 * (green ? 1.64 : 2.22)
-        const tint = green
-          ? ['#8d9f38', '#727d2a', '#9d992c', '#5f7c33', '#b8a449'][(i / 93) % 5]
-          : tones[(i / 93) % 5]
-        if (x < cliff(z) - r * 0.71)
-          b.rock(tint, x, y - 0.08, z, r * 1.12, r * 0.74, r * 1.37, [0.19, 1.9 * s(z * 0.1), 0.31], true)
-      }
-      if (pos[a + 2] < 94 || pos[a + 2] > 345 || pos[a + 1] > site.sea + 1.6 || pos[a + 1] < site.sea - 0.05)
-        continue
-      const extent = Math.abs(pos[u] - pos[a]) + Math.abs(pos[v] - pos[a])
-      if (extent < 0.24) continue
-      for (let j = 0; j < Math.ceil(extent * 1.12); j++) {
-        let m = southernNoise(),
-          n = southernNoise()
-        if (m + n > 1) {
-          m = 1 - m
-          n = 1 - n
-        }
-        const at = (k) => (1 - m - n) * pos[a + k] + m * pos[u + k] + n * pos[v + k]
-        const r = 0.044 + 0.29 * southernNoise() ** 3
-        b.rock(tones[(j + i) % 5], at(0), at(1), at(2), r, 0.68 * r, r * 1.3, southernNoise() * pi)
-      }
-    }
-  }
-  const chalk = limestone()
   surface(scene, pos, idx, chalk, uv, rgb)
-  const shapes = [outcrop(1), outcrop(3), outcrop(5)]
-  const rock = wetLimestone(chalk.map)
-  for (let i = 0; i < (mapped ? 7490 : 4950); i++) {
-    const noise = i < 4950 ? baseNoise : southernNoise
-    let z = i < 4950 ? noise() * 270 - 135 : 135 + noise() * 206,
-      f = noise() ** 0.68,
-      r = 0.09 + noise() ** (mapped ? 4 : 3) * (mapped ? 1.09 : 0.87),
-      base = i % 3 === 0 || f > 0.922
-    let x = base ? shore(z) - noise() ** 2 * 4.68 : cross(z, f),
-      y = base
-        ? site.sea + noise() * 0.3 - 0.16
-        : level(z) +
-          site.sea * f +
-          (0.78 * s(0.37 * z) + 0.36 * s(0.61 * z) + 0.114 * s(z * 2.3)) * Math.sin(Math.PI * f)
-    if (base && r > 0.34) {
-      tide.record(x, z, r)
-      b.add(
-        shapes[i % 3],
-        ['#aa9077', '#ceb293', '#ceb99b', '#a6958e'][i % 4],
-        x,
-        y,
-        z,
-        r * 1.13,
-        r,
-        r * 1.21,
-        [0.2 * s(z * 0.4), noise() * 4.6, -0.23],
-        rock,
-      )
-      continue
-    }
-    b.rock(
-      base ? ['#83654e', '#ab8b72', '#bbaa92', '#675453'][i % 4] : tones[i % bands],
-      x,
-      y,
-      z,
-      r * (base ? 1.13 : 0.77),
-      r * (base ? 0.98 : 0.64),
-      r * (base ? 1.21 : 1.75),
-      [0.2 * s(z * 0.4), noise() * 0.46, -0.23],
-      i % 4 === 0,
-    )
-  }
-  // Clumps on upper shelves and fractured outcrops at the water's edge.
-  for (let i = 0; i < (mapped ? 375 : 232); i++) {
-    const z = i < 232 ? 127 * s(i * 4.137) : 225 + 98 * s(i * 4.137),
-      f = 0.027 + 0.39 * (0.5 + 0.5 * c(i * 2.174)) ** 3
-    const size = 0.47 + 0.31 * c(i * 2.33),
-      green = i % 5 !== 0
-    const tilt = 1.1 * s(0.162 * z) + 0.27 * s(0.38 * z) + 0.084 * s(1.09 * z)
-    for (let k = 0; k < 8; k++) {
-      const Z = z + 0.85 * c(k * 2.49),
-        F = f + 0.019 * s(k * 1.07)
-      const X = cross(Z, F) - 0.13,
-        Y = level(Z) + F * site.sea + tilt * s(pi * F)
-      if (green && Math.abs(z) < 87) {
-        const h = size * (0.8 + 0.18 * c(k * 3.1))
-        b.add(sprig, k % 2 ? '#82922e' : '#c1ab36', X, Y, Z, size, h, size * 1.18, k, velvet)
-        for (let l = 0; l < 3; l++) {
-          const a = k * 2.39 + l * 2.09
-          b.add(
-            tuft,
-            l === 1 ? '#c29c36' : '#d9bb4a',
-            X + 0.6 * size * c(a),
-            Y + 0.22 * h,
-            Z + 0.7 * size * s(a),
-            0.51 * size,
-            h * (0.74 + 0.23 * s(a)),
-            0.57 * size,
-            [0.35 * c(a), a, 0.53],
-            reed,
-          )
-        }
-      }
-      b.rock(
-        green ? ['#8f922c', '#76832a', '#977f27', '#b79b37'][k % 4] : '#dfbb94',
-        X,
-        Y,
-        Z,
-        size * 0.92,
-        size * (green ? 0.72 : 1.04),
-        size * 1.2,
-        k * 0.8,
-        true,
-      )
-    }
-  }
-  for (let i = 0; i < (mapped ? 148 : 96); i++) {
-    const z = i < 96 ? 117 * s(i * 2.4) : 213 + 96 * s(i * 2.4),
-      x = shore(z) - 3 + 3.4 * c(i * 1.36),
-      r = 0.56 + 1.6 * (0.5 + 0.5 * c(1.47 * i)) ** 3
-    tide.record(x, z, r * 0.93)
-    b.add(
-      shapes[i % 3],
-      i % 2 ? '#bfab98' : '#d6b895',
-      x,
-      site.sea + 0.26,
-      z,
-      r,
-      r * 1.19,
-      r * 0.87,
-      [0.3, c(i), -0.36],
-      rock,
-    )
-  }
   for (let i = 0; i < 4900; i++) {
-    let z = noise() * 240 - 120,
-      h = noise() ** 2 * 0.37 + 0.045,
-      x = cliff(z) + noise() * Math.max(0.14, rail(z) - cliff(z) - 0.39)
+    const z = baseNoise() * 240 - 120,
+      h = baseNoise() ** 2 * 0.37 + 0.045
+    const x = cliff(z) + baseNoise() * Math.max(0.14, rail(z) - cliff(z) - 0.39)
     b.rock(i % 2 ? '#9caa33' : '#d7b747', x, level(z) - 0.065, z, h * 0.42, h * 0.44, h * 0.49, [
       0.28,
-      noise() * 3,
+      baseNoise() * 3,
       0.37,
     ])
   }

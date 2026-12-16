@@ -4,7 +4,23 @@
 
 [![Анапа. Красиво · «Москвич-412» у Анапского маяка](preview/anapa-krasivo.jpg)](https://wolfiejustfine.github.io/anapa-beauty/)
 
-**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.2.1](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.2.1/Anapa-Krasivo.html)
+**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.2.2](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.2.2/Anapa-Krasivo.html)
+
+## Скалы Высокого берега · 1.2.2
+
+**[У кромки воды](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=surf&time=16:40)** · [С высоты](https://wolfiejustfine.github.io/anapa-beauty/?view=cliffs&time=16:40) · [Сравнить с версией 1.2.1](https://wolfiejustfine.github.io/anapa-beauty/preview/compare-122.html)
+
+[![Высокий берег со стороны моря](preview/ANAPA-122-surf-after.jpg)](https://wolfiejustfine.github.io/anapa-beauty/preview/compare-122.html)
+
+В меню выберите **Свободный полёт → Ориентиры → У кромки воды**. Пролетите вдоль скал и посмотрите, как пласты известняка прерываются у трещин. На уступах растут кусты и сухие травы. Ниже лежат россыпи камней, а в воде пена обходит выступающие из моря глыбы.
+
+| [Над прибоем](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=breakers&time=16:40) | [Маяк в художественной планировке](https://wolfiejustfine.github.io/anapa-beauty/?layout=art&view=miniature&time=16:40) |
+| --- | --- |
+| ![Валуны в зоне прибоя](preview/ANAPA-122-breakers.jpg) | ![Склон под маяком](preview/ANAPA-122-art-after.jpg) |
+
+[Дальше к Ореховой роще](https://wolfiejustfine.github.io/anapa-beauty/?view=headland-air&time=16:40) склон становится положе. [На кадре с высоты](preview/ANAPA-122-headland-air.jpg) видны участки кустарника между камнями.
+
+Линия берега в основной планировке следует прежней карте. Геометрия города © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. Форма отдельных уступов, трещин и валунов создана по художественным ориентирам проекта. На странице сравнения доступны три пары кадров с одинаковым положением камеры и временем суток. Фаза волн и положение лодок могут различаться.
 
 ## Море и прибой · 1.2.1
 
