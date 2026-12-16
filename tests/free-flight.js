@@ -38,6 +38,11 @@ export function checkFreeFlight() {
     frames(10)
     check(f.state.speed === 0 && [f.pose.x, f.pose.y, f.pose.z].every((v, i) => v === pos[i]), 'pause')
   }
+  // The initial camera may be clear yet stuck on the rising slope limit.
+  const surf = viewpoint('breakers')
+  f.start(surf)
+  frames(13, 'KeyW')
+  check(Math.hypot(f.pose.x - surf.x, f.pose.z - surf.z) > 5, 'fly forward from surf')
   if (mapped) {
     // Roof of the passenger terminal, footprint 142489068.
     const x = 1006.7025,

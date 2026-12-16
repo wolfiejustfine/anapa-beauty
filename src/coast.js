@@ -1,3 +1,4 @@
+import { cellTexture, seabed, waterVertex } from './sea.js'
 import { mineral } from './mineral.js'
 import { atmosphere, cloudVolume } from './atmosphere.js'
 import { meadow } from './botany.js'
@@ -52,8 +53,8 @@ function swell(scene, water) {
     uv = [],
     idx = [],
     rows = [
-      1250, 440, 240, 135, 90, 68, 54, 46, 40, 35, 30, 26, 23, 20, 18, 16, 14, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2,
-      1, 0, -1, -2, -3, -5, -9, -18, -32, -48,
+      1250, 440, 240, 135, 90, 68, 54, 46, 40, 36, 32, 29, 26, 23, 21, 19, 17, 15, 13, 12, 11, 10, 9, 8, 7.25,
+      6.5, 5.75, 5, 4.25, 3.5, 2.75, 2, 1.25, 0.5, 0, -0.75, -1.5, -2, -3, -5, -9, -18, -32, -48,
     ]
   if (mapped) {
     rows.push(
@@ -96,22 +97,15 @@ function swell(scene, water) {
       if (i && k >= n) idx.push(k - n - 1, k - 1, k - n, k - n, k - 1, k)
     }
   }
-  water.vertexShader = `
-   varying vec3 P;
-   varying float shore;
-   uniform float clock,gust;
-   void main(){
-    shore=uv.x;
-    float t=clock;
-    float a=position.x*.59+.23*position.z-t*1.52;
-    float b=position.x*1.13-.49*position.z-t*1.83;
-    float peak=sin(shore*1.18+1.94*t+.51*sin(position.z*.71)+.7*sin(position.z*.26));
-    float surf=1.-smoothstep(2.,11.,abs(shore));
-    float h=(.126*sin(a)+.056*sin(b)+surf*(.21*peak+.066*peak*peak))*(.57+.43*gust);
-    P=position+vec3(0.,h*(1.-smoothstep(30.,130.,shore)),0.);
-    gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
-   }`
-  surface(scene, pos, idx, water, uv).receiveShadow = false
+  water.vertexShader = waterVertex
+  // Composite the swash over opaque submerged geometry, before wakes, spray
+  // and rain. Depth writes keep objects behind the water from leaking through.
+  water.transparent = true
+  water.side = T.FrontSide
+  const mesh = surface(scene, pos, idx, water, uv)
+  mesh.receiveShadow = false
+  mesh.renderOrder = -2
+  mesh.name = 'Black Sea'
 }
 function oceans(scene, tide) {
   const field = new T.DataTexture(
@@ -125,12 +119,15 @@ function oceans(scene, tide) {
   field.magFilter = T.LinearFilter
   field.wrapS = field.wrapT = T.RepeatWrapping
   field.needsUpdate = true
+  const cells = cellTexture()
+  const bedMaterial = seabed(scene, field, cells)
   const shader = (frag, sky = false) =>
     new T.ShaderMaterial({
       uniforms: {
         vapor: { value: sky ? cloudVolume() : null },
         surfField: { value: sky ? null : surfMap() },
         rocks: { value: sky ? null : tide.texture },
+        bubbles: { value: sky ? null : cells },
         ...air,
         clock: time,
         field: { value: field },
@@ -148,6 +145,8 @@ function oceans(scene, tide) {
   swell(
     scene,
     shader(`
+ varying vec2 inclination;
+ uniform sampler2D bubbles;
  float pathLight(float facing,float spread,float facets,float flecks,float broad,float edgeLight) {
    float slope=(1.-clamp(facing,0.,1.))/spread;
    float band=exp(-slope*125.);
@@ -173,43 +172,78 @@ function oceans(scene, tide) {
  float v=fractal(a*vec2(2.33,3.24)+vec2(.8*t,-.6*t)+u*1.6);
  float irregular=fractal(p*.38+vec2(.13*t,-.09*t));
  float depth=${mapped ? 'mix(shore,60.*texture2D(surfField,(p+vec2(112.,1210.))/vec2(3584.,1792.)).r,smoothstep(199.,204.,-p.y))' : 'shore'};
+ // The sloping dry sand reaches the water about six metres out from
+ // the coastline polyline. Keep the wash at its foot as the swells pass.
+ float beach=smoothstep(1760.,1785.,p.x)*(1.-smoothstep(2250.,2285.,p.x))*smoothstep(325.,350.,-p.y);
+ depth-=beach*(6.22+.42*sin(clock*1.82+p.x*.15)+.43*swell);
  float dep=depth+(irregular-.53)*4.+.39*swell+v-.64;
  float reef=fractal(p*.97+v*.54);
- vec3 hue=mix(vec3(.016,.265,.36),vec3(.07,.69,.66),smoothstep(.30,.73,reef));
- hue=mix(hue,vec3(.026,.385,.593),smoothstep(4.,22.,dep));
- hue=mix(hue,vec3(.023,.22,.46),smoothstep(15.,60.,dep));
+ vec3 hue=mix(vec3(.015,.315,.359),vec3(.033,.673,.615),smoothstep(.30,.73,reef));
+ hue=mix(hue,vec3(.015,.348,.544),smoothstep(4.,22.,dep));
+ hue=mix(hue,vec3(.022,.215,.421),smoothstep(15.,60.,dep));
  float ripple=u*.54+v*.46+rain*(squall-.44)*.67;
  hue=mix(hue,tone(deep)*(.96+.29*(1.-smoothstep(1.,15.,dep))),clamp(night+.68*overcast+.49*sunset,0.,1.));
- hue+=vec3(.12,.25,.29)*(ripple-.52)*1.26;
- hue+=.13*smoothstep(.62,.85,v)*(1.-night*.8);
+ hue+=vec3(.105,.23,.26)*(ripple-.52)*1.04;
+ hue+=.064*smoothstep(.62,.85,v)*(1.-night*.8);
  float shallow=1.-smoothstep(2.,15.,dep);
- float breaker=sin(depth*1.18+1.94*clock+.51*sin(p.y*.71)+.7*sin(p.y*.26)+1.85*(v-.5)+2.7*(irregular-.5));
- float lacing=fractal(p*vec2(2.6,1.52)+swell+vec2(t*.54,-t*.21));
- float cells=1.-smoothstep(.006,.099,abs(lacing-.52));
- float edge=1.-smoothstep(.15,2.8,abs(dep-1.1));
- float foam=(.32+.58*cells+.35*smoothstep(.39,.66,v))*edge;
- float crest=smoothstep(.58,.98,breaker)*(.42+.67*cells);
- float surf=foam+crest*(1.-smoothstep(1.5,7.8+rain*2.,dep))+.24*shallow*cells*smoothstep(.51,.68,v);
- // Water curls around the actual rocks. A broken outer ring follows each swell.
+ // Advect cellular foam along a steepening crest. The same crest phase
+ // displaces the mesh. The delayed, fainter front leaves a trailing film.
+ float breaker=depth*.91+clock*2.08+.57*sin(p.y*.47)+.86*sin(p.y*.19);
+ float pulse=sin(breaker);
+ vec2 flow=p*vec2(.263,.227)+vec2(.042,-.011)*clock;
+ flow+=.235*vec2(u-.51,irregular-.53)+.086*vec2(swell,pulse);
+ float bubble=texture2D(bubbles,flow).r;
+ float lace=1.-smoothstep(.012,.147,bubble+.08*(v-.5));
+ float edge=1.-smoothstep(.08,1.91,abs(dep-.99-.36*pulse));
+ float shelf=1.-smoothstep(2.,11.+rain*2.,dep);
+ float scallop=breaker+1.7*(irregular-.5)+.78*(v-.5);
+ float crest=smoothstep(.58,.98,sin(scallop));
+ float spill=smoothstep(.11,.96,sin(scallop-1.08));
+ float foam=(.51+.39*lace+.38*smoothstep(.33,.63,v))*edge;
+ float surf=foam+beach*.35*edge+shelf*mix(.37,1.,smoothstep(.32,.59,chop))*
+     (crest*(.45+.76*lace)+spill*(.091+.66*lace)*smoothstep(.26,.64,v));
+ // The distance field measures metres from each exposed boulder.
  vec2 bankUV=(vec2(shore,p.y)+vec2(5.,150.))/vec2(24.,512.);
  float bank=3.*texture2D(rocks,bankUV).r-1.;
- float activeBank=step(0.,bankUV.y)*step(bankUV.y,1.)*step(0.,bankUV.x);
- float wash=bank+.33*(irregular-.5)+.26*(v-.5)-.095*breaker;
- float lip=abs(wash-.46-.23*sin(1.94*clock+p.y*.85+3.*u));
- float rim=1.-smoothstep(.018,.147,lip);
- float swirl=(1.-smoothstep(.015,.39,abs(wash-.08)))*(.74+.63*cells);
- float backwash=wash-.73-.22*sin(1.94*clock+p.y*.85+3.*u-1.42);
- float veil=(1.-smoothstep(.04,.48,abs(backwash)))*smoothstep(.4,.67,irregular);
- float lace=1.-smoothstep(.009,.058,abs(lacing-.44+.11*(u-.5)));
- float spindrift=smoothstep(.57,.84,v)*smoothstep(.31,.83,breaker)*shallow;
- surf+=activeBank*(swirl+rim*(.31+.84*cells)*smoothstep(.27,.57,irregular)+veil*(.12+.67*lace));
- surf+=spindrift*(.31+.33*gust)+lace*shallow*(.16+.2*gust)*smoothstep(.35,.68,chop);
- hue+=vec3(-.018,.081,.034)*shallow*(1.-night)*(1.-.7*overcast);
- hue*=1.-activeBank*.38*(1.-smoothstep(-.25,.84,bank));
- hue+=vec3(.08,.14,.12)*shallow*cells*(1.-night);
- hue+=vec3(.12,.17,.22)*swell*(.18+.31*(u-.5))*(1.-night);
- hue=mix(hue,vec3(.91,.993,1.)*(1.-night*.75-.25*overcast),min(1.,surf));
+ float activeBank=step(0.,bankUV.y)*step(bankUV.y,1.)*step(0.,bankUV.x)*step(bankUV.x,1.);
+ float wash=bank+.32*(irregular-.5)+.21*(v-.5)-.12*pulse;
+ float lobe=2.08*clock+p.y*.63+2.9*u;
+ float lip=abs(wash-.49-.26*sin(lobe));
+ float rim=1.-smoothstep(.024,.17,lip);
+ float collar=1.-smoothstep(.02,.41,abs(wash-.065));
+ float wake=1.-smoothstep(.02,.47,abs(wash-.86-.29*sin(lobe-1.38)));
+ surf+=activeBank*(collar*(.72+.57*lace)+rim*(.46+.83*lace+.33*v)
+                +wake*(.18+.93*lace)*smoothstep(.17,.53,irregular));
+ surf+=lace*shallow*(.22+.19*gust)*smoothstep(.35,.68,chop);
+ surf+=smoothstep(.6,.81,v)*smoothstep(.37,.86,pulse)*shallow*(.18+.14*gust);
 
+ // Short, wind-driven whitecaps on the seaward face of isolated swells.
+ float curling=1.-smoothstep(.04,.31,abs(cos(scallop)));
+ float broken=smoothstep(.43,.64,chop+.16*(u-.5));
+ surf+=curling*max(0.,sin(scallop))*broken*(1.-smoothstep(4.,14.,dep))*(.45+.42*v);
+ float cap=smoothstep(.58,.88,swell)*smoothstep(.54,.77,v+.19*(u-.5));
+ surf+=cap*(.22+.27*gust)*(1.-smoothstep(.13,.74,length(fwidth(p))));
+ surf+=activeBank*lace*(1.-smoothstep(.52,1.48,wash))*.31;
+ surf+=beach*max(0.,sin(scallop))*curling*(1.-smoothstep(1.,8.,dep))*.41;
+ // Wind ripples over the longer moving mesh normals. Small slopes average
+ // out at distance. A grazing view sees the sky instead of the seabed.
+ vec2 slopes=inclination+vec2(u-.5,v-.5)*(.53+.18*gust);
+ slopes+=vec2(.054*swell,.064*sin(a.y+a.x*.55+chop*5.))*(1.-smoothstep(.23,1.7,length(fwidth(p))));
+ vec3 normal=normalize(vec3(-slopes.x,1.,-slopes.y));
+ float incidence=clamp(dot(-dir,normal),0.,1.);
+ float fresnel=.022+.978*pow(1.-incidence,5.);
+ vec3 reflected=reflect(dir,normal);
+ float skyY=clamp(reflected.y,0.,1.);
+ vec3 sky=mix(tone(horizon)*mix(vec3(.48,.75,.98),vec3(1.),sunset),tone(middle),smoothstep(.0,.39,skyY));
+ sky=mix(sky,tone(zenith),smoothstep(.26,.98,skyY));
+ float lightFace=dot(normal,solar)-solar.y;
+ hue+=vec3(.11,.24,.31)*lightFace*(1.-overcast*.74)*daylight;
+ hue+=vec3(.008,.123,.064)*shallow*daylight*(1.-.7*overcast);
+ hue*=1.-activeBank*.38*(1.-smoothstep(-.25,.84,bank));
+ hue=mix(hue,sky,(.065+.265*fresnel)*(1.-.55*shallow));
+ float white=clamp(surf,0.,1.);
+ vec3 froth=mix(vec3(.94,.993,1.),vec3(.27,.355,.466),night);
+ hue=mix(hue,froth*(1.-.21*overcast),white);
  // Reflection paths follow the azimuth of the actual light. Break the streaks
  // with moving wave facets and filter the smallest highlights at a distance.
  vec2 viewXZ=dir.xz/max(length(dir.xz),.0001);
@@ -236,15 +270,27 @@ function oceans(scene, tide) {
  float silver=pathLight(dot(viewXZ,normalize(lunar.xz)),spread*.88,facets,flecks,broad,edgeLight);
  hue+=wet*(sunTint*sunVisible*gold+vec3(.61,.79,1.)*night*.76*silver)*smoothstep(.5,8.,dep);
  // Short wavelets catch the light beyond the centre of the solar path.
- float glint=smoothstep(.77,.96,facet+.29*(grain-.5)+.19*(wave-.5));
+ float alignment=clamp(dot(reflected,solar),0.,1.);
+ float glint=pow(alignment,137.)*(1.-smoothstep(.34,2.,px));
+ glint+=.29*smoothstep(.82,.99,facet+.24*(grain-.5)+.18*(wave-.5));
  float shine=.37+.63*pow(max(0.,dot(viewXZ,lightXZ)),2.);
- hue+=wet*sunVisible*shine*(sunTint*glint*(.48+.85*flecks)+vec3(.74,.87,1.)*(.225*facets+.14*flecks))*(.5+v);
+ hue+=wet*sunVisible*shine*(sunTint*glint*(1.09+1.84*flecks)+vec3(.74,.87,1.)*(.134*facets+.095*flecks))*(.5+v);
  hue=mix(hue,tone(mist),1.-exp(-dist*dist*pow(density*max(haze,overcast),2.)));
  hue=max(hue,vec3(.012,.029,.064));
- gl_FragColor=vec4(pow(hue,vec3(2.2)),1.);
+  // Allow light from the actual stones and bed through where the viewing
+ // angle is steep. Limit penetration to the modelled shelf in both layouts.
+ float shoreRange=${mapped ? 'smoothstep(-170.,-148.,p.y)*(1.-smoothstep(2090.,2140.,p.y))' : '1.-smoothstep(358.,389.,abs(p.y))'};
+ shoreRange=max(shoreRange,beach);
+ float slopeDepth=max(0.,depth+.95*(irregular-.5)+.33*pulse);
+ float path=(.24+.168*slopeDepth)/max(.29,-dir.y);
+ float clear=shoreRange*smoothstep(-1.35,.8,depth)*(1.-smoothstep(11.,20.,depth));
+ clear*=smoothstep(.08,.39,-dir.y)*exp(-.385*path)*(1.-fresnel);
+ clear*=1.04*(1.-white)*(1.-.39*rain)*(1.-.62*night);
+ gl_FragColor=vec4(pow(hue,vec3(2.2)),1.-clamp(clear,0.,.77));
  #include <colorspace_fragment>
  }`),
   )
+  return bedMaterial
 }
 export function paving() {
   let tile = texture(1536, (g, n) => {
@@ -324,7 +370,7 @@ export function paving() {
 }
 export function coast(scene, b) {
   const tide = tidalZone()
-  oceans(scene, tide)
+  const underwater = oceans(scene, tide)
   if (mapped) sideStreets(b, asphalt, walkway)
   strip(
     scene,
@@ -382,7 +428,43 @@ export function coast(scene, b) {
     const z = rand(-128, 128),
       r = rand(0.24, 1.14),
       x = shore(z) - rand(1, 8)
-    b.rock(pick([0x368989, 0x437d74]), x, site.sea - 0.55, z, r, 0.59 * r, r * 1.24, rand(0, 6))
+    b.rock(
+      pick([0x315e57, 0x6da387]),
+      x,
+      site.sea - 1.12,
+      z,
+      r,
+      0.57 * r,
+      r * 1.24,
+      rand(0, 6),
+      true,
+      underwater,
+    )
+  }
+  // Clusters on the outer edge of the shallow shelf. Avoid consuming the
+  // city random stream, which would move unrelated foliage and pedestrians.
+  for (let i = 0; i < 320; i++) {
+    const z = 238 * s(i * 4.181) + 83,
+      d = 7.8 + 5.25 * s(i * 2.166),
+      r = 0.62 + 0.52 * c(i * 2.618)
+    const x = shore(z) - d
+    for (let k = 0; k < 5; k++) {
+      const u = x + r * s(k * 2.4 + i) * 1.23,
+        v = z + r * c(k * 2.4 + i) * 1.96
+      const a = 0.43 + r * (k === 0 ? 1.13 : 0.49 + 0.31 * s(k * 4.21))
+      b.rock(
+        [0x385d54, 0x609078, 0x344c44, 0x38625c][(i + k) % 4],
+        u,
+        site.sea - 0.87 - 0.096 * d - 0.28 * k,
+        v,
+        a,
+        a * 0.61,
+        a * 1.14,
+        [0.27 * s(k), k + i, 0.3 * c(i * 2)],
+        true,
+        underwater,
+      )
+    }
   }
   for (let i = 0; i < 6400; i++) {
     const z = rand(-90, 90),

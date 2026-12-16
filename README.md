@@ -4,7 +4,23 @@
 
 [![Анапа. Красиво · «Москвич-412» у Анапского маяка](preview/anapa-krasivo.jpg)](https://wolfiejustfine.github.io/anapa-beauty/)
 
-**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.2.0](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.2.0/Anapa-Krasivo.html)
+**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.2.1](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.2.1/Anapa-Krasivo.html)
+
+## Море и прибой · 1.2.1
+
+**[Над прибоем](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=breakers&time=16:40)** · [Закат над морем](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=horizon&time=19:30) · [Сравнить с версией 1.2.0](https://wolfiejustfine.github.io/anapa-beauty/preview/compare-121.html)
+
+[![Пена у камней и прозрачное мелководье Высокого берега](preview/ANAPA-121-breakers.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=breakers&time=16:40)
+
+В меню выберите **Свободный полёт → Ориентиры → Над прибоем**. Посмотрите вниз на камни у берега, затем поднимитесь выше и повернитесь к солнцу. При смене погоды меняется волнение, а в сумерках на воде появляется лунная дорожка.
+
+| [У кромки воды](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=surf&time=16:40) | [Центральный пирс](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=pier&time=16:40) |
+| --- | --- |
+| ![Волны у скал](preview/ANAPA-121-surf.jpg) | ![Прибой у песчаного пляжа](preview/ANAPA-121-pier.jpg) |
+| [Вечер на море](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=horizon&time=19:30) | [По концепту](https://wolfiejustfine.github.io/anapa-beauty/?layout=art&view=miniature&time=16:40) |
+| ![Закат и отражения](preview/ANAPA-121-gold.jpg) | ![Маяк и мелководье](preview/ANAPA-121-art.jpg) |
+
+Волны, качка парусников и следы на воде используют общую модель. У Высокого берега и Центрального пляжа под водой находится отдельный рельеф. Глубины, подводные камни и световые узоры созданы художественными средствами. Для сравнения версий использованы одинаковые точки камеры и время суток. Положение лодок и фаза волн меняются во время съёмки.
 
 ## Виртуальный туристический город · 1.2.0
 

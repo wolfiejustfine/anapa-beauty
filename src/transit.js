@@ -1,8 +1,9 @@
 import { overlaps, nearBody } from './manual-drive.js'
 import { T, V, s, c, pi, cream, iron, tau } from './kit.js'
-import { level, site, road, shore } from './site.js'
-import { air } from './climate.js'
+import { level, site, road } from './site.js'
+import { wave } from './sea.js'
 import { mapped, lines } from './geography.js'
+export { wave }
 
 // Centre line in the same local metres as the underlying OSM road surfaces.
 // Keep the long straight aligned with the asphalt as it approaches a tight bend.
@@ -110,11 +111,6 @@ export function drive(body, side, slot, count, driver) {
     body.rotation.set(-Math.atan(slope), Math.atan2(dir.x, dir.z), 0, 'YXZ')
   }
 }
-export const wave = (x, z, t) =>
-  (0.126 * s(0.59 * x + 0.23 * z - 1.52 * t) + 0.056 * s(1.13 * x - 0.49 * z - 1.83 * t)) *
-  (0.57 + 0.43 * air.gust.value) *
-  (1 - T.MathUtils.smoothstep(shore(z) - x, 30, 130))
-
 export function motorboat(scene, solid) {
   const cabin = solid(scene, (b) => {
     b.ball('#0d5572', 0, 0.19, 0, 1.22, 0.63, 3.54)

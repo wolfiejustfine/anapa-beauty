@@ -23,6 +23,17 @@ export const viewpoints = [
     'У кромки воды',
     { target: [shore(-12) - 4, site.sea + 5, -12], angle: -0.5, distance: 49, elevation: 0.33, fov: 41 },
   ],
+  [
+    'breakers',
+    'Над прибоем',
+    {
+      target: [shore(-15) - 9.8, site.sea + (mapped ? 5.57 : 0), -15],
+      angle: -0.31,
+      distance: 18,
+      elevation: 0.57,
+      fov: 54,
+    },
+  ],
   ['sea', 'Со стороны моря', { ...tower, angle: -1.67, distance: 76, elevation: 0.213, fov: 34 }],
   ...(mapped
     ? [
@@ -63,7 +74,9 @@ export function viewpoint(id) {
 export function flightFloor(x, z) {
   const land = level(z) + (mapped ? grade(x) : 0)
   if (x < 85 && z > -185) {
-    const t = clamp((shore(z) - x - 5) / 24, 0, 1)
+    // Stay above the cliff and exposed rocks. Beyond the first five metres
+    // descend to open-water altitude before reaching the offshore camera.
+    const t = clamp((shore(z) - x - 5) / 12, 0, 1)
     return mix(land, site.sea, t) + 2.25
   }
   return Math.max(land + 2.25, roofHeight(x, z))
