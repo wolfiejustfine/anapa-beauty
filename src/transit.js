@@ -1,6 +1,8 @@
 import { overlaps, nearBody } from './manual-drive.js'
 import { T, V, s, c, pi, cream, iron, tau } from './kit.js'
 import { level, site, road } from './site.js'
+import { air } from './climate.js'
+import { sailor } from './regatta.js'
 import { wave } from './sea.js'
 import { mapped, lines } from './geography.js'
 export { wave }
@@ -131,9 +133,23 @@ export function motorboat(scene, solid) {
       b.hoop('#ff5c1f', j * 1.1, 1.05, -0.65, 0.298, 0.298, 0.082, pi / 2)
       b.ball(cream, j * 0.62, 1.981, 0.72, 0.127, 0.13, 0.127)
     }
+    b.box('#185563', 0, 0.932, -1.91, 1.66, 0.214, 0.46)
+    for (const j of [-1, 1])
+      b.local(0.445 * j, 0.869, -1.9, pi + j * 0.25, () => {
+        sailor(b, j > 0 ? '#ef5f3d' : '#f6b529')
+        for (const side of [-1, 1]) {
+          b.rod('#d69365', [side * 0.193, 0.61, 0], [side * 0.184, 0.235, 0.24], 0.061, 0.042)
+          b.rod(iron, [side * 0.095, 0.215, 0.07], [side * 0.102, 0.173, 0.413], 0.092, 0.069)
+          b.rod('#d69365', [side * 0.102, 0.173, 0.413], [side * 0.102, -0.101, 0.44], 0.067, 0.037)
+          b.ball(cream, side * 0.102, -0.154, 0.483, 0.057, 0.044, 0.115)
+        }
+      })
     b.rod(iron, [0, 1.87, 0], [0, 2.85, 0], 0.025)
     b.ball(cream, 0, 2.51, 0, 0.15, 0.13, 0.15)
   })
+  const lamps = new T.Mesh(new T.SphereGeometry(0.159, 10, 7), new T.MeshBasicMaterial({ color: '#ffdd88' }))
+  lamps.position.set(0, 2.51, 0)
+  cabin.add(lamps)
   const white = new T.MeshBasicMaterial({
     color: '#defcfe',
     transparent: true,
@@ -150,6 +166,7 @@ export function motorboat(scene, solid) {
   return {
     position: cabin.position,
     update(t) {
+      lamps.visible = air.lamps.value > 0.19
       const z = ((t * 4.85 + 95) % 400) - 200,
         x = route(z)
       cabin.position.set(x, site.sea + 0.03 + wave(x, z, t) * 0.68, z)

@@ -1,5 +1,7 @@
 import { T, V, s, c, pi, tau, cream, iron, gold } from './kit.js'
 import { activityLimits, site, rest, rail, level, clamp } from './site.js'
+import { reach } from './companions.js'
+import { air } from './climate.js'
 import { mapped } from './geography.js'
 import { visitors as guests } from './district.js'
 import { model, blink } from './walkers.js'
@@ -37,25 +39,8 @@ export function position(w, hip, lean, foot, hand) {
     limb(thigh, a, knee)
     limb(calf, knee, f)
     shoe.position.copy(f)
-    const arm = w.arms[i],
-      fore = w.forearms[i],
-      shoulder = rotate(V(j * 0.212, 1.395, 0)),
-      wrist = hand(j)
-    const foreVector = V(-j * 0.002, -0.288, 0.102)
-    const elbow = hinge(
-      shoulder,
-      wrist,
-      fore.position.length(),
-      foreVector.length(),
-      V(j * 0.35, -1, -0.28),
-    )
-    arm.position.copy(shoulder)
-    arm.quaternion.setFromUnitVectors(fore.position.clone().normalize(), elbow.sub(shoulder).normalize())
-    const point = fore.position.clone().applyQuaternion(arm.quaternion).add(shoulder)
-    fore.quaternion.setFromUnitVectors(
-      foreVector.normalize(),
-      wrist.sub(point).normalize().applyQuaternion(arm.quaternion.clone().invert()),
-    )
+    w.arms[i].position.copy(rotate(V(j * (w.skirt ? 0.156 : 0.212), 1.395, 0)))
+    reach(w, j, hand(j), V(j * 0.35, -1, -0.28))
   })
 }
 function visitor(scene, solid, [x, z], offset, index, reading) {
@@ -78,14 +63,22 @@ function visitor(scene, solid, [x, z], offset, index, reading) {
       })
     : null
   return (t) => {
+    w.group.visible =
+      air.rain.value < 0.58 &&
+      (reading ? air.hour.value > 6 && air.hour.value < 20.6 : air.hour.value > 7.5 && air.hour.value < 22.5)
+    if (!w.group.visible) return
     blink(w, t)
     const breath = s(1.63 * t + index)
+    const stretch = 0.5 + 0.5 * s(t * 0.59 + index)
     position(
       w,
       V(0, 0.575, 0),
       reading ? 0.17 + 0.014 * breath : -0.07 + 0.025 * breath,
       (j) => V(0.151 * j, 0.074, 0.54 + j * 0.089),
-      (j) => (reading ? V(j * 0.188, 0.853, 0.391) : V(j * 0.148, 0.674, 0.334)),
+      (j) =>
+        reading
+          ? V(j * 0.188, 0.853, 0.391)
+          : V(j * 0.17, 0.69 + (j === 1 ? 0.37 * stretch ** 5 : 0), 0.333 + 0.083 * stretch),
     )
     w.neck.rotation.set(
       reading ? 0.55 + 0.022 * breath : 0.09 * c(t),
@@ -151,8 +144,7 @@ function cycle(scene, solid, initial, i) {
   w.group.scale.setScalar(1)
   solid(w.neck, (b) => {
     b.ball(frame, 0, 0.262, -0.013, 0.152, 0.093, 0.173)
-    for (let k = -2; k <= 2; k++)
-      b.ball(iron, k * 0.047, 0.351 - k * k * 0.006, -0.009, 0.013, 0.008, 0.075)
+    for (let k = -2; k <= 2; k++) b.ball(iron, k * 0.047, 0.351 - k * k * 0.006, -0.009, 0.013, 0.008, 0.075)
   })
   const rider = { z: initial, speed: 2.55, position: o.position, travel: 0 }
   const path = (z) => rail(z) + 1.03
@@ -170,8 +162,7 @@ function cycle(scene, solid, initial, i) {
     let target = yieldWay ? clamp((gap - 1.6) * 0.96, 0, 2.55) : 2.55
     const loop = activityLimits[1] - activityLimits[0]
     for (const other of others)
-      if (other !== rider)
-        target = Math.min(target, Math.max(0, (((other.z - z + loop) % loop) - 3) * 0.95))
+      if (other !== rider) target = Math.min(target, Math.max(0, (((other.z - z + loop) % loop) - 3) * 0.95))
     rider.speed += clamp(target - rider.speed, -dt * 5, dt * 1.35)
     const slope = (path(z + 0.6) - path(z - 0.6)) / 1.2
     const ds = dt * rider.speed

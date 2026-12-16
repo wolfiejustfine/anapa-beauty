@@ -4,7 +4,25 @@
 
 [![Анапа. Красиво · «Москвич-412» у Анапского маяка](preview/anapa-krasivo.jpg)](https://wolfiejustfine.github.io/anapa-beauty/)
 
-**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.3.0](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.3.0/Anapa-Krasivo.html)
+**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.4.0](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.4.0/Anapa-Krasivo.html)
+
+## Жизнь курортного города · 1.4.0
+
+**[Уличные артисты](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=concert&time=18:00)** · [Фото на память](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=photo&time=18:00) · [Дельфины в море](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=dolphins&time=18:00) · [Сравнить с 1.3.0](https://wolfiejustfine.github.io/anapa-beauty/preview/compare-140.html)
+
+[![Дельфины у Высокого берега в вечернем свете](preview/ANAPA-140-artsea-after.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?layout=art&view=fly&spot=dolphins&time=18:00)
+
+С 10:00 до 21:30 в сухую погоду у маяка выступают гитарист и жонглёр. Чтобы услышать гитару, нажмите на сцену или клавишу движения. Повернитесь к морю и отойдите по набережной. Музыка станет тише, а прибой будет слышен со стороны воды. Звук можно отключить в меню.
+
+| [Уличное выступление](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=concert&time=18:00) | [Фотограф и пёс](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=photo&time=18:00) |
+| --- | --- |
+| ![Гитарист и жонглёр перед цветником](preview/ANAPA-140-concert-after.jpg) | ![Пара фотографируется у моря](preview/ANAPA-140-photo-after.jpg) |
+| [Семейная прогулка](https://wolfiejustfine.github.io/anapa-beauty/?view=family&time=18:00) | [С чемоданом вдоль моря](https://wolfiejustfine.github.io/anapa-beauty/?view=guests&time=18:00) |
+| ![Семья с воздушным шаром](preview/ANAPA-140-family-after.jpg) | ![Путешественники с чемоданом](preview/ANAPA-140-guests-after.jpg) |
+
+В свободном полёте откройте «Ориентиры». Там можно перейти к артистам, фотографу или дельфинам. На прогулке поищите кота на скамейке у велосипеда. После заката людей на набережной становится меньше. Расписание персонажей и маршруты животных придуманы для игры.
+
+Все кадры сделаны в самой 3D-сцене. В десяти парах совпадают положение камеры и время суток. Для новых ракурсов в 1.3.0 добавлены только точки съёмки. Геометрия города © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0.
 
 ## Свет и атмосфера · 1.3.0
 

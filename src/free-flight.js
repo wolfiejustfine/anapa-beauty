@@ -1,5 +1,6 @@
 import { pi, s, c } from './kit.js'
-import { clamp, site, level, mix, shore, towerExtension } from './site.js'
+import { clamp, site, level, mix, garden, shore, towerExtension } from './site.js'
+import { podX } from './dolphins.js'
 import { mapped } from './geography.js'
 import { hotelOrbit } from './krepost.js'
 import { grade, portOrbit, bayOrbit } from './port-path.js'
@@ -13,6 +14,21 @@ const tower = { target: [-6, 8, 0], distance: 82, angle: -0.425, elevation: 0.39
 const river = { ...beachOrbit, target: [2405, -19, -646], distance: 125 }
 export const viewpoints = [
   ['light', 'Маяк', tower],
+  [
+    'concert',
+    'Уличные артисты · 10:00–21:30',
+    { target: [garden(9) - 1.04, 1.14, 9], angle: -1.24, distance: 4.85, elevation: 0.26, fov: 36 },
+  ],
+  [
+    'photo',
+    'Фото на память · 06:30–20:30',
+    { target: [garden(-13) - 0.89, 1, -13.1], angle: -1.36, distance: 4.94, elevation: 0.29, fov: 36 },
+  ],
+  [
+    'dolphins',
+    'Дельфины',
+    { target: [podX, site.sea + 0.64, -14], angle: 1.55, distance: 15.5, elevation: 0.144, fov: 36 },
+  ],
   [
     'optic',
     'Фонарь маяка',

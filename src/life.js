@@ -1,3 +1,5 @@
+import { dolphins } from './dolphins.js'
+import { performances } from './artists.js'
 import { observers } from './pier-visitors.js'
 import { regatta } from './regatta.js'
 import { southLife } from './south-life.js'
@@ -12,11 +14,19 @@ import { carLights } from './lights.js'
 import { mapped } from './geography.js'
 import { walkers, travelers } from './walkers.js'
 import { T, V, s, c, pi, cream, gold, iron, Batch } from './kit.js'
+// Smaller joints, trim and buttons do not need the sphere mesh used for hulls.
+const smallBall = new T.SphereGeometry(1, 10, 6)
+class MovingBatch extends Batch {
+  ball(color, x, y, z, w, h = w, d = w, r = 0, mat) {
+    if (Math.max(w, h, d) > 0.079) return super.ball(color, x, y, z, w, h, d, r, mat)
+    this.add(smallBall, color, x, y, z, w, h, d, r, mat)
+  }
+}
 // Group parts of rigid moving objects into one draw per material.
 export function solid(host, fn) {
   const o = new T.Group()
   host.add(o)
-  const b = new Batch(o)
+  const b = new MovingBatch(o)
   fn(b)
   // Allocate the final vertex streams once. Transform shared source geometry
   // directly instead of cloning every shoe, wheel, limb and item of clothing.
@@ -84,6 +94,14 @@ function yacht(scene, x, z, size) {
     b.ball('#25517a', 0, 0.19, 0, 2.37, 0.25, 0.71)
     b.box(cream, 0.34, 0.684, 0, 1.52, 0.343, 0.882)
     b.box('#315d70', 0.34, 0.74, 0, 1.242, 0.18, 0.91)
+    for (const j of [-1, 1]) {
+      b.rod(cream, [-1.64, 0.52, j * 0.42], [1.68, 0.52, j * 0.42], 0.024)
+      for (let n = -2; n <= 2; n++) {
+        const a = [n * 0.58, 0.56, j * 0.49]
+        b.rod(cream, a, [a[0], 0.89, a[2]], 0.012)
+      }
+      b.rod(cream, [-1.16, 0.89, j * 0.49], [1.16, 0.89, j * 0.49], 0.013)
+    }
     b.cyl(umber, -0.37, 3.54, 0, 0.044, 6.92, 0.025)
     b.rod(umber, [-2.15, 0.62, 0], [-0.37, 6.8, 0], 0.014)
     b.rod(cream, [2, 0.51, 0], [-0.37, 6.87, 0], 0.012)
@@ -109,8 +127,20 @@ function yacht(scene, x, z, size) {
       b.add(g, j === 1 ? '#ffbd29' : '#ffdc62', 0, 0, 0, 1, 1, 1)
     }
   })
+  const pennant = solid(o, (b) => {
+    b.rod(cream, [0, 0, 0], [0, 0.49, 0], 0.014)
+    const flag = new T.BufferGeometry()
+    flag.setAttribute(
+      'position',
+      new T.Float32BufferAttribute([0, 0.27, 0, 0, 0.49, 0, 0.674, 0.385, 0.012], 3),
+    )
+    flag.computeVertexNormals()
+    b.add(flag, '#f34d2b', 0, 0, 0, 1, 1, 1)
+  })
+  pennant.position.set(-0.37, 6.85, 0)
   o.scale.setScalar(size)
   return (t) => {
+    pennant.rotation.y = 0.72 + 0.13 * s(air.windTravel.value * 6.2 + x)
     const X = x + mooring.x * s(0.091 * t),
       Z = z + mooring.z * s(0.061 * t),
       yaw = -0.47 + 0.12 * s(0.07 * t)
@@ -144,11 +174,23 @@ function gull(scene, i, sources, port = false) {
     solid(o, (b) => {
       b.ball('#ffffff', j * 0.226, 0.071, 0, 0.279, 0.039, 0.126, [0, 0.09 * j, 0.286 * j])
       b.ball(cream, j * 0.544, 0.083, -0.073, 0.245, 0.031, 0.087, [0, 0.34 * j, -0.269 * j])
+      for (let n = 0; n < 4; n++)
+        b.ball(
+          n < 2 ? cream : '#394253',
+          j * (0.635 + n * 0.054),
+          0.031 - 0.015 * n,
+          -0.184 + 0.021 * n,
+          0.148,
+          0.014,
+          0.026,
+          [0, j * (0.68 - 0.077 * n), -j * 0.35],
+        )
       b.ball('#413c46', j * 0.781, 0.015, -0.169, 0.145, 0.024, 0.044, [0, 0.49 * j, -0.32 * j])
     }),
   )
   sources.push(o.position)
   return (t) => {
+    o.visible = air.night.value < 0.86 - i * 0.073 && air.rain.value < 1.16 - 0.17 * i
     const a = t * (0.211 + 0.009 * i) + i * 0.82
     const radius = 7.6 + i * 1.25
     const seaX = port ? 1054 : mapped ? -22 : -16
@@ -159,7 +201,10 @@ function gull(scene, i, sources, port = false) {
     )
     o.rotation.set(-0.1 * c(a * 1.54), Math.atan2(-radius * s(a), 13.5 * c(a)), 0.28 + 0.18 * s(a * 2), 'YXZ')
     wings.forEach(
-      (g, k) => (g.rotation.z = (k ? 1 : -1) * (0.126 + 0.49 * s(t * 13.5 + i) * Math.max(0, c(a * 4)))),
+      (g, k) =>
+        (g.rotation.z =
+          (k ? 1 : -1) *
+          (0.13 + 0.078 * c(0.83 * t + i) + 0.48 * s(t * 12.7 + i) * Math.max(0, c(a * 4)) ** 2)),
     )
   }
 }
@@ -206,12 +251,15 @@ export function activity(scene, audio) {
   crowd.pier = pier
   crowd.marine = regatta(scene, solid)
   crowd.port = visitors ? [...visitors.people, ...beach.people, ...pier.people, ...south.people] : []
+  crowd.pod = dolphins(scene, solid)
+  crowd.acts = performances(scene, solid)
+  crowd.port.push(...crowd.acts.people)
   crowd.riders = local.riders
   if (mapped) {
     fleet(scene, solid, moves)
     for (let i = 0; i < 5; i++) moves.push(gull(scene, i, birds, true))
   }
-  audio.sources(cars, birds, local.riders, vessel.position)
+  audio.sources(cars, birds, local.riders, vessel.position, crowd.acts, crowd.pod)
   crowd.transit = { cars, birds, vessel: vessel.position }
   crowd.step = (t, dt, eye) => {
     for (const fn of moves) fn(t, dt, eye)
@@ -221,6 +269,8 @@ export function activity(scene, audio) {
   function advance(t, dt, eye) {
     crowd.step(t, dt, eye)
     crowd.update(dt, eye)
+    crowd.acts.update(t, eye)
+    crowd.pod.update(t, eye)
     visitors?.update(dt, eye)
     beach?.update(t, dt, eye)
     south?.update(t, dt, eye)

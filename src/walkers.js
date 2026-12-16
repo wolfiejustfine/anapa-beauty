@@ -1,6 +1,8 @@
 import { T, V, s, c, pi, tau, cream, gold, iron, Batch } from './kit.js'
 import { mapped } from './geography.js'
 import { activityLimits, site, level, axis, garden, rail, mix, clamp, rest } from './site.js'
+import { air } from './climate.js'
+import { schoolchild, family, suitcase, silhouette } from './companions.js'
 export const profiles = [
   ['#c97e53', '#332024', '#1568c1', '#e22e26', '#fff5dc'],
   ['#df986b', '#592b1c', '#f9f4e3', '#50b9c9', '#3876a2'],
@@ -70,7 +72,7 @@ export function model(scene, solid, woman, index, outfit) {
   neck.position.set(0, 1.479, 0)
   group.add(neck)
   const head = solid(neck, (b) => {
-    if (!woman) b.ball(hair, -0.017, 1.752, 0.061, 0.116, 0.048, 0.077, [0.22, 0, 0.19])
+    if (!woman && !(index % 2)) b.ball(hair, -0.017, 1.752, 0.061, 0.116, 0.048, 0.077, [0.22, 0, 0.19])
 
     b.ball(skin, 0, 1.615, 0.014, 0.112, 0.148, 0.118)
     b.ball(skin, 0, 1.551, 0.048, 0.083, 0.086, 0.084)
@@ -325,6 +327,7 @@ export function model(scene, solid, woman, index, outfit) {
   contact.instanceMatrix.setUsage(T.DynamicDrawUsage)
   return {
     contact,
+    palette: outfit ?? profiles[index % profiles.length],
     group,
     scale,
     body,
@@ -345,6 +348,13 @@ function limits(z) {
   if (Math.abs(z) < 3.7) b = Math.min(b, -Math.sqrt(Math.max(0, 3.55 ** 2 - z * z)))
   const q = clamp((5.2 - Math.abs(z - 17.8)) / 2.45, 0, 1)
   b = mix(b, Math.min(b, site.bench[0] - 1.075), q)
+  for (const [center, pad] of [
+    [9, 2.38],
+    [-13.2, 2.38],
+  ]) {
+    const near = clamp((4.15 - Math.abs(z - center)) / 2, 0, 1)
+    if (near) b = mix(b, Math.min(b, garden(z) - pad), near)
+  }
   const north = clamp((4.8 - Math.abs(z - rest[1])) / 3, 0, 1)
   b = mix(b, Math.min(b, rest[0] - 1.06), north)
   return [a, b]
@@ -511,6 +521,7 @@ export function travelers(scene, solid) {
     phase: 0,
     dist: i * 28,
   }))
+  for (const [i, w] of people.entries()) if (i % 4 === 0) w.luggage = suitcase(w, solid, 1, '#e57c31')
   let clock = 0
   function update(dt, eye) {
     clock += dt
@@ -544,6 +555,7 @@ export function travelers(scene, solid) {
       w.group.visible = true
       w.yaw = Math.atan2(w.side * (ahead.x - back.x), w.side * (ahead.z - back.z))
       pose(w, ds < 0.56 ? ds : 0, clock)
+      w.luggage?.(clock)
     }
   }
   return { update, people }
@@ -553,8 +565,8 @@ export function walkers(scene, solid) {
   let clock = 0
   for (const [index, z] of [
     10.8,
-    -14,
-    40,
+    -9,
+    33,
     -36,
     53,
     -66,
@@ -562,10 +574,20 @@ export function walkers(scene, solid) {
     -91,
     ...(mapped ? [139, 192, 226, 273, -150] : []),
   ].entries()) {
+    const child = [1, 4, 7, 10].includes(index)
     for (const j of [-1, 1]) {
+      const young = child && j === 1
       const w = {
-        ...model(scene, solid, j === 1, index),
-        side: [1, -1, -1, 1, 1, -1, -1, 1, 1, -1, 1, -1, 1][index],
+        ...model(
+          scene,
+          solid,
+          child ? j === -1 : j === 1,
+          young ? 1 : index,
+          young ? ['#ecaa76', '#552c1d', index % 2 ? '#ff9b18' : '#1e8ab3', '#ba3722', '#256097'] : undefined,
+        ),
+        index,
+        child,
+        side: [1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1, -1, 1][index],
         pace: [0.89, 1.02, 1.12, 0.84, 1.03, 1.16, 0.94, 0.88, 1.08, 0.96, 1.03, 1, 0.92][index],
         offset: j * 0.86,
         phase: j === 1 ? 0.26 : 0,
@@ -573,13 +595,28 @@ export function walkers(scene, solid) {
         yaw: 0,
         slope: 0,
       }
+      if (young) {
+        schoolchild(w, solid, index % 2 === 0)
+        w.parent = people.at(-1)
+      }
+      if ([2, 5, 8, 11].includes(index) && j === -1)
+        w.luggage = suitcase(w, solid, -w.side, index % 2 ? '#cf5237' : '#28aaa8')
       w.x = lane(w, z)
+      w.active = true
+      w.detail = silhouette(scene, solid, w, w.palette)
       people.push(w)
     }
   }
   function update(dt, eye) {
     clock += dt
+    const hour = air.hour.value
     for (const w of people) {
+      // Keep simulating the paths through weather and clock changes.
+      w.active =
+        w.index % 3 === 0 ||
+        (hour > (w.child ? 7 : 5.7) &&
+          hour < (w.index % 3 === 1 ? 20.7 : 22.3) &&
+          air.rain.value < (w.index % 3 === 1 ? 0.4 : 0.85))
       w.oldX = w.x
       w.oldZ = w.z
       w.slope = (lane(w, w.z + 0.3) - lane(w, w.z - 0.3)) / 0.6
@@ -595,11 +632,12 @@ export function walkers(scene, solid) {
         })
         w.phase = 0
       }
+      w.bounds = limits(w.z)
       let goal = lane(w, w.z)
       if (eye && eye.y < 3.2 && Math.abs(eye.z - w.z) < 4.25) {
         const avoid = clamp((4.25 - Math.abs(eye.z - w.z)) / 3.15, 0, 1)
         let dir = w.passing ?? (goal > eye.x ? 1 : -1)
-        const [a, b] = limits(w.z)
+        const [a, b] = w.bounds
         if (eye.x - a < 0.82) dir = 1
         if (b - eye.x < 0.82) dir = -1
         w.passing = dir
@@ -609,19 +647,22 @@ export function walkers(scene, solid) {
       w.x += clamp(goal - w.x, -step, step)
     }
     // Project nearby pairs apart sideways, retaining the shared walking direction.
-    for (let pass = 0; pass < 24; pass++)
+    for (let pass = 0; pass < 24; pass++) {
+      let correction = 0
       for (let i = 0; i < people.length; i++) {
         const a = people[i]
         for (let j = i + 1; j < people.length; j++) {
           const b = people[j],
             dz = a.z - b.z
-          if (Math.abs(dz) > 0.73) continue
+          if (Math.abs(dz) > 0.73 || a.active !== b.active) continue
           const dx = a.x - b.x,
             push = Math.max(0, Math.sqrt(0.73 ** 2 - dz * dz) - Math.abs(dx)) * 0.5 * Math.sign(dx || 1)
+          correction = Math.max(correction, Math.abs(push))
           a.x += push
           b.x -= push
         }
-        const [left, right] = limits(a.z)
+        const old = a.x
+        const [left, right] = a.bounds
         const lateral = eye?.cycling ? 0.81 : 0.64,
           longitudinal = eye?.cycling ? 1.38 : 0.64
         if (eye && eye.y < 3 && Math.abs(eye.z - a.z) < longitudinal) {
@@ -632,7 +673,10 @@ export function walkers(scene, solid) {
           if (sign * (a.x - eye.x) < pad) a.x = eye.x + sign * pad
         }
         a.x = clamp(a.x, left, right)
+        correction = Math.max(correction, Math.abs(a.x - old))
       }
+      if (correction < 0.00001) break
+    }
     for (const w of people) {
       w.yaw = Math.atan(w.slope) + (w.side > 0 ? 0 : pi)
       pose(w, Math.hypot(w.x - w.oldX, w.z - w.oldZ), clock)
@@ -647,7 +691,15 @@ export function walkers(scene, solid) {
       w.arms[hand].rotation.x -= 0.38 * gesture
       w.arms[hand].rotation.z += (hand ? 1 : -1) * 0.233 * gesture
       w.neck.rotation.x += 0.052 * gesture * s(clock * 5.2)
+      w.luggage?.(clock)
+      if (w.parent) family(w.parent, w, clock)
+      w.detail(eye ?? site.promenade)
     }
   }
-  return { update, people }
+  return {
+    update,
+    get people() {
+      return people.filter((w) => w.active)
+    },
+  }
 }

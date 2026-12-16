@@ -136,12 +136,29 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
     ['front', gateFront],
     ['bay', bay],
   ])
+  // Entry links look along the promenade. These are ordinary walking positions.
+  function streetPortrait(arrivals) {
+    const z = arrivals ? 26 : -2
+    const focus = arrivals ? 31 : -7
+    const x = axis(z) - 0.35
+    const center = axis(focus) + (arrivals ? 1.69 : 0.49)
+    return {
+      ...start(),
+      x,
+      z,
+      yaw: Math.atan2(x - center, z - focus),
+      pitch: -0.119,
+      fov: 36 + mobileFactor() * 22,
+    }
+  }
   const selected =
-    view === 'sea'
-      ? { ...start(), x: rail(15) + 1.18, z: 15, yaw: 0.93, pitch: 0.045, fov: 63 }
-      : view === 'bike' || view === 'ride'
-        ? approach()
-        : mapped && locations.get(view)
+    view === 'family' || view === 'guests'
+      ? streetPortrait(view === 'guests')
+      : view === 'sea'
+        ? { ...start(), x: rail(15) + 1.18, z: 15, yaw: 0.93, pitch: 0.045, fov: 63 }
+        : view === 'bike' || view === 'ride'
+          ? approach()
+          : mapped && locations.get(view)
   let p = selected ? { ...selected } : start(),
     mode = selected || view === 'promenade' ? 'walk' : 'mini',
     flight,
@@ -538,6 +555,10 @@ export function navigation(camera, scene, canvas, ui, audio, traffic, mirrorText
             fov: 57,
           }
         : overview()
+    if (['concert', 'photo', 'dolphins'].includes(spot)) {
+      // Preserve the full horizontal span of the scene on portrait displays.
+      a.fov += (spot === 'dolphins' ? 44 : 39) * clamp((1.27 - camera.aspect) / 0.81, 0, 1)
+    }
     free.start(a, !spot && street)
     apply(free.pose)
     if (spot && !entering) canvas.animate([{ opacity: 0.12 }, { opacity: 1 }], { duration: 320 })

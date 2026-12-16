@@ -67,6 +67,7 @@ const u = Object.fromEntries(colors.map((k) => [k, { value: col(0) }]))
 export const air = Object.assign(u, {
   solar: { value: V() },
   lunar: { value: V() },
+  hour: { value: 18 },
   night: { value: 0 },
   lamps: { value: 0 },
   rain: { value: 0 },
@@ -151,6 +152,7 @@ export function climate(params, scene, sun, fill) {
     u.gust.value = 1 + 0.64 * cloud + 1.23 * rain
     drift += dt * u.gust.value
     u.windTravel.value = drift
+    u.hour.value = h
     u.night.value = night
     u.lamps.value = dusk
     u.sunset.value = sunset

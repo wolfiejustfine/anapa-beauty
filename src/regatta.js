@@ -4,7 +4,7 @@ import { air } from './climate.js'
 import { site } from './site.js'
 import { coast } from './central-data.js'
 import { stroll } from './polyline.js'
-import { wave } from './transit.js'
+import { wave } from './sea.js'
 
 // Offsets are measured from a shoreline segment towards open water.
 // Leave separate lanes for the motor launch and anchored yachts.
@@ -28,7 +28,7 @@ export const courses = mapped
 const timber = '#a75b30',
   navy = '#123f58',
   skin = '#c8794a'
-function sailor(b, k) {
+export function sailor(b, k) {
   b.ball(navy, 0, 0.2, 0, 0.19, 0.155, 0.21)
   b.ball(k, 0, 0.48, 0, 0.218, 0.314, 0.148)
   for (const j of [-1, 1]) {

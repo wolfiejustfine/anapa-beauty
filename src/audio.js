@@ -1,6 +1,7 @@
 import { carRadio } from './car-radio.js'
 import { air } from './climate.js'
-import { shore, site, clamp } from './site.js'
+import { outdoors, surfLine } from './soundscape.js'
+import { site, clamp } from './site.js'
 import { V } from './kit.js'
 
 export function sound() {
@@ -22,7 +23,10 @@ export function sound() {
     street,
     bicycle,
     sea,
-    bird
+    bird,
+    acts,
+    pod,
+    field
   const right = V(1, 0, 0),
     eye = V(),
     delta = V()
@@ -89,7 +93,7 @@ export function sound() {
     street = noise(310, ambient)
     boat = noise(470, ambient)
     bicycle = noise(2800, ambient)
-    noise(225, ambient).gain.value = 0.071
+    if (acts && pod) field = outdoors(ctx, ambient, noise, buf, set, pan, acts, pod)
     ctx.resume()
   }
   for (let name of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(name, init)
@@ -111,7 +115,9 @@ export function sound() {
     a.gain.setValueAtTime(0, t)
     a.gain.linearRampToValueAtTime(vol, t + (call ? 0.08 : 0.004))
     a.gain.exponentialRampToValueAtTime(0.00001, t + duration)
-    o.connect(a).connect(sp).connect(effects)
+    o.connect(a)
+      .connect(sp)
+      .connect(call ? ambient : effects)
     o.start(t)
     o.stop(t + duration + 0.01)
   }
@@ -146,13 +152,16 @@ export function sound() {
       if (ctx) set(ambient.gain, db(inside ? -11 : -2), 0.12)
     },
     status: () => [ctx?.state, enabled, master?.gain.value],
-    sources(c, g, r, m) {
+    sources(c, g, r, m, performers, dolphins) {
+      acts = performers
+      pod = dolphins
       cars = c
       gulls = g
       riders = r
       motor = m
     },
     channels: () => (ctx ? [...sea, street, boat, bicycle].map((n) => [n.pan.value, n.gain.value]) : []),
+    outdoors: () => field?.channels() ?? [],
     toggle() {
       init()
       enabled = !enabled
@@ -176,9 +185,11 @@ export function sound() {
       eye.copy(camera.position)
       right.set(1, 0, 0).applyQuaternion(camera.quaternion)
       const t = ctx.currentTime
+      field?.update(eye)
+      const [x, z, dx, dz] = surfLine(eye)
       sea.forEach((n, i) => {
-        const z = eye.z + (i ? 11 : -11)
-        point.set(shore(z), site.sea, z)
+        const shift = i ? 11 : -11
+        point.set(x + dx * shift, site.sea, z + dz * shift)
         track(
           n,
           point,
@@ -187,7 +198,9 @@ export function sound() {
           31,
         )
       })
-      track(street, closest(cars), 0.18, 19)
+      const passing = closest(cars)
+      const rush = 0.135 + 0.036 * Math.sin(t * 0.86) + 0.011 * Math.sin(t * 2.7)
+      track(street, passing, rush * (1 - 0.59 * air.night.value), 19)
       track(boat, motor, 0.22, 29)
       const r = closest(riders.map((r) => r.position))
       if (ownSpeed > 0.1) track(bicycle, eye, (0.045 * ownSpeed) / 5, 3.8)

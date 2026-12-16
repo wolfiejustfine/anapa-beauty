@@ -172,6 +172,7 @@ if (params.has('debug'))
     audio: audio.status(),
     radio: audio.radioOn,
     stereo: audio.channels(),
+    outdoors: audio.outdoors(),
     quality: q,
     ...renderer.info.render,
   })
