@@ -1,3 +1,5 @@
+import { offshore } from './limestone-coast.js'
+import { planks, cabanas, beachWalk } from './cabanas.js'
 import { T, Batch, pi, tau, s, c, cream, gold, texture } from './kit.js'
 import { seeded, rand, pick } from './site.js'
 import { quay, bayFlights, bayDeck, bayDescent } from './resort-path.js'
@@ -7,6 +9,9 @@ import { cape, ribbon, staircase } from './cape.js'
 import { shrub } from './garden.js'
 import { solid } from './life.js'
 import { vehicle } from './traffic-models.js'
+import { porticoDetail, prospectDetail } from './resort-gardens.js'
+import { walkway, asphalt } from './surfaces.js'
+import { meadow } from './botany.js'
 import { fair } from './fair.js'
 
 const white = '#fff6df',
@@ -57,6 +62,7 @@ function strand(scene, b, colliders) {
   gravel.position.y = quay - 0.029
   gravel.receiveShadow = true
   scene.add(gravel)
+  const timber = planks()
   staircase(b, bayFlights, false)
   for (const [path, y] of [
     [bayDeck, quay],
@@ -74,35 +80,13 @@ function strand(scene, b, colliders) {
           L / n - 0.012,
           0.116,
           2.66,
+          0,
+          timber,
         )
       for (const t of [-1, 1]) b.box('#a46a41', L / 2, -0.057, 1.35 * t, L, 0.21, 0.091)
     })
   }
-  for (let i = 0; i < 27; i++) {
-    const x = 246 + 4.38 * i,
-      z = -538 - Math.max(0, x - 266) * 0.43
-    for (const d of [0, 5]) {
-      if (i === 14 || i === 15 || (d && i < 6) || x > 340) continue
-      b.local(x, quay, z + d, 0.39, () => {
-        b.cyl(white, 0, 1.23, 0, 0.043, 2.46)
-        b.cyl('#f7ab10', 0, 2.31, 0, 1.97, 0.24, 1.89, 12)
-        b.cyl('#ffcd25', 0, 2.76, 0, 1.97, 0.72, 0.08, 12)
-        b.ball(white, 0, 3.14, 0, 0.087)
-        for (let i = 0; i < 12; i++) {
-          const a = (tau * i) / 12
-          b.rod('#fff2a1', [0, 3.12, 0], [1.97 * s(a), 2.406, 1.97 * c(a)], 0.015)
-        }
-        for (const k of [-1, 1]) {
-          const u = k * 0.79
-          b.box(white, u, 0.24, -0.64, 0.77, 0.13, 1.54)
-          b.box(blue, u, 0.33, -0.64, 0.7, 0.084, 1.5)
-          b.box(white, u, 0.49, 0.43, 0.77, 0.12, 0.91, [-0.54, 0, 0])
-          b.box(blue, u, 0.559, 0.397, 0.71, 0.073, 0.93, [-0.54, 0, 0])
-          for (const z of [-1.12, -0.1]) b.box(white, u, 0.077, z, 0.72, 0.19, 0.085)
-        }
-      })
-    }
-  }
+  cabanas(b)
   for (const [x, z] of [
     [266, -518],
     [270, -519.3],
@@ -111,10 +95,10 @@ function strand(scene, b, colliders) {
   ]) {
     colliders.local(x, quay, z, 0.38, () => {
       colliders.box(white, 0, 1.27, 0, 2.43, 2.6, 2.3)
-      b.box(teal, 0, 1.26, -1.16, 1.19, 2.2, 0.09)
-      for (let i = -5; i <= 5; i++) b.box(white, i * 0.098, 1.28, -1.218, 0.023, 2.16, 0.03)
-      b.cyl(blue, 0, 2.84, 0, 2.04, 0.61, 0.09, 4, pi / 4)
-      b.ball(gold, 0, 3.22, 0, 0.121)
+      colliders.box(teal, 0, 1.26, -1.16, 1.19, 2.2, 0.09)
+      for (let i = -5; i <= 5; i++) colliders.box(white, i * 0.098, 1.28, -1.218, 0.023, 2.16, 0.03)
+      colliders.cyl(blue, 0, 2.84, 0, 2.04, 0.61, 0.09, 4, pi / 4)
+      colliders.ball(gold, 0, 3.22, 0, 0.121)
     })
   }
   for (let i = 0; i < 1740; i++) {
@@ -133,15 +117,16 @@ function strand(scene, b, colliders) {
     )
   }
 }
-function arcade(scene, b, posts) {
+function arcade(b, posts) {
   const shape = new T.Shape()
-  const r = 1.84
-  shape.moveTo(-2.2, 0)
+  // The two colonnades have open spandrels. Only the end piers are joined.
+  const r = 1.72,
+    span = 4.12
+  shape.moveTo(-span / 2, 0)
   shape.lineTo(-r, 0)
   shape.absarc(0, 0, r, pi, 0, true)
-  shape.lineTo(2.2, 0)
-  shape.lineTo(2.2, 2.19)
-  shape.lineTo(-2.2, 2.19)
+  shape.lineTo(span / 2, 0)
+  shape.absarc(0, 0, span / 2, 0, pi, false)
   shape.closePath()
   const vault = new T.ExtrudeGeometry(shape, {
     depth: 0.61,
@@ -151,12 +136,12 @@ function arcade(scene, b, posts) {
     bevelSize: 0.02,
   })
   for (const z of [-328.5, -333.1]) {
-    for (let i = -3; i <= 3; i++) {
-      const x = 1938 + i * 4.4
+    for (let i = -2; i <= 2; i++) {
+      const x = 1938 + i * span
       b.add(vault, white, x, quay + 3.46, z - 0.305, 1, 1, 1)
     }
-    for (let i = -3.5; i <= 3.5; i++) {
-      const x = 1938 + i * 4.4
+    for (let i = -2.5; i <= 2.5; i++) {
+      const x = 1938 + i * span
       posts.box(white, x, quay + 1.66, z, 0.72, 3.65, 0.72)
       for (const [y, w, h] of [
         [0.16, 1, 0.4],
@@ -167,9 +152,12 @@ function arcade(scene, b, posts) {
       ])
         b.box('#fff3db', x, quay + y, z, w, h, w)
     }
-    b.box(white, 1938, quay + 5.73, z, 31.72, 0.22, 0.93)
-    b.box('#fee8bd', 1938, quay + 5.91, z, 31.82, 0.16, 1.17)
-    b.box(white, 1938, quay + 6.04, z, 32, 0.14, 1.29)
+  }
+  for (const k of [-1, 1]) {
+    const x = 1938 + k * span * 2.5
+    posts.box(white, x, quay + 1.67, -330.8, 0.69, 3.54, 4.55)
+    b.box(cream, x, quay + 3.38, -330.8, 1.02, 0.18, 5.51)
+    b.add(vault, white, x - 0.305, quay + 3.46, -330.8, 4.6 / span, 1, 1, -pi / 2)
   }
   for (const k of [-1, 1]) {
     for (let i = 0; i < 7; i++) {
@@ -178,20 +166,15 @@ function arcade(scene, b, posts) {
       if (i % 2 === 0) light(b, x, quay, z)
       else seat(b, x, quay, z, (-k * pi) / 2)
       plant(b, x, quay, z - 1.6, 1.06)
-      pine(b, x + k * 3.1, quay, z, rand(6.6, 10), i % 3 === 0)
+      if (k === 1) pine(b, x + k * 3.1, quay, z, rand(6.6, 10), i % 3 === 0)
     }
-    b.box(white, 1938 + k * 15.4, quay + 5.62, -330.8, 1, 0.58, 4.6)
     for (let i = 0; i < 4; i++) {
       const x = 1937 + k * (3.92 + i * 3.98)
       b.cyl(cream, x, quay + 0.494, -324, 0.59, 0.98, 0.89, 18)
       plant(b, x, quay + 0.87, -324, 1.12)
     }
   }
-  b.box('#e4b38c', 1937, quay - 0.059, -310, 18.86, 0.18, 63)
-  for (let i = -9; i <= 9; i++) {
-    b.box('#f5d1a4', 1937 + i, quay + 0.042, -310, 0.05, 0.016, 63)
-  }
-  for (let i = 0; i < 63; i++) b.box('#f5d1a4', 1937, quay + 0.044, -341 + i, 18.86, 0.017, 0.05)
+  b.box('#ffe0b9', 1937, quay - 0.059, -310, 63, 0.18, 18.86, pi / 2, walkway)
 }
 function aquarium(scene, b, main) {
   main.cyl('#eddbb4', 3672, quay + 4.65, -2292, 24, 9.3, 24, 36, -1.09)
@@ -249,7 +232,7 @@ function avenue(scene, b, main) {
         z = p.map((v) => v[1])
       return [Math.min(...x), Math.max(...x), Math.min(...z), Math.max(...z)]
     })
-  ribbon(scene, prospect.slice(4), 318, quay - 0.072, '#afba70')
+  ribbon(scene, prospect.slice(4), 318, quay - 0.072, meadow())
   for (let i = 0; i < 2200; i++) {
     const j = Math.floor(rand(4, prospect.length - 1))
     const [x, z] = prospect[j],
@@ -278,10 +261,11 @@ function avenue(scene, b, main) {
   }
   ribbon(scene, prospect, 44, quay - 0.048, '#9baf58')
   for (const line of [approachRoad, prospect]) {
-    ribbon(scene, line, 23.6, quay - 0.018, '#e5c4a0')
+    ribbon(scene, line, 23.6, quay - 0.042, '#e5c4a0')
     ribbon(scene, line, 12.6, quay + 0.016, '#66616a')
     segments(b, line, quay, (L, j) => {
-      for (let d = 1.6; d < L - 1; d += 7.8) b.box(cream, d, 0.044, 0, 3, 0.019, 0.156)
+      b.box('#726b72', L / 2, 0.006, 0, L + 0.06, 0.047, 12.5, 0, asphalt)
+      for (const j of [-1, 1]) b.box('#ffddb1', L / 2, -0.039, j * 9, L + 0.16, 0.088, 5.48, 0, walkway)
       for (const k of [-1, 1]) {
         b.box(cream, L / 2, 0.045, k * 5.73, L, 0.02, 0.128)
         b.box('#ddc9ae', L / 2, 0.064, k * 6.31, L + 0.17, 0.197, 0.26)
@@ -344,25 +328,30 @@ function avenue(scene, b, main) {
     if (j % 3 === 0) seat(b, x - 0.8, quay, z + 1.9, -1.33)
   }
 }
-export function expand(scene, staticBatch) {
+export function expand(scene, staticBatch, stone) {
   return seeded(160, () => {
     const b = new Batch(scene, 220)
     cape(scene, b)
     strand(scene, b, staticBatch)
-    arcade(scene, b, staticBatch)
+    arcade(b, staticBatch)
     avenue(scene, b, staticBatch)
+    beachWalk(b)
+    porticoDetail(b, stone)
+    prospectDetail(b, stone)
     passengers(b, [
       [1548, -204, 1548, -144, 10],
-      [1525, -144, 1512, -143, 4],
+
       [1509, -125, 1515, -117, 4],
       [1488, -117, 1477, -123, 6],
-      [1933, -321, 1932, -310, 3],
-      [1941, -326, 1944, -308, 5],
+
       [3638, -2265, 3645, -2285, 5],
-      [3622, -2258, 3633, -2301, 5],
-      [277, -537, 294, -546, 5],
     ])
     b.finish()
-    return fair(scene, staticBatch)
+    const rides = fair(scene, staticBatch, stone),
+      boats = offshore(scene)
+    return (t, p) => {
+      rides(t, p)
+      boats(t)
+    }
   })
 }

@@ -65,7 +65,7 @@ function resize() {
 onresize = resize
 resize()
 const b = new Batch(scene)
-coast(scene, b)
+const promenadeStone = coast(scene, b)
 const optics = lighthouse(b)
 town(scene, b)
 gardenLife(scene, b)
@@ -76,7 +76,7 @@ const cafeRoom = buildCafe(scene, b)
 cafeRoom('')
 if (mapped) buildLand(scene, b)
 const updateSouth = mapped ? growSouth(scene, b) : null
-const updateResort = mapped ? expand(scene, b) : null
+const updateResort = mapped ? expand(scene, b, promenadeStone) : null
 buildClearance(b)
 b.finish()
 const enterInterior = buildInteriors(scene)

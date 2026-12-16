@@ -210,17 +210,17 @@ function view([x, z], tx, tz, pitch = -0.07, fov = 64, y = quay) {
   return { x, z, y: y + site.eye, yaw: Math.atan2(x - tx, z - tz), pitch, fov }
 }
 export const views = {
-  strand: view(bayDeck[2], 247, -557, -0.074, 65),
+  strand: view(bayDeck[2], 247, -545, -0.062, 71),
   arcade: view(archWay[1], 1938, -343, 0.062, 61),
   victory: view(gardenWay[4], 1492, -117, 0.326, 64),
   pioneer: view(sidewalk.at(-10), 3671, -2287, 0.054, 68),
   mountain: view([rimAt(4373) + 1.55, 4373], 281, 4250, -0.288, 70, plateau(4373)),
   steps: view(metalSteps.at(-1), 361, 4460, -0.485, 72, 119),
-  shingle: view(hillBeach[2], 217, 4390, 0.159, 68, -20.4),
+  shingle: view(hillBeach[2], 201, 4390, 0.097, 68, -20.4),
 }
 export const overviews = {
   strand: { target: [300, -18, -555], distance: 67, angle: -1.97, elevation: 0.435, fov: 43 },
-  arcade: { target: [1938, -17, -338], distance: 44, angle: 0.25, elevation: 0.258, fov: 48 },
+  arcade: { target: [1938, -17, -338], distance: 33, angle: -0.118, elevation: 0.502, fov: 49 },
   victory: { target: [1498, -1, -114], distance: 79, angle: 1.96, elevation: 0.439, fov: 43 },
   pioneer: { target: [3650, -15, -2287], distance: 116, angle: -0.56, elevation: 0.47, fov: 47 },
   mountain: { target: [324, 69, 4432], distance: 302, angle: -2.27, elevation: 0.44, fov: 43 },

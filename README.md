@@ -4,7 +4,17 @@
 
 [![Анапа. Красиво · «Москвич-412» у Анапского маяка](preview/anapa-krasivo.jpg)](https://wolfiejustfine.github.io/anapa-beauty/)
 
-**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.6.0](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.6.0/Anapa-Krasivo.html)
+**[Открыть город](https://wolfiejustfine.github.io/anapa-beauty/)** · [Обзорный тур](https://wolfiejustfine.github.io/anapa-beauty/?view=demo) · [Панорама 360°](https://wolfiejustfine.github.io/anapa-beauty/?view=panorama) · [За руль](https://wolfiejustfine.github.io/anapa-beauty/?view=drive&person=3) · [Скачать 1.6.1](https://github.com/wolfiejustfine/anapa-beauty/releases/download/v1.6.1/Anapa-Krasivo.html)
+
+## От аркады до Лысой горы · 1.6.1
+
+[![Аллея у входа на Центральный пляж](photos/views/arcade.jpg)](https://wolfiejustfine.github.io/anapa-beauty/?view=arcade&time=17:18)
+
+**[Сравнить 11 ракурсов до и после](https://wolfiejustfine.github.io/anapa-beauty/preview/compare-161.html)** · [Парк с высоты](https://wolfiejustfine.github.io/anapa-beauty/?view=fly&spot=victory&time=17:18) · [Пройти к морю](https://wolfiejustfine.github.io/anapa-beauty/?view=steps&time=17:18)
+
+У белой аркады и в парке теперь та же круговая кладка, что у маяка. Вдоль аллей цветут лаванда и герань. На Пионерском проспекте появились новые детали остекления и навеса дельфинария. В Малой Бухте с дощатого настила видны парусник и ряды жёлтых зонтов. На южной тропе среди выветренных скал растут полевые цветы.
+
+Сравнение собрано из кадров самой игры при одинаковом времени суток. На пляже Малой Бухты и под скалами изменилось направление взгляда. Декор, растения и прогулочные сцены передают атмосферу курорта. План зданий и сеть маршрутов сохранены.
 
 ## Расширение Анапы · 1.6.0
 

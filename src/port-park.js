@@ -34,6 +34,15 @@ export function pine(b, x, y, z, h, slim = false) {
     }
     return
   }
+  const a = b.m.elements
+  const east = a[0] * x + a[8] * z + a[12],
+    south = a[2] * x + a[10] * z + a[14]
+  const detailed =
+    (z > 1400 && z < 1820) ||
+    (east > 1461 && east < 1557 && south > -169 && south < -87) ||
+    (east > 1922 && east < 1956 && south < -280 && south > -375) ||
+    (east > 3590 && east < 3660 && south > -2307 && south < -2213) ||
+    (east > 240 && east < 340 && south > -570 && south < -510)
   const leaf = pick(green)
   for (let j = 0; j < 6; j++) {
     const q = j * 2.4 + x,
@@ -45,7 +54,7 @@ export function pine(b, x, y, z, h, slim = false) {
     crown(b, X, Y, Z, r * 0.86, r * 0.49, r * 0.8, leaf, pad)
     const tint = pick(green)
     crown(b, X, Y + 0.24 * r, Z, r * 0.72, r * 0.48, r * 0.73, tint, pad)
-    if (z > 1400 && z < 1820) {
+    if (detailed) {
       for (let k = 0; k < 4; k++) {
         const a = k * 2.39 + q,
           reach = r * (0.39 + 0.22 * c(q + k))

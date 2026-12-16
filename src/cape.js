@@ -2,6 +2,8 @@ import { T, pi, s, col, surface } from './kit.js'
 import { rand, pick, mix } from './site.js'
 import { shoreAt, rimAt, ridge, plateau, climbs, hike, onSteps, offset } from './resort-path.js'
 import { driveway } from './resort-data.js'
+import { escarpmentFinish, stepsMaterial } from './limestone-coast.js'
+import { outcrop } from './breakers.js'
 import { limestone } from './strata.js'
 import { shrub } from './garden.js'
 import { tuft, reed } from './botany.js'
@@ -20,10 +22,11 @@ export function ribbon(scene, line, width, y, color) {
       idx.push(j - 2, j, j - 1, j - 1, j, j + 1)
     }
   })
-  surface(scene, v, idx, new T.MeshLambertMaterial({ color, side: T.DoubleSide }))
+  surface(scene, v, idx, color.isMaterial ? color : new T.MeshLambertMaterial({ color, side: T.DoubleSide }))
 }
 
 export function staircase(b, flights, metal = true) {
+  const plate = stepsMaterial()
   const enamel = metal ? '#387c8a' : '#1377ae',
     steel = metal ? '#6c7379' : '#bdad96'
   for (const [j, f] of flights.entries()) {
@@ -34,7 +37,17 @@ export function staircase(b, flights, metal = true) {
       for (let i = 0; i < n; i++) {
         const a = (i + 0.5) * d,
           v = (i + 0.5) * h
-        b.box(metal ? (i % 2 ? '#b8b8ac' : '#c6c3b4') : '#ebdabd', a, v - 0.105, 0, d + 0.015, 0.21, 2.64)
+        b.box(
+          metal ? (i % 2 ? '#b8b8ac' : '#c6c3b4') : '#ebdabd',
+          a,
+          v - 0.105,
+          0,
+          d + 0.015,
+          0.21,
+          2.64,
+          0,
+          plate,
+        )
         b.box(steel, a - Math.sign(h) * (d * 0.5 - 0.017), v + 0.004, 0, 0.033, 0.011, 2.61)
       }
       // Circular infill prevents holes on the hairpins.
@@ -51,6 +64,8 @@ export function staircase(b, flights, metal = true) {
         for (let i = 0; i <= count; i++) {
           const u = i / count
           b.cyl(enamel, u * L, u * H + 0.41, z, 0.041, 1.2)
+          b.cyl('#bcc1b1', u * L, u * H + 0.974, z, 0.058, 0.103)
+          b.cyl('#294454', u * L, u * H + 0.054, z, 0.072, 0.118)
           if (metal && i % 2 === 0) b.cyl(steel, u * L, u * H - 2.65, z, 0.087, 5.1)
         }
       }
@@ -58,13 +73,14 @@ export function staircase(b, flights, metal = true) {
   }
 }
 
+const rockFaces = [outcrop(1, 1), outcrop(7, 1), outcrop(3, 1)]
 const strata = ['#cda17b', '#e1bf95', '#e1caa8', '#dec19c', '#c09e86', '#efd7ae', '#e8c599', '#ead6b6']
 const leaves = ['#8c9942', '#6e8333', '#4c712e', '#8d932f', '#b4a643']
 function scrub(b, x, y, z, r) {
   shrub(b, pick(leaves), x, y, z, 1.24 * r, r * 0.83, r, rand(0, 6))
   shrub(b, pick(leaves), x + r * 0.48, y + r * 0.49, z - r * 0.13, 0.8 * r, 0.58 * r, r * 0.8, rand(0, 6))
 }
-function escarpment(scene, b, start, end, rows, n, rock) {
+function escarpment(scene, b, start, end, rows, n, rock, faces) {
   const v = [],
     rgb = [],
     idx = [],
@@ -87,9 +103,15 @@ function escarpment(scene, b, start, end, rows, n, rock) {
       const q = z > 4340 && z < 4490 ? onSteps(x, z, climbs) : null
       let y = j < 0 ? (j === -4 ? -24 : j === -3 ? -21.54 : -20.46) : ridge(x, z)
       const outcrop = j > 0 && j < n && (!q || q.dist > 3)
-      if (outcrop) y += rand(-0.26, 0.26) * s((pi * j) / n)
+      if (outcrop)
+        y +=
+          (rand(-0.54, 0.54) + 0.55 * s(x * 1.32 + z * 0.72) + 0.37 * s(0.48 * x - 0.33 * z)) *
+          s((pi * j) / n)
       if (j === n + extra) y = top
-      const vein = Math.floor(2 * s(z * 0.023) + s(x * 0.066 + z * 0.16) + y * 0.55 + 32) % 8
+      const vein =
+        Math.floor(
+          2 * s(z * 0.023) + s(x * 0.066 + z * 0.16) + y * 0.55 + 32 + 0.6 * s(0.77 * x + z * 0.28),
+        ) % 8
       let color =
         j <= 0
           ? '#ada191'
@@ -106,12 +128,25 @@ function escarpment(scene, b, start, end, rows, n, rock) {
       if ((outcrop || (j >= n && y < top - 1)) && rand() < (n > 100 ? 0.018 : 0.049)) {
         const r = rand(0.41, j > n - 6 ? 1 : 2.77)
         if (rand() < 0.21) scrub(b, x, y, z, r)
-        else b.rock(color, x, y, z, r, r * rand(0.52, 1.4), r * 1.17, [0.18, rand(0, 5), 0.44], true)
+        else
+          b.add(
+            rockFaces[i % 3],
+            color,
+            x,
+            y,
+            z,
+            r,
+            r * rand(0.52, 1.4),
+            r * 1.17,
+            [0.18, rand(0, 5), 0.44],
+            faces,
+          )
       }
       if (j === -3) {
         for (let a = 0; a < 3; a++) {
           const r = rand(0.38, 1.73)
-          b.rock(
+          b.add(
+            rockFaces[a],
             pick(strata),
             x + rand(-4, 0.85),
             y - 0.28,
@@ -120,7 +155,7 @@ function escarpment(scene, b, start, end, rows, n, rock) {
             r * 0.83,
             r * 1.3,
             rand(0, 5),
-            true,
+            faces,
           )
         }
       }
@@ -130,13 +165,14 @@ function escarpment(scene, b, start, end, rows, n, rock) {
 }
 export function cape(scene, b) {
   const material = limestone()
+  const faces = escarpmentFinish(b, material)
   for (const [a, d, n, m] of [
     [1860, 4260, 556, 40],
     [4260, 4360, 80, 40],
     [4360, 4470, 195, 247],
     [4470, 5210, 214, 40],
   ])
-    escarpment(scene, b, a, d, n, m, material)
+    escarpment(scene, b, a, d, n, m, material, faces)
   for (const [path, width] of [
     [[...hike.slice(0, -1), [397.6, 4427]], 3.8],
     [driveway, 5.5],

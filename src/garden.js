@@ -172,7 +172,7 @@ export function foliageDetail(scene, sun) {
       if (g === spray) return smallSpray
       if (g === lavender) return farLavender
       if (g === geranium) return farGeranium
-      return distantPlant(g)
+      return g.userData.distant ?? distantPlant(g)
     },
   )
   for (const mesh of scene.children) {

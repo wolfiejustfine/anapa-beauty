@@ -82,7 +82,7 @@ function sail(b, side, tint) {
   b.rod(cream, point(1, 0), point(0, 1), 0.012)
 }
 
-function dinghy(scene, solid, tint) {
+export function dinghy(scene, solid, tint) {
   const hull = solid(scene, (b) => {
     b.ball(navy, 0, 0.16, 0, 1, 0.48, 2.72)
     b.ball(cream, 0, 0.326, 0, 1.03, 0.397, 2.78)

@@ -370,7 +370,7 @@ function stance(w, leg, ahead) {
   if (w.port) {
     const x = w.x + ahead * s(w.yaw) + leg.j * 0.093 * w.scale * c(w.yaw)
     const z = w.z + ahead * c(w.yaw) - leg.j * 0.093 * w.scale * s(w.yaw)
-    return V(x, grade(x) + 0.073 * w.scale, z)
+    return V(x, (w.groundY ?? grade(x)) + 0.073 * w.scale, z)
   }
   const dz = (ahead * w.side) / Math.hypot(1, w.slope),
     z = w.z + dz,
@@ -419,7 +419,7 @@ export function footContact(out, foot, angle, lift) {
 }
 export function pose(w, ds, clock = 0) {
   const { group, scale, body, legs, arms } = w
-  group.position.set(w.x, w.port ? grade(w.x) : level(w.z), w.z)
+  group.position.set(w.x, w.groundY ?? (w.port ? grade(w.x) : level(w.z)), w.z)
   group.rotation.y = w.yaw
   blink(w, clock)
   const stride = scale * (1.105 + 0.074 * s(w.index * 2.85 + 0.9) - (w.skirt ? 0.052 : 0))

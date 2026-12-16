@@ -388,6 +388,7 @@ export function coast(scene, b) {
     mapped ? 2170 : 470,
     0.25,
   )
+  const stone = wetStone(paving())
   strip(
     scene,
     (z) => [
@@ -398,7 +399,7 @@ export function coast(scene, b) {
       (garden(z) - axis(z) + 0.08) / 5.1 + 0.5,
       (z - 1.6) / 5.1,
     ],
-    wetStone(paving()),
+    stone,
     mapped ? -185 : -200,
     mapped ? 1251 : 200,
     0.125,
@@ -493,4 +494,5 @@ export function coast(scene, b) {
   if (mapped) {
     for (const [x, z, r, h] of landscape) b.rock(0x899aa1, x, -75, z, r, h, 90, 0, true)
   } else headlands(scene, landscape)
+  return stone
 }

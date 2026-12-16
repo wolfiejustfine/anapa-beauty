@@ -1,4 +1,7 @@
 import { T, Batch, pi, tau, s, c, cream, gold, iron, gloss } from './kit.js'
+import { parkDetail } from './resort-gardens.js'
+import { walkway } from './surfaces.js'
+import { meadow } from './botany.js'
 import { rand } from './site.js'
 import { roundWalk, mainAlley } from './resort-data.js'
 import { quay, gardenWay } from './resort-path.js'
@@ -156,7 +159,7 @@ function carousel(scene, x, z) {
     horses.forEach((h, i) => (h.position.y = 1.86 + 0.25 * s(2 * t + i)))
   }
 }
-export function fair(scene, staticBatch) {
+export function fair(scene, staticBatch, stone) {
   const b = new Batch(scene)
   for (let i = 0; i < 120; i++) {
     const x = rand(1559, 1650),
@@ -165,8 +168,12 @@ export function fair(scene, staticBatch) {
     b.cyl('#795443', x, quay + h * 0.28, z, 0.28, h * 0.57)
     b.rock(i % 2 ? '#7b9635' : '#598635', x, quay + h * 0.71, z, 3.75, h * 0.4, 3.75, rand(0, 6), true)
   }
-  const lawn = '#73a23c'
-  b.box(lawn, 1476, quay - 0.066, -114, 144, 0.092, 166)
+  const lawn = new T.Mesh(
+    new T.PlaneGeometry(151, 173).rotateX(-pi / 2).translate(1476, quay - 0.021, -114),
+    meadow(),
+  )
+  lawn.receiveShadow = true
+  scene.add(lawn)
   for (const line of [
     mainAlley,
     roundWalk,
@@ -186,6 +193,7 @@ export function fair(scene, staticBatch) {
         0.105,
         line === mainAlley ? 10 : 6.8,
         Math.atan2(z - v, u - x),
+        walkway,
       )
     }
   }
@@ -197,6 +205,7 @@ export function fair(scene, staticBatch) {
     b.cyl('#f7d8ac', x, quay, z, r, 0.07, r, 72)
     b.hoop('#bd7757', x, quay + 0.043, z, r - 0.95, r - 0.95, 0.169, [pi / 2, 0, 0], 72)
   }
+  parkDetail(b, stone)
   const spin = wheel(scene),
     music = carousel(scene, 1478, -158)
   staticBatch.box('#2b6466', 1498.16, quay + 0.29, -106.24, 5.97, 0.66, 12.3, -0.05)
@@ -204,8 +213,7 @@ export function fair(scene, staticBatch) {
   for (let i = 0; i < 8; i++) {
     const x = 1518.3 + i * 2.35,
       z = -138.61 - i * 0.07
-    if (i % 3 === 0) light(b, x, quay, z)
-    else plant(b, x, quay, z, 1.12)
+    if (i % 3 !== 0) plant(b, x, quay, z, 1.12)
   }
   for (let i = 0; i < 11; i++) {
     const x = 1502 + i * 2.36,

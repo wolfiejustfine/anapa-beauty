@@ -3,6 +3,7 @@ import { air } from './climate.js'
 import { axis } from './site.js'
 import { model, pose } from './walkers.js'
 import { stroll } from './polyline.js'
+import { quay } from './resort-path.js'
 import { fountain } from './south-data.js'
 
 // Parallel tracks allow the couples to stay side by side through each turn.
@@ -48,9 +49,42 @@ export function southLife(scene, solid) {
       4,
     )
   }
+  // Detailed walkers are shared by distant districts. Reset planted feet
+  // on a change of district so they cannot interpolate between two routes.
+  const routes = [
+    [[277, -537], [300, -549], 0.58, quay + 0.043],
+    [[1937.74, -326], [1936.2, -294], 1.22, quay + 0.052],
+    [[1511.7, -142.47], [1542, -144.8], 1.35, quay + 0.04],
+    [[3628, -2282.6], [3616.16, -2236.3], 0.95, quay + 0.01],
+    [[204.8, 4387], [204, 4340], 0.83, -20.47],
+  ]
+  let active = null
+  couple(
+    (t, j) => {
+      if (!active) return { x: NaN, z: NaN, yaw: 0 }
+      const [a, b, r] = active
+      return stroll([a, b, 1.6, Math.hypot(b[0] - a[0], b[1] - a[1]) - 1.6, (j - 0.5) * 0.81, r], t)
+    },
+    0.96,
+    6,
+  )
+  const guests = pairs.at(-1)
   function update(t, dt, eye) {
-    area.visible = eye.z > 325 && air.rain.value < 0.72 && air.night.value < 0.93
+    const route = routes.find(([[x, z]]) => Math.hypot(x - eye.x, z - eye.z) < 140)
+    if (route !== active) {
+      active = route
+      guests.at = 6
+      for (const w of guests.pair) {
+        w.x = NaN
+        w.groundY = route?.[3]
+      }
+    }
+    area.visible = (eye.z > 325 || !!active) && air.rain.value < 0.72 && air.night.value < 0.93
     for (const g of pairs) {
+      if (g === guests && !active) {
+        for (const w of g.pair) w.group.visible = false
+        continue
+      }
       const ds = dt * g.speed
       const next = g.pair.map((w, j) => g.path(g.at + ds, j))
       const wait =
